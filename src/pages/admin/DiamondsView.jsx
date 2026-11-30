@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   HiOutlineSearch,
-  HiOutlinePlus,
   HiOutlineTrash,
   HiOutlineX,
   HiOutlineCloudUpload,
@@ -20,6 +19,7 @@ import { getMediaUrl } from '../../utils/imageUrl';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { openDiamondPreview } from '../../utils/productPreview';
 import Pagination from '../../components/common/Pagination';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import Dropdown from '../../components/common/Dropdown';
 import RowActions from '../../components/common/RowActions';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
@@ -536,31 +536,19 @@ export default function DiamondsView() {
   }, [isEditModalOpen]);
 
   return (
-    <div className="space-y-4 sm:space-y-6 pb-16 font-sans">
+    <div className="space-y-5 pb-16 font-sans animate-fadeIn">
       {/* ─── Header ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pt-1">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight flex flex-wrap items-center gap-2">
-            <span>Diamonds Stock</span>
-            <span className="px-2.5 py-0.5 text-xs bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d7be] rounded-full font-semibold">
-              {pagination.totalDocs || diamonds.length} Total
-            </span>
-          </h1>
-          <p className="text-xs sm:text-[13px] text-stone-500 mt-0.5">
-            Manage loose diamonds inventory, certification, carat rates, and variant pricing.
-          </p>
-        </div>
-
-        {/* Add Diamonds Button (Navigates to /diamonds/add) */}
-        <button
-          type="button"
-          onClick={() => navigate('/diamonds/add')}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 bg-[#8b6f4e] hover:bg-[#785e42] text-white text-[13px] font-semibold rounded-xl transition-all shadow-xs hover:shadow-md active:scale-98 cursor-pointer shrink-0"
-        >
-          <HiOutlinePlus className="w-4 h-4" />
-          <span>Add Diamonds</span>
-        </button>
-      </div>
+      <ModuleHeader
+        title="Diamonds Stock"
+        subtitle="Manage loose diamonds inventory, certification, carat rates, and variant pricing."
+        onAdd={() => navigate('/diamonds/add')}
+        addLabel="Add Diamonds"
+        extraActions={
+          <span className="px-2.5 py-1 text-xs bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d7be] rounded-full font-semibold whitespace-nowrap">
+            {pagination.totalDocs || diamonds.length} Total
+          </span>
+        }
+      />
 
       {/* ─── Search and Filters Bar ─── */}
       <div className="bg-white p-3 sm:p-4 rounded-2xl border border-stone-200/90 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">

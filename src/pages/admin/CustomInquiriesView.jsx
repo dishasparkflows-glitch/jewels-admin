@@ -23,6 +23,7 @@ import { DeleteActionButton } from '../../components/common/RowActions';
 import TableSrNo from '../../components/common/TableSrNo';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import StatCards from '../../components/common/StatCards';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import Pagination from '../../components/common/Pagination';
 import MobileGridList from '../../components/common/MobileGridList';
 
@@ -292,28 +293,23 @@ export default function CustomInquiriesView() {
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* ─── Header Row ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-stone-900 tracking-tight">
-            Custom Design Inquiries
-          </h1>
-          <p className="text-xs text-stone-400 mt-0.5">
-            Manage and view custom jewelry design request submissions from your storefront.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            fetchInquiries();
-            toast.success('Inquiries list refreshed');
-          }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-stone-200/90 bg-white text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-stone-900 hover:bg-stone-50 shadow-2xs transition-all cursor-pointer self-start sm:self-auto"
-        >
-          <HiOutlineRefresh className="w-3.5 h-3.5 text-stone-400" />
-          <span>REFRESH LIST</span>
-        </button>
-      </div>
+      <ModuleHeader
+        title="Custom Design Inquiries"
+        subtitle="Manage and view custom jewelry design request submissions from your storefront."
+        extraActions={
+          <button
+            type="button"
+            onClick={() => {
+              fetchInquiries();
+              toast.success('Inquiries list refreshed');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 h-9 sm:h-[42px] rounded-xl border border-stone-200/90 bg-white text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-stone-900 hover:bg-stone-50 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+          >
+            <HiOutlineRefresh className="w-3.5 h-3.5 text-stone-400" />
+            <span>REFRESH LIST</span>
+          </button>
+        }
+      />
 
       {/* ─── 4 Stat Cards Row ─── */}
       <StatCards

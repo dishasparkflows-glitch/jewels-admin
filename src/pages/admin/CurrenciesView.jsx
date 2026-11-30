@@ -1,7 +1,6 @@
 import { createPortal } from "react-dom";
 import { useState, useEffect, useMemo } from 'react';
 import {
-  HiOutlinePlus,
   HiOutlineRefresh,
   HiOutlineSearch,
   HiOutlineX,
@@ -12,6 +11,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import RowActions from '../../components/common/RowActions';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import Pagination from '../../components/common/Pagination';
 import MobileGridList from '../../components/common/MobileGridList';
 import usePagination from '../../hooks/usePagination';
@@ -334,76 +334,57 @@ export default function CurrenciesView() {
   const formatDate = (dateStr) => formatShortDate(dateStr, '11 Oct');
 
   return (
-    <div className="space-y-4">
-      {/* ─── Header Row (Exact match to Screenshot) ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#faf5ee] border border-[#ebdccb] flex items-center justify-center text-[#8f6d43] shadow-2xs shrink-0">
-            <TbCoins className="w-5 h-5 text-[#8f6d43]" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-stone-900 leading-tight">
-              CURRENCY MANAGEMENT
-            </h1>
-            <p className="text-[10px] font-bold tracking-widest text-stone-400 uppercase mt-0.5">
-              LIVE EXCHANGE RATES & MULTI-CURRENCY DISPLAY ON STOREFRONT
-            </p>
-          </div>
-        </div>
-
-        {/* Action Buttons (Matches Screenshot: Storefront Display, Sync Live Rates & Add Currency) */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-3 h-[42px] bg-white border border-stone-200/90 rounded-xl px-3.5 shadow-2xs">
-            <div className="flex flex-col text-left">
-              <span className="text-xs font-bold text-stone-800 leading-tight">
-                Storefront Display
-              </span>
-              <span className="text-[10.5px] text-stone-500 font-medium leading-tight">
-                {showOnStorefront ? 'Visible on Storefront' : 'Hidden from Storefront'}
-              </span>
+    <div className="space-y-5 animate-fadeIn">
+      {/* ─── Header Row ─── */}
+      <ModuleHeader
+        title="Currency Management"
+        subtitle="Live exchange rates & multi-currency display on storefront"
+        onAdd={openAddModal}
+        addLabel="Add Currency"
+        extraActions={
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="flex items-center gap-3 h-9 sm:h-[42px] bg-white border border-stone-200/90 rounded-xl px-3.5 shadow-2xs">
+              <div className="flex flex-col text-left">
+                <span className="text-xs font-bold text-stone-800 leading-tight">
+                  Storefront Display
+                </span>
+                <span className="text-[10.5px] text-stone-500 font-medium leading-tight">
+                  {showOnStorefront ? 'Visible on Storefront' : 'Hidden from Storefront'}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showOnStorefront}
+                disabled={togglingStorefront}
+                onClick={handleToggleStorefront}
+                style={showOnStorefront ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                  showOnStorefront ? 'bg-[var(--theme-primary,#8b6f4e)]' : 'bg-stone-300'
+                }`}
+                title={showOnStorefront ? 'Click to hide currency selector from storefront' : 'Click to display currency selector on storefront'}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                    showOnStorefront ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
             </div>
+
             <button
               type="button"
-              role="switch"
-              aria-checked={showOnStorefront}
-              disabled={togglingStorefront}
-              onClick={handleToggleStorefront}
-              style={showOnStorefront ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                showOnStorefront ? 'bg-[var(--theme-primary,#8b6f4e)]' : 'bg-stone-300'
-              }`}
-              title={showOnStorefront ? 'Click to hide currency selector from storefront' : 'Click to display currency selector on storefront'}
+              onClick={handleSyncAllLiveRates}
+              disabled={syncingAll || loading}
+              className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-[42px] px-3.5 border border-stone-200/90 bg-white hover:bg-stone-50 active:bg-stone-100 text-stone-700 rounded-xl text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              title="Synchronize live exchange rates from forex feed"
             >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
-                  showOnStorefront ? 'translate-x-6' : 'translate-x-1'
-                }`}
-              />
+              <HiOutlineRefresh className={`w-3.5 h-3.5 shrink-0 ${syncingAll ? 'animate-spin' : ''}`} />
+              <span>{syncingAll ? 'Syncing...' : 'Sync Live Rates'}</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleSyncAllLiveRates}
-            disabled={syncingAll || loading}
-            className="inline-flex items-center justify-center gap-1.5 h-[42px] px-3.5 border border-stone-200/90 bg-white hover:bg-stone-50 active:bg-stone-100 text-stone-700 rounded-xl text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
-            title="Synchronize live exchange rates from forex feed"
-          >
-            <HiOutlineRefresh className={`w-3.5 h-3.5 shrink-0 ${syncingAll ? 'animate-spin' : ''}`} />
-            <span>{syncingAll ? 'Syncing...' : 'Sync Live Rates'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={openAddModal}
-            style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-            className="inline-flex items-center justify-center gap-2 h-[42px] px-4 sm:px-5 hover:brightness-95 active:scale-[0.98] text-white rounded-xl text-xs sm:text-[13.5px] font-bold tracking-wide transition-all shadow-xs hover:shadow cursor-pointer whitespace-nowrap"
-          >
-            <HiOutlinePlus className="w-4 h-4 stroke-[2.5] shrink-0" />
-            <span>Add Currency</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* ─── Search & Count Row (Exact match to Screenshot) ─── */}
       <div className="flex items-center justify-between gap-3 flex-wrap">

@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import {
   HiOutlineArrowLeft,
   HiOutlinePhotograph,
-  HiOutlinePlus,
   HiOutlineSave,
   HiOutlineShieldCheck,
   HiOutlineTrash,
@@ -23,6 +22,7 @@ import Dropdown from '../../components/common/Dropdown';
 import ThemeMediaLibraryTab from './ThemeMediaLibraryTab';
 import ThemeMediaMappingTab from './ThemeMediaMappingTab';
 import Pagination from '../../components/common/Pagination';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import usePagination from '../../hooks/usePagination';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { VITE_FRONT_URL } from '../../config/env';
@@ -621,31 +621,19 @@ export default function ThemesView() {
   // VIEW 1: THEME MANAGEMENT (Matches Media & Theme Gallery compact layout)
   // ─────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-2.5 sm:space-y-3">
-      {/* ─── 1. COMPACT MODULE HEADER (Matching Media & Theme Gallery) ─── */}
-      <div className="flex items-start sm:items-center justify-between gap-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-stone-900 leading-tight truncate">
-            Theme Management
-          </h1>
-          <span className="inline-flex items-center gap-1.5 w-fit rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 whitespace-nowrap">
+    <div className="space-y-5 animate-fadeIn">
+      {/* ─── 1. MODULE HEADER ─── */}
+      <ModuleHeader
+        title="Theme Management"
+        subtitle="Create, schedule, and publish seasonal storefront themes and media kits."
+        onAdd={() => openEditor(null)}
+        addLabel="Add Theme"
+        extraActions={
+          <span className="inline-flex items-center gap-1.5 w-fit rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 whitespace-nowrap">
             Live: {activeThemeObj?.name || 'Storefront Default'}
           </span>
-        </div>
-
-        {/* Header Actions: Add Theme */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => openEditor(null)}
-            style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 hover:brightness-95 active:scale-[0.98] text-white rounded-lg text-xs font-semibold tracking-wide transition-all shadow-xs hover:shadow cursor-pointer whitespace-nowrap"
-          >
-            <HiOutlinePlus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Add Theme</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* ─── 2. STAT CARDS ROW (Compact layout matching Media & Theme Gallery) ─── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">

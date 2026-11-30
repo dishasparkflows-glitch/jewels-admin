@@ -1,7 +1,6 @@
 import { createPortal } from "react-dom";
 import { useState, useEffect, useMemo } from 'react';
 import {
-  HiOutlinePlus,
   HiOutlineTrash,
   HiOutlineX,
   HiOutlineExternalLink,
@@ -14,6 +13,7 @@ import api from '../../api/axios';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Dropdown from '../../components/common/Dropdown';
 import Pagination from '../../components/common/Pagination';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import RowActions from '../../components/common/RowActions';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { useAdminPageSize } from '../../utils/adminPagination';
@@ -338,57 +338,26 @@ export default function InstagramPostsView() {
   };
 
   return (
-    <div className="space-y-4 pb-8">
-      {/* ─── 1. Header (Camera Icon, Title, Subtitle, + Add Post Button) ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {/* Rounded square camera icon */}
-          <div className="w-12 h-12 rounded-xl bg-white border border-stone-200/90 shadow-2xs flex items-center justify-center shrink-0">
-            <svg
-              className="w-6 h-6 text-stone-700"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-            </svg>
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-stone-900 tracking-tight leading-none">
-              Instagram Posts
-            </h1>
-            <p className="text-xs text-stone-500 font-normal mt-1.5">
-              Manage posts and arrange how they appear on your website.
-            </p>
-          </div>
-        </div>
-
-        {/* + Add Post Button */}
-        <div className="flex items-center gap-2">
-          {selectedIds.length > 0 && (
+    <div className="space-y-5 pb-8 animate-fadeIn">
+      {/* ─── 1. Header ─── */}
+      <ModuleHeader
+        title="Instagram Posts"
+        subtitle="Manage posts and arrange how they appear on your website."
+        onAdd={handleOpenAddModal}
+        addLabel="Add Post"
+        extraActions={
+          selectedIds.length > 0 ? (
             <button
               type="button"
               onClick={handleBulkDelete}
-              className="px-3 py-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3 h-9 sm:h-[42px] rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <HiOutlineTrash className="w-4 h-4" />
               <span>Delete ({selectedIds.length})</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleOpenAddModal}
-            style={{ backgroundColor: 'var(--theme-primary, #8c6d46)' }}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-white text-xs font-semibold shadow-2xs hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <HiOutlinePlus className="w-4 h-4 stroke-2" />
-            <span>Add Post</span>
-          </button>
-        </div>
-      </div>
+          ) : null
+        }
+      />
 
       {/* ─── 2. Stat Cards ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

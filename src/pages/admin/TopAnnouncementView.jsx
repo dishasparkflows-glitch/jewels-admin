@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { topAnnouncementsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Modal from '../../components/common/Modal';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import DatePicker from '../../components/common/DatePicker';
 import RowActions from '../../components/common/RowActions';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
@@ -311,65 +312,57 @@ export default function TopAnnouncementView() {
   };
 
   return (
-    <div className="space-y-6 pb-12 font-sans">
-      {/* ─── Breadcrumb & Top Page Header (Matches User Screenshot) ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-1">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-stone-400 mb-1">
-            <span>Marketing</span>
-            <span className="text-stone-300">›</span>
-            <span className="text-stone-600 font-semibold">Top Announcement Bar</span>
-          </div>
-          <h1 className="text-2xl font-bold text-stone-900 tracking-tight">
-            Top Announcement Bar (Header Banner)
-          </h1>
-        </div>
-
-        {/* Top Right Controls */}
-        <div className="flex items-center gap-4 flex-wrap sm:flex-nowrap">
-          <div className="rounded-2xl border border-stone-200/90 bg-white px-3 py-2 shadow-2xs">
-            <p className="mb-1 text-[11px] font-semibold text-stone-700">Display direction</p>
-            <div className="flex gap-1">
-              {[
-                { value: 'horizontal', label: 'Left to right' },
-                { value: 'vertical', label: 'Top to bottom' },
-              ].map((option) => (
-                <button key={option.value} type="button" disabled={savingSettings} onClick={() => handleDisplayDirectionChange(option.value)} style={settings.displayDirection === option.value ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined} className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${settings.displayDirection === option.value ? 'text-white shadow-xs' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>
-                  {option.label}
-                </button>
-              ))}
+    <div className="space-y-5 pb-12 font-sans animate-fadeIn">
+      {/* ─── Top Page Header ─── */}
+      <ModuleHeader
+        title="Top Announcement Bar (Header Banner)"
+        subtitle="Manage promotional header bar messages, direction, and visibility."
+        extraActions={
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="rounded-2xl border border-stone-200/90 bg-white px-3 py-2 shadow-2xs">
+              <p className="mb-1 text-[11px] font-semibold text-stone-700">Display direction</p>
+              <div className="flex gap-1">
+                {[
+                  { value: 'horizontal', label: 'Left to right' },
+                  { value: 'vertical', label: 'Top to bottom' },
+                ].map((option) => (
+                  <button key={option.value} type="button" disabled={savingSettings} onClick={() => handleDisplayDirectionChange(option.value)} style={settings.displayDirection === option.value ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined} className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${settings.displayDirection === option.value ? 'text-white shadow-xs' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          {/* Enable Announcement Bar Switch */}
-          <div className="flex items-center gap-3 bg-white border border-stone-200/90 rounded-2xl px-4 py-2 shadow-2xs">
-            <div className="flex flex-col text-right">
-              <span className="text-[13px] font-semibold text-stone-800 leading-tight">
-                Enable Announcement Bar
-              </span>
-              <span className="text-[11px] text-stone-400 leading-tight">
-                Shows at the top of website header
-              </span>
+            {/* Enable Announcement Bar Switch */}
+            <div className="flex items-center gap-3 bg-white border border-stone-200/90 rounded-2xl px-4 py-2 shadow-2xs">
+              <div className="flex flex-col text-right">
+                <span className="text-[13px] font-semibold text-stone-800 leading-tight">
+                  Enable Announcement Bar
+                </span>
+                <span className="text-[11px] text-stone-400 leading-tight">
+                  Shows at the top of website header
+                </span>
+              </div>
+              <ToggleSwitch
+                checked={Boolean(settings.isEnabled)}
+                onChange={() => handleToggleGlobal(!settings.isEnabled)}
+                disabled={savingSettings}
+                size="md"
+                ariaLabel="Enable Announcement Bar"
+              />
             </div>
-            <ToggleSwitch
-              checked={Boolean(settings.isEnabled)}
-              onChange={() => handleToggleGlobal(!settings.isEnabled)}
-              disabled={savingSettings}
-              size="md"
-              ariaLabel="Enable Announcement Bar"
-            />
-          </div>
 
-          {/* View on Website Button */}
-          <button
-            type="button"
-            onClick={handleViewOnWebsite}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#fbf5ed] hover:bg-[#f5ebd9] border border-[#e8d7be] text-[#8b6f4e] font-semibold text-[13px] rounded-2xl transition-all shadow-2xs hover:shadow-xs active:scale-98"
-          >
-            <HiOutlineEye className="w-4 h-4 text-[#8b6f4e]" />
-            <span>View on Website</span>
-          </button>
-        </div>
-      </div>
+            {/* View on Website Button */}
+            <button
+              type="button"
+              onClick={handleViewOnWebsite}
+              className="flex items-center gap-2 px-4 h-9 sm:h-[42px] bg-[#fbf5ed] hover:bg-[#f5ebd9] border border-[#e8d7be] text-[#8b6f4e] font-semibold text-xs sm:text-[13px] rounded-xl transition-all shadow-2xs hover:shadow-xs active:scale-98 cursor-pointer whitespace-nowrap"
+            >
+              <HiOutlineEye className="w-4 h-4 text-[#8b6f4e]" />
+              <span>View on Website</span>
+            </button>
+          </div>
+        }
+      />
 
       {/* ─── Live Preview Banner Card (Matches User Screenshot) ─── */}
       <div className="bg-[#fbf4eb] border border-[#ecdcc3] rounded-xl px-4 py-2 shadow-2xs transition-all relative overflow-hidden">

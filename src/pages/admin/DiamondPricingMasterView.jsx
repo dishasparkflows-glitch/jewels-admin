@@ -10,6 +10,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import Dropdown from '../../components/common/Dropdown';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Pagination from '../../components/common/Pagination';
 import { DeleteActionButton } from '../../components/common/RowActions';
@@ -490,78 +491,64 @@ export default function DiamondPricingMasterView() {
 
   return (
     <div className="space-y-5 pb-12 font-sans animate-fadeIn">
-      {/* Hidden File Input for Excel/CSV Upload */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileUpload}
-        accept=".csv,.xlsx"
-        className="hidden"
-      />
-
       {/* Top Header & Action Buttons */}
-      <div className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 font-serif">
-            Diamond Pricing Master
-          </h1>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Configure rates per carat for center and side stones.
-          </p>
-        </div>
+      <ModuleHeader
+        title="Diamond Pricing Master"
+        subtitle="Configure rates per carat for center and side stones."
+        extraActions={
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+            {/* 1. Add Row */}
+            <button
+              type="button"
+              onClick={handleAddRow}
+              className="h-9 sm:h-[42px] px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+            >
+              <HiOutlinePlus className="w-4 h-4 stroke-2" />
+              <span>Add Row</span>
+            </button>
 
-        {/* 4 Action Buttons */}
-        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-          {/* 1. Add Row */}
-          <button
-            type="button"
-            onClick={handleAddRow}
-            className="h-9 px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
-          >
-            <HiOutlinePlus className="w-4 h-4 stroke-2" />
-            <span>Add Row</span>
-          </button>
+            {/* 2. Upload Excel */}
+            <button
+              type="button"
+              data-upload-trigger="true"
+              onClick={handleUploadClick}
+              disabled={uploadingFile}
+              className="h-9 sm:h-[42px] px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+              title="Import .xlsx or .csv and save to the database. Blank clarity cells are treated as SI."
+            >
+              <HiOutlineUpload className="w-4 h-4 stroke-2 text-[#8b6f4e]" />
+              <span>{uploadingFile ? 'Importing…' : 'Upload Excel'}</span>
+            </button>
 
-          {/* 2. Upload Excel */}
-          <button
-            type="button"
-            data-upload-trigger="true"
-            onClick={handleUploadClick}
-            disabled={uploadingFile}
-            className="h-9 px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
-            title="Import .xlsx or .csv and save to the database. Blank clarity cells are treated as SI."
-          >
-            <HiOutlineUpload className="w-4 h-4 stroke-2 text-[#8b6f4e]" />
-            <span>{uploadingFile ? 'Importing…' : 'Upload Excel'}</span>
-          </button>
+            {/* 3. Export Excel */}
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              className="h-9 sm:h-[42px] px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+              title="Export rates to Excel / CSV"
+            >
+              <HiOutlineDownload className="w-4 h-4 stroke-2 text-[#8b6f4e]" />
+              <span>Export Excel</span>
+            </button>
 
-          {/* 3. Export Excel */}
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="h-9 px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
-            title="Export rates to Excel / CSV"
-          >
-            <HiOutlineDownload className="w-4 h-4 stroke-2 text-[#8b6f4e]" />
-            <span>Export Excel</span>
-          </button>
-
-          {/* 4. Save Master */}
-          <button
-            type="button"
-            onClick={handleSaveMaster}
-            disabled={saving}
-            className="h-9 px-5 rounded-xl bg-[#8b6f4e] hover:bg-[#785e42] text-white text-xs font-bold tracking-wider uppercase transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
-          >
-            {saving ? (
-              <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <HiOutlineCheck className="w-4 h-4 stroke-2" />
-            )}
-            <span>Save Master</span>
-          </button>
-        </div>
-      </div>
+            {/* 4. Save Master */}
+            <button
+              type="button"
+              onClick={handleSaveMaster}
+              disabled={saving}
+              style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
+              className="h-9 sm:h-[42px] px-5 rounded-xl hover:brightness-95 text-white text-xs font-bold tracking-wider uppercase transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
+            >
+              {saving ? (
+                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <HiOutlineCheck className="w-4 h-4 stroke-2" />
+              )}
+              <span>Save Master</span>
+            </button>
+          </div>
+        }
+      />
 
       {/* Unified Controls Bar: Diamond Type + Center/Side Switch + Filters + Total */}
       <div className="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:p-4 shadow-2xs space-y-3">
@@ -918,6 +905,16 @@ export default function DiamondPricingMasterView() {
         </div>
         </div>
       </div>
+
+      {/* Hidden File Input for Excel/CSV Upload */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileUpload}
+        accept=".csv,.xlsx"
+        hidden
+        className="hidden"
+      />
     </div>
   );
 }

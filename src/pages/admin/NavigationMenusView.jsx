@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  HiOutlineFolder,
   HiOutlinePlus,
   HiOutlineChevronRight,
   HiOutlineChevronDown,
@@ -17,6 +16,7 @@ import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Dropdown from '../../components/common/Dropdown';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import { EditActionButton, DeleteActionButton } from '../../components/common/RowActions';
 import { deleteUploadedFile, uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import AdminImage from '../../components/common/AdminImage';
@@ -764,50 +764,42 @@ export default function NavigationMenusView() {
   }, [categories, categorySearch]);
 
   return (
-    <div className="space-y-5 pb-16 text-stone-800 font-sans">
+    <div className="space-y-5 pb-16 text-stone-800 font-sans animate-fadeIn">
       {/* ────────────────────────────────────────────────────────────────────── */}
-      {/* 1. TOP HEADER CARD                                                    */}
+      {/* 1. TOP HEADER                                                         */}
       {/* ────────────────────────────────────────────────────────────────────── */}
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-[#faf6f1] text-[#85583f] flex items-center justify-center shrink-0 border border-[#eadbcc] shadow-2xs">
-            <HiOutlineFolder className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-stone-900">Navigation Menus</h1>
-            <p className="mt-0.5 text-xs text-stone-500">
-              Manage categories, sections, links and promotional banners in one place.
-            </p>
-          </div>
-        </div>
+      <ModuleHeader
+        title="Navigation Menus"
+        subtitle="Manage categories, sections, links and promotional banners in one place."
+        extraActions={
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                const url = selectedCategory?.slug
+                  ? `${VITE_FRONT_URL}/shop?category=${selectedCategory.slug}`
+                  : VITE_FRONT_URL;
+                window.open(url, '_blank');
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-stone-200/90 bg-white px-4 h-9 sm:h-[42px] text-xs font-semibold text-stone-700 shadow-2xs hover:bg-stone-50 hover:border-stone-300 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <HiOutlineEye className="w-4 h-4 text-stone-500" />
+              Preview Storefront
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => {
-              const url = selectedCategory?.slug
-                ? `${VITE_FRONT_URL}/shop?category=${selectedCategory.slug}`
-                : VITE_FRONT_URL;
-              window.open(url, '_blank');
-            }}
-            className="inline-flex items-center gap-2 rounded-xl border border-stone-200/90 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 shadow-2xs hover:bg-stone-50 hover:border-stone-300 transition-all cursor-pointer"
-          >
-            <HiOutlineEye className="w-4 h-4 text-stone-500" />
-            Preview Storefront
-          </button>
-
-          <button
-            type="button"
-            disabled={isSavingAll}
-            onClick={handleSaveAll}
-            style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
-            className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-white shadow-2xs hover:brightness-95 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer"
-          >
-            <HiOutlineCheck className="w-4 h-4" />
-            {isSavingAll ? 'Saving Changes…' : 'Save Changes'}
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              disabled={isSavingAll}
+              onClick={handleSaveAll}
+              style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
+              className="inline-flex items-center gap-2 rounded-xl px-5 h-9 sm:h-[42px] text-xs sm:text-[13.5px] font-bold text-white shadow-xs hover:brightness-95 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <HiOutlineCheck className="w-4 h-4" />
+              {isSavingAll ? 'Saving Changes…' : 'Save Changes'}
+            </button>
+          </div>
+        }
+      />
 
       {/* ────────────────────────────────────────────────────────────────────── */}
       {/* 2. TWO-COLUMN WORKSPACE LAYOUT (Matches reference design)               */}

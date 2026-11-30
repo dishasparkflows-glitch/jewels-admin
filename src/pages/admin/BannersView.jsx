@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
-  HiOutlinePlus,
   HiOutlineTrash,
   HiOutlineX,
   HiOutlinePhotograph,
@@ -23,6 +22,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { uploadWithPresignedUrl, formatBytes } from '../../utils/uploadWithPresignedUrl';
 import Pagination from '../../components/common/Pagination';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import usePagination from '../../hooks/usePagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
@@ -777,23 +777,12 @@ export default function BannersView() {
   // =========================================================================
   if (viewMode === 'grid') {
     return (
-      <div className="space-y-7 pb-14 animate-fadeIn">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-medium text-stone-500">
-          <span>Website Content</span>
-          <HiOutlineChevronRight className="w-3.5 h-3.5 text-stone-400" />
-          <span className="text-stone-900 font-semibold">Banners</span>
-        </div>
-
+      <div className="space-y-5 pb-14 animate-fadeIn">
         {/* Page Heading */}
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight font-playfair">
-            Banner Management
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 font-normal mt-1">
-            Choose a banner type to manage its banners and theme placements.
-          </p>
-        </div>
+        <ModuleHeader
+          title="Banner Management"
+          subtitle="Choose a banner type to manage its banners and theme placements."
+        />
 
         {/* Banner Types Compact Small Box Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4.5">
@@ -857,67 +846,39 @@ export default function BannersView() {
     const TypeIcon = currentBannerType.icon || HiOutlinePhotograph;
 
     return (
-      <div className="space-y-6 pb-14 animate-fadeIn">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-medium text-stone-500">
-          <span>Website Content</span>
-          <HiOutlineChevronRight className="w-3.5 h-3.5 text-stone-400" />
-          <button
-            type="button"
-            onClick={() => navigate(basePath)}
-            className="hover:text-stone-900 transition-colors cursor-pointer"
-          >
-            Banners
-          </button>
-          <HiOutlineChevronRight className="w-3.5 h-3.5 text-stone-400" />
-          <span className="text-stone-900 font-semibold">{currentBannerType.label}</span>
-        </div>
-
-
-
-        {/* Header: Icon + Title + Description & + Add Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#fbf5ed] border border-[#f5e3cc]/60 flex items-center justify-center text-[#8a6d4b] shrink-0">
-              <TypeIcon className="w-6 h-6 stroke-[1.8]" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight font-playfair">
-                {currentBannerType.label}
-              </h1>
-              <p className="text-xs sm:text-sm text-stone-500 font-normal mt-0.5">
-                {currentBannerType.desc}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
-            {selectedIds.length > 0 && (
+      <div className="space-y-5 pb-14 animate-fadeIn">
+        {/* Header: Title + Description & + Add Button */}
+        <ModuleHeader
+          title={currentBannerType.label}
+          subtitle={currentBannerType.desc}
+          onAdd={() => {
+            resetForm();
+            setEditingBanner(null);
+            setIsFormModalOpen(true);
+          }}
+          addLabel={`Add ${currentBannerType.label}`}
+          extraActions={
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleBulkDelete}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors cursor-pointer shadow-2xs"
+                onClick={() => navigate(basePath)}
+                className="flex items-center gap-1.5 px-3.5 h-9 sm:h-[42px] rounded-xl text-xs font-semibold border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
               >
-                <HiOutlineTrash className="w-4 h-4" />
-                <span>Delete Selected ({selectedIds.length})</span>
+                <span>All Banners</span>
               </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                resetForm();
-                setEditingBanner(null);
-                setIsFormModalOpen(true);
-              }}
-              style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:opacity-90 text-white shadow-xs transition-all cursor-pointer active:scale-98"
-            >
-              <HiOutlinePlus className="w-4 h-4 stroke-[2.5]" />
-              <span>Add {currentBannerType.label}</span>
-            </button>
-          </div>
-        </div>
+              {selectedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleBulkDelete}
+                  className="flex items-center gap-2 px-4 h-9 sm:h-[42px] rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                >
+                  <HiOutlineTrash className="w-4 h-4" />
+                  <span>Delete Selected ({selectedIds.length})</span>
+                </button>
+              )}
+            </div>
+          }
+        />
 
         {/* Filter Bar matching screenshot */}
         <div className="bg-white rounded-2xl border border-stone-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">

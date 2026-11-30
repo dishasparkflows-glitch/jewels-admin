@@ -210,7 +210,9 @@ export async function uploadWithPresignedUrl(file, moduleName = 'banner', onProg
   const rawType = (fileToUpload.type || '').split(';')[0].trim().toLowerCase();
   const contentType =
     rawType ||
-    (/\.png$/i.test(fileToUpload.name)
+    (/\.pdf$/i.test(fileToUpload.name)
+      ? 'application/pdf'
+      : /\.png$/i.test(fileToUpload.name)
       ? 'image/png'
       : /\.webp$/i.test(fileToUpload.name)
       ? 'image/webp'

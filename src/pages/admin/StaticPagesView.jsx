@@ -1,15 +1,18 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   HiOutlineDocumentText,
+  HiOutlineExternalLink,
   HiOutlinePlus,
   HiOutlineSearch,
   HiOutlineTrash,
+  HiOutlineUpload,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { staticPagesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import Modal from '../../components/common/Modal';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
@@ -20,6 +23,13 @@ import { VITE_FRONT_URL } from '../../config/env';
 import useSelection from '../../hooks/useSelection';
 import { slugify, formatDateParts } from '../../utils/formatters';
 import { extractListItems } from '../../utils/apiHelpers';
+import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
+
+const EMPTY_CERTIFICATE = {
+  title: '',
+  name: '',
+  url: '',
+};
 
 const EMPTY_PAGE = {
   title: '',
@@ -31,7 +41,35 @@ const EMPTY_PAGE = {
     keywords: '',
   },
   content: '',
+  faqs: [],
+  certificates: [{ ...EMPTY_CERTIFICATE }],
 };
+
+function formatTitleFromFileName(name = '') {
+  const withoutExt = String(name).replace(/\.[^/.]+$/, '');
+  return withoutExt
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const SAMPLE_FAQS = [
+  {
+    title: 'Returns',
+    question: 'Can I buy online and return to the store?',
+    answer: 'Yes, you can visit any of our partner stores or contact our concierge within the eligible return window for inspection and processing.',
+  },
+  {
+    title: 'Shipping & Delivery',
+    question: 'Is my jewellery shipment insured during transit?',
+    answer: 'Yes, every order is 100% insured during transit in tamper-evident luxury packaging and requires signature verification upon delivery.',
+  },
+  {
+    title: 'Certificates & Purity',
+    question: 'Do your diamond and gold pieces come with certificates?',
+    answer: 'Yes, all fine gold jewellery is BIS hallmarked and our certified diamonds include recognised gemological grading certificates (IGI / GIA / SGL).',
+  },
+];
 
 export default function StaticPagesView() {
   const confirm = useConfirm();
@@ -58,7 +96,14 @@ export default function StaticPagesView() {
   const [saving, setSaving] = useState(false);
 
   // Form State
-  const [formData, setFormData] = useState(EMPTY_PAGE);
+  const [formData, setFormData] = useState(() => ({
+    ...EMPTY_PAGE,
+    certificates: [{ ...EMPTY_CERTIFICATE }],
+  }));
+  const [activeModalTab, setActiveModalTab] = useState('basic');
+  const [uploadingDocIdx, setUploadingDocIdx] = useState(null);
+  const slotDocInputRef = useRef(null);
+  const uploadTargetIdxRef = useRef(null);
 
   // Fetch all pages
   const fetchPages = async () => {
@@ -147,14 +192,40 @@ export default function StaticPagesView() {
   const handleOpenAdd = () => {
     setIsCreatingNew(true);
     setSelectedId(null);
-    setFormData(EMPTY_PAGE);
+    setFormData({
+      ...EMPTY_PAGE,
+      seo: { ...EMPTY_PAGE.seo },
+      faqs: [],
+      certificates: [{ ...EMPTY_CERTIFICATE }],
+    });
+    setActiveModalTab('basic');
     setIsModalOpen(true);
   };
 
   // Open Edit Modal
   const handleOpenEdit = (page) => {
+    const existingCerts = Array.isArray(page.certificates)
+      ? page.certificates
+          .filter((cert) => cert?.url)
+          .map((cert) => ({
+            ...(cert?._id ? { _id: cert._id } : {}),
+            title: cert?.title || '',
+            name: cert?.name || cert?.fileName || cert?.url?.split('/').pop()?.split('?')[0] || 'document',
+            url: cert?.url || '',
+          }))
+      : Array.isArray(page.documents)
+      ? page.documents
+          .filter((doc) => doc?.url)
+          .map((doc) => ({
+            title: doc?.title || '',
+            name: doc?.name || doc?.fileName || doc?.url?.split('/').pop()?.split('?')[0] || 'document',
+            url: doc?.url || '',
+          }))
+      : [];
+
     setIsCreatingNew(false);
     setSelectedId(page._id);
+    setActiveModalTab('basic');
     setFormData({
       title: page.title || '',
       slug: page.slug || '',
@@ -165,6 +236,14 @@ export default function StaticPagesView() {
         keywords: page.seo?.keywords || page.keywords || '',
       },
       content: page.content || '',
+      faqs: Array.isArray(page.faqs)
+        ? page.faqs.map((item) => ({
+            title: item?.title || '',
+            question: item?.question || '',
+            answer: item?.answer || '',
+          }))
+        : [],
+      certificates: existingCerts.length > 0 ? existingCerts : [{ ...EMPTY_CERTIFICATE }],
     });
     setIsModalOpen(true);
   };
@@ -203,20 +282,55 @@ export default function StaticPagesView() {
   // Save / Update Handler
   const handleSave = async (overrideStatus = null) => {
     if (!formData.title.trim()) {
+      setActiveModalTab('basic');
       toast.error('Please enter a page title');
       return;
     }
     const cleanSlug = slugify(String(formData.slug || formData.title).replace(/^\/+|\/+$/g, ''));
 
     if (!cleanSlug) {
+      setActiveModalTab('basic');
       toast.error('Please enter a valid URL slug');
       return;
     }
+
+    const rawFaqs = Array.isArray(formData.faqs) ? formData.faqs : [];
+    const nonEmptyFaqs = rawFaqs
+      .map((item) => ({
+        title: String(item?.title || '').trim(),
+        question: String(item?.question || '').trim(),
+        answer: String(item?.answer || '').trim(),
+      }))
+      .filter((item) => item.title || item.question || item.answer);
+
+    if (nonEmptyFaqs.some((item) => !item.question || !item.answer)) {
+      setActiveModalTab('faqs');
+      toast.error('Please enter both Question and Answer for every FAQ item');
+      return;
+    }
+
+    const rawCertificates = Array.isArray(formData.certificates) ? formData.certificates : [];
+    if (rawCertificates.some((cert) => String(cert?.title || '').trim() && !cert?.url)) {
+      setActiveModalTab('documents');
+      toast.error('Please upload a document for every titled certificate item');
+      return;
+    }
+
+    const cleanCertificates = rawCertificates
+      .filter((cert) => cert?.url)
+      .map((cert, idx) => ({
+        ...(cert?._id ? { _id: cert._id } : {}),
+        url: String(cert.url).trim(),
+        name: String(cert?.name || '').trim() || cert.url.split('/').pop()?.split('?')[0] || `certificate-${idx + 1}`,
+        title: String(cert?.title || '').trim() || `Certificate ${idx + 1}`,
+      }));
 
     const payload = {
       ...formData,
       slug: cleanSlug,
       status: overrideStatus || formData.status,
+      faqs: nonEmptyFaqs,
+      certificates: cleanCertificates,
     };
 
     setSaving(true);
@@ -270,28 +384,132 @@ export default function StaticPagesView() {
   const formatPageDateParts = (page) =>
     formatDateParts(page?.meta?.updatedAt || page?.updatedAt || page?.meta?.createdAt || page?.createdAt);
 
+  const isFaqPage =
+    /faq/i.test(formData.slug || '') ||
+    /faq/i.test(formData.title || '') ||
+    (Array.isArray(formData.faqs) && formData.faqs.length > 0);
+
+  const handleAddFaq = () => {
+    setFormData((prev) => ({
+      ...prev,
+      faqs: [...(Array.isArray(prev.faqs) ? prev.faqs : []), { title: '', question: '', answer: '' }],
+    }));
+  };
+
+  const handleUpdateFaq = (index, field, value) => {
+    setFormData((prev) => {
+      const next = [...(Array.isArray(prev.faqs) ? prev.faqs : [])];
+      if (!next[index]) return prev;
+      next[index] = { ...next[index], [field]: value };
+      return { ...prev, faqs: next };
+    });
+  };
+
+  const handleRemoveFaq = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      faqs: (Array.isArray(prev.faqs) ? prev.faqs : []).filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleLoadSampleFaqs = () => {
+    setFormData((prev) => ({
+      ...prev,
+      faqs: SAMPLE_FAQS,
+    }));
+  };
+
+  const uploadSingleDocument = async (file) => {
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    const isImage = /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || '');
+    if (!isPdf && !isImage) {
+      throw new Error(`Unsupported file "${file.name}". Please upload PDF, PNG, JPG, WEBP, or AVIF.`);
+    }
+
+    const uploaded = await uploadWithPresignedUrl(file, 'certificates', null, {
+      compress: isImage,
+    });
+
+    return {
+      url: uploaded.url,
+      name: file.name || uploaded.url?.split('/').pop()?.split('?')[0] || 'certificate',
+      title: formatTitleFromFileName(file.name) || 'Certificate',
+    };
+  };
+
+  const handleAddDocumentBox = () => {
+    setFormData((prev) => ({
+      ...prev,
+      certificates: [...(Array.isArray(prev.certificates) ? prev.certificates : []), { ...EMPTY_CERTIFICATE }],
+    }));
+  };
+
+  const handleTriggerSlotUpload = (index) => {
+    uploadTargetIdxRef.current = index;
+    slotDocInputRef.current?.click();
+  };
+
+  const handleUploadSlotDocument = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    const idx = uploadTargetIdxRef.current;
+    if (!file || idx === null || idx === undefined) return;
+
+    const hadFile = Boolean(formData.certificates?.[idx]?.url);
+    setUploadingDocIdx(idx);
+    try {
+      const uploadedCert = await uploadSingleDocument(file);
+      setFormData((prev) => {
+        const next = [...(Array.isArray(prev.certificates) && prev.certificates.length > 0 ? prev.certificates : [{ ...EMPTY_CERTIFICATE }])];
+        const existingTitle = String(next[idx]?.title || '').trim();
+        next[idx] = {
+          ...(next[idx]?._id ? { _id: next[idx]._id } : {}),
+          ...uploadedCert,
+          title: existingTitle || uploadedCert.title,
+        };
+        return { ...prev, certificates: next };
+      });
+      toast.success(hadFile ? 'Certificate replaced successfully' : 'Certificate uploaded successfully');
+    } catch (err) {
+      console.error('Failed to upload certificate:', err);
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to upload file');
+    } finally {
+      setUploadingDocIdx(null);
+      uploadTargetIdxRef.current = null;
+    }
+  };
+
+  const handleUpdateDocumentTitle = (index, value) => {
+    setFormData((prev) => {
+      const next = [...(Array.isArray(prev.certificates) && prev.certificates.length > 0 ? prev.certificates : [{ ...EMPTY_CERTIFICATE }])];
+      if (!next[index]) next[index] = { ...EMPTY_CERTIFICATE };
+      next[index] = { ...next[index], title: value };
+      return { ...prev, certificates: next };
+    });
+  };
+
+  const handleRemoveDocument = (index) => {
+    setFormData((prev) => {
+      const current = Array.isArray(prev.certificates) ? prev.certificates : [];
+      if (current.length <= 1) {
+        return { ...prev, certificates: [{ ...EMPTY_CERTIFICATE }] };
+      }
+      return {
+        ...prev,
+        certificates: current.filter((_, idx) => idx !== index),
+      };
+    });
+  };
+
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* ─── Page Header ────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 font-sans">
-            Content Pages
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Manage the content, legal policies, and story pages displayed across your storefront
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8b6f4e] hover:bg-[#785e40] text-white text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 shadow-sm hover:brightness-95 transition-all cursor-pointer self-start sm:self-auto"
-        >
-          <HiOutlinePlus className="w-4 h-4" />
-          <span>Create Page</span>
-        </button>
-      </div>
+      <ModuleHeader
+        title="Content Pages"
+        subtitle="Manage the content, legal policies, and story pages displayed across your storefront"
+        onAdd={handleOpenAdd}
+        addLabel="Create Page"
+      />
 
       {/* ─── Search & Filters Toolbar ────────────────────────── */}
       <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -617,138 +835,489 @@ export default function StaticPagesView() {
         }
       >
         <div className="space-y-4 pt-1">
-          {/* Row 1: Title & URL Slug */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Page Title <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="e.g. Our Story"
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                URL Slug <span className="text-red-500">*</span>
-              </label>
-              <div className="relative flex items-center">
-                <span className="absolute left-3.5 text-xs text-stone-400 font-mono font-medium">/</span>
-                <input
-                  type="text"
-                  value={formData.slug}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
-                    })
-                  }
-                  placeholder="our-story"
-                  className="w-full pl-7 pr-3.5 py-2.5 text-xs sm:text-sm text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] font-mono transition-all"
-                />
-              </div>
-            </div>
+          {/* Modal Navigation Tabs */}
+          <div className="flex items-center gap-6 border-b border-stone-200 overflow-x-auto scrollbar-none">
+            {[
+              { id: 'basic', label: '1. Basic Info' },
+              { id: 'content', label: '2. Page Content' },
+              {
+                id: 'documents',
+                label: '3. Documents & Images',
+                count: (formData.certificates || []).filter((cert) => Boolean(cert?.url)).length,
+              },
+              { id: 'seo', label: '4. SEO' },
+              ...(isFaqPage
+                ? [
+                    {
+                      id: 'faqs',
+                      label: '5. FAQs',
+                      count: (formData.faqs || []).length,
+                    },
+                  ]
+                : []),
+            ].map((tab) => {
+              const isActive = activeModalTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveModalTab(tab.id)}
+                  style={isActive ? { borderColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
+                  className={`inline-flex items-center gap-2 text-xs pb-3 pt-1 shrink-0 transition-all cursor-pointer border-b-2 ${
+                    isActive
+                      ? 'text-stone-900 font-bold'
+                      : 'text-stone-500 hover:text-stone-800 font-semibold border-transparent'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {typeof tab.count === 'number' && tab.count > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        isActive
+                          ? 'bg-[#8b6f4e]/15 text-[#8b6f4e]'
+                          : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Row 2: Status Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-stone-50 rounded-xl border border-stone-200/80">
-            <div>
-              <label className="block text-xs font-bold text-stone-800">Publishing Status</label>
-              <p className="text-[11px] text-stone-500">
-                {formData.status === 'published'
-                  ? 'Visible on storefront navigation and accessible publicly'
-                  : 'Hidden from storefront as a draft'}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <ToggleSwitch
-                checked={formData.status === 'published'}
-                onChange={() =>
-                  setFormData({
-                    ...formData,
-                    status: formData.status === 'published' ? 'draft' : 'published',
-                  })
-                }
-                size="md"
-                ariaLabel="Toggle Page Status"
-              />
-              <span className="text-xs font-bold text-stone-700 min-w-[60px]">
-                {formData.status === 'published' ? 'Published' : 'Draft'}
-              </span>
-            </div>
-          </div>
+          {/* ─── TAB 1: BASIC INFO ─── */}
+          {activeModalTab === 'basic' && (
+            <div className="space-y-4">
+              {/* Row 1: Title & URL Slug */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                    Page Title <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.title}
+                    onChange={(e) => handleTitleChange(e.target.value)}
+                    placeholder="e.g. Our Story"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all"
+                  />
+                </div>
 
-          {/* Row 3: SEO Meta Title, Meta Description & Keywords */}
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1.5">Meta Title</label>
-                <input
-                  type="text"
-                  value={formData.seo?.metaTitle || ''}
-                  onChange={(e) =>
-                    setFormData({ ...formData, seo: { ...formData.seo, metaTitle: e.target.value } })
-                  }
-                  placeholder={`e.g. Our Story | ${companyName} - Handcrafted Luxury Jewellery`}
-                  className="w-full px-3.5 py-2.5 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all"
-                />
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                    URL Slug <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3.5 text-xs text-stone-400 font-mono font-medium">/</span>
+                    <input
+                      type="text"
+                      value={formData.slug}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
+                        })
+                      }
+                      placeholder="our-story"
+                      className="w-full pl-7 pr-3.5 py-2.5 text-xs sm:text-sm text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] font-mono transition-all"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-stone-700">Meta Description</label>
-                  <span className="text-[10px] text-stone-400">
-                    {(formData.seo?.metaDescription || '').length}/160
+              {/* Row 2: Status Toggle */}
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-stone-50 rounded-xl border border-stone-200/80">
+                <div>
+                  <label className="block text-xs font-bold text-stone-800">Publishing Status</label>
+                  <p className="text-[11px] text-stone-500">
+                    {formData.status === 'published'
+                      ? 'Visible on storefront navigation and accessible publicly'
+                      : 'Hidden from storefront as a draft'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <ToggleSwitch
+                    checked={formData.status === 'published'}
+                    onChange={() =>
+                      setFormData({
+                        ...formData,
+                        status: formData.status === 'published' ? 'draft' : 'published',
+                      })
+                    }
+                    size="md"
+                    ariaLabel="Toggle Page Status"
+                  />
+                  <span className="text-xs font-bold text-stone-700 min-w-[60px]">
+                    {formData.status === 'published' ? 'Published' : 'Draft'}
                   </span>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─── TAB 4: SEO ─── */}
+          {activeModalTab === 'seo' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-bold text-stone-700">Meta Title</label>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={formData.seo?.metaTitle || ''}
+                    onChange={(e) =>
+                      setFormData({ ...formData, seo: { ...formData.seo, metaTitle: e.target.value } })
+                    }
+                    placeholder={`e.g. Our Story | ${companyName} - Handcrafted Luxury Jewellery`}
+                    className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all resize-y"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-bold text-stone-700">Meta Description</label>
+                    <span className="text-[10px] text-stone-400">
+                      {(formData.seo?.metaDescription || '').length}/160
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    maxLength={160}
+                    value={formData.seo?.metaDescription || ''}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        seo: { ...formData.seo, metaDescription: e.target.value },
+                      })
+                    }
+                    placeholder={`Discover the story behind ${companyName}...`}
+                    className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all resize-y"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">SEO Keywords</label>
                 <textarea
                   rows={2}
-                  maxLength={160}
-                  value={formData.seo?.metaDescription || ''}
+                  value={formData.seo?.keywords || ''}
                   onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      seo: { ...formData.seo, metaDescription: e.target.value },
-                    })
+                    setFormData({ ...formData, seo: { ...formData.seo, keywords: e.target.value } })
                   }
-                  placeholder={`Discover the story behind ${companyName}...`}
-                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all resize-none"
+                  placeholder="e.g. fine jewellery, diamond rings, gold jewellery"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all resize-y"
                 />
               </div>
             </div>
+          )}
 
+          {/* ─── TAB 2: PAGE CONTENT ─── */}
+          {activeModalTab === 'content' && (
             <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">SEO Keywords</label>
-              <input
-                type="text"
-                value={formData.seo?.keywords || ''}
-                onChange={(e) =>
-                  setFormData({ ...formData, seo: { ...formData.seo, keywords: e.target.value } })
-                }
-                placeholder="e.g. fine jewellery, diamond rings, gold jewellery"
-                className="w-full px-3.5 py-2.5 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] transition-all"
-              />
+              <label className="block text-xs font-bold text-stone-700 mb-2">
+                Page Content <span className="text-red-500">*</span>
+              </label>
+              <div className="border border-stone-200 rounded-xl overflow-hidden shadow-2xs">
+                <RichTextEditor
+                  value={formData.content}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, content: val }))}
+                  placeholder="Compose your rich static page content..."
+                  minHeight="380px"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Row 4: Page Content (Rich Text) */}
-          <div>
-            <label className="block text-xs font-bold text-stone-700 mb-2">
-              Page Content <span className="text-red-500">*</span>
-            </label>
-            <div className="border border-stone-200 rounded-xl overflow-hidden shadow-2xs">
-              <RichTextEditor
-                value={formData.content}
-                onChange={(val) => setFormData((prev) => ({ ...prev, content: val }))}
-                placeholder="Compose your rich static page content..."
-                minHeight="350px"
-              />
+          {/* ─── TAB 3: DOCUMENTS & IMAGES ─── */}
+          {activeModalTab === 'documents' && (() => {
+            const documentItems =
+              Array.isArray(formData.certificates) && formData.certificates.length > 0
+                ? formData.certificates
+                : [{ ...EMPTY_CERTIFICATE }];
+            const attachedCount = documentItems.filter((cert) => Boolean(cert?.url)).length;
+
+            return (
+              <div className="space-y-3">
+                <input
+                  ref={slotDocInputRef}
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.avif,application/pdf,image/*"
+                  onChange={handleUploadSlotDocument}
+                  className="hidden"
+                />
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <HiOutlineDocumentText className="w-4 h-4 text-[#8b6f4e] shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-wide text-stone-800">
+                      Certificate &amp; Compliance Documents (PDF / Image)
+                    </span>
+                    {attachedCount > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold shrink-0">
+                        {attachedCount} Attached
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={uploadingDocIdx !== null}
+                    onClick={handleAddDocumentBox}
+                    style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
+                    className="w-8 h-8 rounded-lg text-white flex items-center justify-center hover:brightness-95 transition-all disabled:opacity-50 cursor-pointer shadow-2xs shrink-0"
+                    title="Add another document box"
+                    aria-label="Add another document box"
+                  >
+                    <HiOutlinePlus className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {documentItems.map((cert, index) => {
+                    const hasFile = Boolean(cert?.url);
+                    const isPdf = /\.pdf(\?|$)/i.test(cert.url || cert.name || '');
+                    const isUploadingSlot = uploadingDocIdx === index;
+
+                    return (
+                      <div
+                        key={cert._id || `doc-slot-${index}`}
+                        className="rounded-xl border border-[#e7dfd3] bg-[#fdfbf8] p-3.5 space-y-2.5 flex flex-col justify-between"
+                      >
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-[#8b6f4e] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                                {index + 1}
+                              </span>
+                              <span className="text-xs font-bold text-stone-800">
+                                Document {index + 1}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              {hasFile && (
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                                  Attached
+                                </span>
+                              )}
+                              {(documentItems.length > 1 || hasFile || Boolean(cert?.title)) && (
+                                <button
+                                  type="button"
+                                  disabled={uploadingDocIdx !== null}
+                                  onClick={() => handleRemoveDocument(index)}
+                                  className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                                  title={documentItems.length > 1 ? 'Remove box' : 'Clear box'}
+                                  aria-label={documentItems.length > 1 ? 'Remove document box' : 'Clear document box'}
+                                >
+                                  <HiOutlineTrash className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wide text-stone-600 mb-1">
+                              Document Title
+                            </label>
+                            <input
+                              type="text"
+                              value={cert.title || ''}
+                              onChange={(e) => handleUpdateDocumentTitle(index, e.target.value)}
+                              placeholder="e.g. Primary BIS Certificate"
+                              className="w-full px-3 py-1.5 text-xs text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                            />
+                          </div>
+                        </div>
+
+                        {!hasFile ? (
+                          <div
+                            onClick={() => uploadingDocIdx === null && handleTriggerSlotUpload(index)}
+                            className="rounded-lg border border-dashed border-stone-300 bg-white hover:bg-stone-50/80 hover:border-[#8b6f4e]/60 p-3.5 text-center transition-colors cursor-pointer flex flex-col items-center justify-center gap-2"
+                          >
+                            <p className="text-[11px] font-medium text-stone-500">
+                              {isUploadingSlot ? 'Uploading file...' : 'Upload PDF or image certificate'}
+                            </p>
+                            <button
+                              type="button"
+                              disabled={uploadingDocIdx !== null}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleTriggerSlotUpload(index);
+                              }}
+                              style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:brightness-95 transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
+                            >
+                              <HiOutlineUpload className="w-3.5 h-3.5" />
+                              <span>{isUploadingSlot ? 'Uploading...' : 'Upload Document'}</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="rounded-lg border border-stone-200/80 bg-white p-2.5 space-y-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {isPdf ? (
+                                <div className="w-9 h-9 rounded-lg bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
+                                  <HiOutlineDocumentText className="w-4 h-4" />
+                                </div>
+                              ) : (
+                                <img
+                                  src={cert.url}
+                                  alt={cert.title || cert.name || `Certificate ${index + 1}`}
+                                  className="w-10 h-10 rounded-lg object-cover border border-stone-200 bg-stone-50 shrink-0"
+                                />
+                              )}
+
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-semibold text-stone-800 truncate">
+                                  {cert.name || cert.url?.split('/').pop()?.split('?')[0] || `certificate-${index + 1}`}
+                                </p>
+                                <a
+                                  href={cert.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline"
+                                >
+                                  <span>View</span>
+                                  <HiOutlineExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-stone-100">
+                              <button
+                                type="button"
+                                disabled={uploadingDocIdx !== null}
+                                onClick={() => handleTriggerSlotUpload(index)}
+                                className="px-2.5 py-1 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-[11px] font-semibold text-stone-700 transition-colors disabled:opacity-50 cursor-pointer"
+                              >
+                                {isUploadingSlot ? 'Uploading...' : 'Change'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={uploadingDocIdx !== null}
+                                onClick={() => handleRemoveDocument(index)}
+                                className="px-2.5 py-1 rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-[11px] font-semibold text-red-600 transition-colors disabled:opacity-50 cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ─── TAB 4: FAQs (Title, Question & Answer array) ─── */}
+          {isFaqPage && activeModalTab === 'faqs' && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-stone-800">
+                    FAQ Questions & Answers ({(formData.faqs || []).length})
+                  </label>
+                  <p className="text-[11px] text-stone-500">
+                    Group items by Title (e.g. Returns, Shipping, Sizing). Items sharing the same title appear together.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {(formData.faqs || []).length === 0 && (
+                    <button
+                      type="button"
+                      onClick={handleLoadSampleFaqs}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors cursor-pointer"
+                    >
+                      Load Sample FAQs
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleAddFaq}
+                    style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white hover:brightness-95 transition-all cursor-pointer"
+                  >
+                    <HiOutlinePlus className="w-3.5 h-3.5" />
+                    <span>Add FAQ</span>
+                  </button>
+                </div>
+              </div>
+
+              {(formData.faqs || []).length === 0 ? (
+                <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50/60 p-5 text-center text-xs text-stone-500">
+                  No FAQ entries added yet. Click <span className="font-semibold text-stone-700">Add FAQ</span> to add a Title, Question, and Answer.
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+                  {formData.faqs.map((faq, index) => (
+                    <div
+                      key={index}
+                      className="rounded-xl border border-stone-200/90 bg-stone-50/50 p-3.5 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                          FAQ #{index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFaq(index)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          title="Remove FAQ"
+                        >
+                          <HiOutlineTrash className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                            Title / Category
+                          </label>
+                          <input
+                            type="text"
+                            value={faq.title || ''}
+                            onChange={(e) => handleUpdateFaq(index, 'title', e.target.value)}
+                            placeholder="e.g. Returns"
+                            className="w-full px-3 py-2 text-xs text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                            Question <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={faq.question || ''}
+                            onChange={(e) => handleUpdateFaq(index, 'question', e.target.value)}
+                            placeholder="e.g. Can I buy online and return to the store?"
+                            className="w-full px-3 py-2 text-xs text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                          Answer <span className="text-red-500">*</span>
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={faq.answer || ''}
+                          onChange={(e) => handleUpdateFaq(index, 'answer', e.target.value)}
+                          placeholder="e.g. Yes, you can."
+                          className="w-full px-3 py-2 text-xs text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e] resize-y"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
+          )}
         </div>
       </Modal>
     </div>

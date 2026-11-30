@@ -10,7 +10,6 @@ import {
   HiOutlineTrash,
   HiOutlineSearch,
   HiOutlineChevronDown,
-  HiOutlinePlus,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
@@ -21,6 +20,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import DatePicker, { formatDateToISO } from '../../components/common/DatePicker';
 import CountryCodeSelect from '../../components/common/CountryCodeSelect';
 import StatCards from '../../components/common/StatCards';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import MobileGridList from '../../components/common/MobileGridList';
 import { formatDate, getInitials } from '../../utils/formatters';
 
@@ -535,36 +535,20 @@ export default function AppointmentsView() {
   };
 
   return (
-    <div className="space-y-5">
-      {/* ─── Header: Icon Box + Title + Subtitle + Book Appointment Button ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#faf3ea] border border-[#f2e2cf] flex items-center justify-center text-[#8b6f4e] shadow-2xs shrink-0">
-            <HiOutlineCalendar className="w-6 h-6 stroke-[1.8]" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-stone-900 tracking-tight">Appointments</h1>
-            <p className="text-xs sm:text-sm text-stone-400 font-medium">
-              Manage consultations and client bookings
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setFormData((prev) => ({
-              ...prev,
-              date: prev.date || formatDateToISO(new Date()),
-            }));
-            setIsBookModalOpen(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#8b6f4e] hover:bg-[#785e40] text-white font-semibold text-xs sm:text-sm shadow-sm transition-all cursor-pointer active:scale-98 shrink-0"
-        >
-          <HiOutlinePlus className="w-4 h-4 stroke-2" />
-          <span>Book Appointment</span>
-        </button>
-      </div>
+    <div className="space-y-5 animate-fadeIn">
+      {/* ─── Header ─── */}
+      <ModuleHeader
+        title="Appointments"
+        subtitle="Manage consultations and client bookings"
+        onAdd={() => {
+          setFormData((prev) => ({
+            ...prev,
+            date: prev.date || formatDateToISO(new Date()),
+          }));
+          setIsBookModalOpen(true);
+        }}
+        addLabel="Book Appointment"
+      />
 
       {/* ─── Appointment summary cards ─── */}
       <StatCards cards={statCardsData} />

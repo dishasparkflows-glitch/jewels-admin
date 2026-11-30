@@ -17,6 +17,7 @@ import {
 import { IoDiamondOutline, IoLayersOutline } from 'react-icons/io5';
 import Dropdown from '../../components/common/Dropdown';
 import Pagination from '../../components/common/Pagination';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import OrnateSyncModal from '../../components/common/OrnateSyncModal';
 import RowActions from '../../components/common/RowActions';
 import MobileGridList from '../../components/common/MobileGridList';
@@ -636,16 +637,12 @@ export default function OrnateProductsView() {
   };
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-5 pb-20 animate-fadeIn">
       {/* ─── 1. Header Section ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-stone-900 tracking-tight">Ornate Products</h1>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Manage catalogue, ERP sync, and Common Product Groups
-          </p>
-        </div>
-      </div>
+      <ModuleHeader
+        title="Ornate Products"
+        subtitle="Manage catalogue, ERP sync, and Common Product Groups"
+      />
 
       {/* ─── 2. Status Filter Tabs & Action Buttons ─── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">

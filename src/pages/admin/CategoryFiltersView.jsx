@@ -14,6 +14,7 @@ import {
 } from 'react-icons/hi';
 import api from '../../api/axios';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import { DeleteActionButton } from '../../components/common/RowActions';
 
 const isPriceRangeFilter = (flt) =>
@@ -332,18 +333,12 @@ export default function CategoryFiltersView() {
   const enabledCategoryCount = categoriesForSelectedFilter.filter((c) => c.enabled).length;
 
   return (
-    <div className="p-2 sm:p-5 lg:p-6 max-w-[1520px] mx-auto space-y-5 sm:space-y-6">
+    <div className="space-y-5 animate-fadeIn">
       {/* ── 2. Page Header & Actions ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
-            Category Filters
-          </h1>
-          <p className="text-xs sm:text-[13px] text-stone-500 mt-1">
-            Manage the order, visibility, and default settings for filters that appear on the storefront category pages.
-          </p>
-        </div>
-      </div>
+      <ModuleHeader
+        title="Category Filters"
+        subtitle="Manage the order, visibility, and default settings for filters that appear on the storefront category pages."
+      />
 
       {/* ── 3. Main Workspace: Filters Sidebar (Left) + Categories Table (Right) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

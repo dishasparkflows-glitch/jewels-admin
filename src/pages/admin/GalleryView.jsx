@@ -26,6 +26,7 @@ import GalleryEditModal from '../../components/gallery/GalleryEditModal';
 import Dropdown from '../../components/common/Dropdown';
 import PlacementSelect, { PLACEMENT_OPTIONS } from '../../components/common/PlacementSelect';
 import Pagination from '../../components/common/Pagination';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
@@ -428,31 +429,19 @@ export default function GalleryView() {
   }, [items]);
 
   return (
-    <div className="space-y-2.5 sm:space-y-3">
-      {/* ─── 1. COMPACT MODULE HEADER (Like Jewellery Products) ─── */}
-      <div className="flex items-start sm:items-center justify-between gap-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-stone-900 leading-tight truncate">
-            Media & Theme Gallery
-          </h1>
-          <span className="inline-flex items-center gap-1.5 w-fit rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 whitespace-nowrap">
+    <div className="space-y-5 animate-fadeIn">
+      {/* ─── 1. MODULE HEADER ─── */}
+      <ModuleHeader
+        title="Media & Theme Gallery"
+        subtitle="Manage promotional banners, product imagery, and active theme media assets."
+        onAdd={handleOpenUploadModal}
+        addLabel="Upload Images"
+        extraActions={
+          <span className="inline-flex items-center gap-1.5 w-fit rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 whitespace-nowrap">
             Live: {activeThemeObj?.name || 'diwali 2026'}
           </span>
-        </div>
-
-        {/* Header Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleOpenUploadModal}
-            style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 hover:brightness-95 active:scale-[0.98] text-white rounded-lg text-xs font-semibold tracking-wide transition-all shadow-xs hover:shadow cursor-pointer whitespace-nowrap"
-          >
-            <HiOutlinePlus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Upload Images</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* ─── 2. STAT CARDS ROW (Matching Jewellery Products boxes) ─── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">

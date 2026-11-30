@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  HiOutlinePlus,
   HiOutlineSearch,
   HiOutlineTrash,
   HiOutlineLocationMarker,
@@ -17,6 +16,7 @@ import toast from 'react-hot-toast';
 import { storesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Modal from '../../components/common/Modal';
+import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import Pagination from '../../components/common/Pagination';
@@ -476,51 +476,23 @@ export default function StoresView() {
 
   return (
     <div className="space-y-5 animate-fadeIn">
-      <input
-        type="file"
-        ref={fileInputRef}
-        accept="image/*"
-        onChange={handleImageFileChange}
-        className="hidden"
-      />
-      <input
-        type="file"
-        ref={stateIconInputRef}
-        accept="image/png,image/svg+xml,.png,.svg"
-        onChange={handleStateIconFileChange}
-        className="hidden"
-      />
-
       {/* ─── Header ───────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 font-sans">
-            Stores &amp; Boutiques
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Manage physical store locations grouped across State, City, and Area
-          </p>
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+      <ModuleHeader
+        title="Stores & Boutiques"
+        subtitle="Manage physical store locations grouped across State, City, and Area"
+        onAdd={handleOpenAdd}
+        addLabel="Add Store"
+        extraActions={
           <button
             type="button"
             onClick={() => openStorefrontLocator()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold px-3.5 py-2.5 shadow-2xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold px-3.5 h-9 sm:h-[42px] shadow-2xs transition-all cursor-pointer whitespace-nowrap"
           >
             <HiOutlineExternalLink className="w-4 h-4 text-[#8b6f4e]" />
             <span>View Locator</span>
           </button>
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8b6f4e] hover:bg-[#785e40] text-white text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 shadow-sm hover:brightness-95 transition-all cursor-pointer"
-          >
-            <HiOutlinePlus className="w-4 h-4" />
-            <span>Add Store</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* ─── Stats Cards ───────────────────────────────────── */}
       <StatCards cards={statsCards} />
@@ -1197,6 +1169,23 @@ export default function StoresView() {
           </div>
         </div>
       </Modal>
+
+      <input
+        type="file"
+        ref={fileInputRef}
+        accept="image/*"
+        onChange={handleImageFileChange}
+        hidden
+        className="hidden"
+      />
+      <input
+        type="file"
+        ref={stateIconInputRef}
+        accept="image/png,image/svg+xml,.png,.svg"
+        onChange={handleStateIconFileChange}
+        hidden
+        className="hidden"
+      />
     </div>
   );
 }
