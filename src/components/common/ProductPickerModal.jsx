@@ -14,6 +14,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import Dropdown from './Dropdown';
+import useCategoryLookup from '../../hooks/useCategoryLookup';
 import {
   getCachedData,
   setCachedData,
@@ -40,6 +41,7 @@ export default function ProductPickerModal({
   subtitle = 'Search and select products across pages. Selections stay saved when navigating pages.',
 }) {
   const [pickerTab, setPickerTab] = useState(defaultTab || 'gold'); // 'gold' | 'silver' | 'ornate' | 'all'
+  const [pickerCategory, setPickerCategory] = useState('all');
   const [pickerSearch, setPickerSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pickerPage, setPickerPage] = useState(1);
@@ -54,6 +56,12 @@ export default function ProductPickerModal({
     limit: 25,
   });
 
+  const { categoryOptions, loading: categoryLookupLoading } = useCategoryLookup({ enabled: isOpen });
+  const pickerCategoryOptions = useMemo(
+    () => [{ value: 'all', label: 'All Categories' }, ...(Array.isArray(categoryOptions) ? categoryOptions : [])],
+    [categoryOptions]
+  );
+
   // Map of productId -> full product object across tabs and pages
   const [tempSelectedMap, setTempSelectedMap] = useState(new Map());
 
@@ -63,8 +71,8 @@ export default function ProductPickerModal({
   const prefetchedSessionRef = useRef(false);
 
   const buildCacheKey = useCallback(
-    (type, page, limit, searchStr = '') =>
-      `picker:s=${statusFilter || 'approved'}:t=${type || 'all'}:p=${page}:l=${limit}:q=${String(searchStr || '').trim()}`,
+    (type, page, limit, searchStr = '', categoryId = 'all') =>
+      `picker:s=${statusFilter || 'approved'}:t=${type || 'all'}:c=${categoryId || 'all'}:p=${page}:l=${limit}:q=${String(searchStr || '').trim()}`,
     [statusFilter]
   );
 
@@ -97,6 +105,7 @@ export default function ProductPickerModal({
     setTempSelectedMap(newMap);
     setPickerSearch('');
     setDebouncedSearch('');
+    setPickerCategory('all');
     setPickerPage(1);
     setPickerTab(defaultTab || 'gold');
     hasLoadedOnceRef.current = false;
@@ -141,7 +150,7 @@ export default function ProductPickerModal({
   }, []);
 
   const requestLookup = useCallback(
-    async (page, type, searchStr, limit, signal) => {
+    async (page, type, searchStr, limit, signal, categoryId = 'all') => {
       const params = new URLSearchParams();
       params.append('page', String(page));
       params.append('limit', String(limit));
@@ -149,6 +158,9 @@ export default function ProductPickerModal({
       params.append('primaryOnly', 'true');
       if (type && type !== 'all') {
         params.append('productType', type);
+      }
+      if (categoryId && categoryId !== 'all') {
+        params.append('category', categoryId);
       }
       if (searchStr && searchStr.trim()) {
         params.append('search', searchStr.trim());
@@ -168,15 +180,15 @@ export default function ProductPickerModal({
 
   // Quietly warm up uncached sibling tabs in memory so switching tabs feels instantaneous
   const prefetchTab = useCallback(
-    async (tabId, limit = pickerLimit) => {
+    async (tabId, limit = pickerLimit, categoryId = pickerCategory) => {
       if (!isOpen) return;
-      const key = buildCacheKey(tabId, 1, limit, '');
+      const key = buildCacheKey(tabId, 1, limit, '', categoryId);
       if (getCachedData(key, 60_000) || prefetchControllersRef.current.has(key)) return;
 
       const controller = new AbortController();
       prefetchControllersRef.current.set(key, controller);
       try {
-        const result = await requestLookup(1, tabId, '', limit, controller.signal);
+        const result = await requestLookup(1, tabId, '', limit, controller.signal, categoryId);
         if (!controller.signal.aborted) {
           setCachedData(key, result);
           enrichSelectedMap(result.items);
@@ -187,7 +199,7 @@ export default function ProductPickerModal({
         prefetchControllersRef.current.delete(key);
       }
     },
-    [isOpen, pickerLimit, buildCacheKey, requestLookup, enrichSelectedMap]
+    [isOpen, pickerLimit, pickerCategory, buildCacheKey, requestLookup, enrichSelectedMap]
   );
 
   // Fetch products from API with AbortController + SWR cache
@@ -196,13 +208,14 @@ export default function ProductPickerModal({
       page = pickerPage,
       type = pickerTab,
       searchStr = debouncedSearch,
-      limit = pickerLimit
+      limit = pickerLimit,
+      categoryId = pickerCategory
     ) => {
       abortControllerRef.current?.abort();
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      const key = buildCacheKey(type, page, limit, searchStr);
+      const key = buildCacheKey(type, page, limit, searchStr, categoryId);
       const cached = getCachedData(key, 60_000);
 
       if (cached) {
@@ -222,7 +235,7 @@ export default function ProductPickerModal({
       }
 
       try {
-        const result = await requestLookup(page, type, searchStr, limit, controller.signal);
+        const result = await requestLookup(page, type, searchStr, limit, controller.signal, categoryId);
         if (controller.signal.aborted) return;
 
         setCachedData(key, result);
@@ -233,10 +246,10 @@ export default function ProductPickerModal({
         enrichSelectedMap(result.items);
 
         // Prefetch other tabs once after first visible load finishes
-        if (!prefetchedSessionRef.current && !searchStr) {
+        if (!prefetchedSessionRef.current && !searchStr && categoryId === 'all') {
           prefetchedSessionRef.current = true;
           PRODUCT_PICKER_TABS.forEach((t) => {
-            if (t.id !== type) prefetchTab(t.id, limit);
+            if (t.id !== type) prefetchTab(t.id, limit, categoryId);
           });
         }
       } catch (err) {
@@ -257,6 +270,7 @@ export default function ProductPickerModal({
       pickerTab,
       debouncedSearch,
       pickerLimit,
+      pickerCategory,
       buildCacheKey,
       requestLookup,
       enrichSelectedMap,
@@ -266,11 +280,11 @@ export default function ProductPickerModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    fetchPickerProducts(pickerPage, pickerTab, debouncedSearch, pickerLimit);
+    fetchPickerProducts(pickerPage, pickerTab, debouncedSearch, pickerLimit, pickerCategory);
     return () => {
       abortControllerRef.current?.abort();
     };
-  }, [isOpen, pickerTab, debouncedSearch, pickerPage, pickerLimit, fetchPickerProducts]);
+  }, [isOpen, pickerTab, pickerCategory, debouncedSearch, pickerPage, pickerLimit, fetchPickerProducts]);
 
   // Toggle single product selection
   const handleToggleProduct = (product) => {
@@ -393,47 +407,67 @@ export default function ProductPickerModal({
 
         {/* Filter Tabs & Search Bar */}
         <div className="px-4 sm:px-6 py-3 border-b border-stone-100 bg-stone-50/50 space-y-3 shrink-0">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {PRODUCT_PICKER_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = pickerTab === tab.id;
-              const count = tabSelectedCounts[tab.id] || 0;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onMouseEnter={() => prefetchTab(tab.id)}
-                  onClick={() => {
-                    setPickerTab(tab.id);
-                    setPickerPage(1);
-                  }}
-                  style={isActive ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', borderColor: 'var(--theme-primary, #8b6f4e)' } : {}}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                    isActive
-                      ? 'text-white shadow-xs'
-                      : 'bg-white border border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50'
-                  }`}
-                >
-                  <Icon
-                    className="w-3.5 h-3.5"
-                    style={{ color: isActive ? '#ffffff' : 'var(--theme-primary, #8b6f4e)' }}
-                  />
-                  <span>{tab.label}</span>
-                  <span
-                    className={`ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold leading-none ${
+          {/* Category Tabs + Category Filter Dropdown */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {PRODUCT_PICKER_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = pickerTab === tab.id;
+                const count = tabSelectedCounts[tab.id] || 0;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onMouseEnter={() => prefetchTab(tab.id)}
+                    onClick={() => {
+                      setPickerTab(tab.id);
+                      setPickerPage(1);
+                    }}
+                    style={isActive ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', borderColor: 'var(--theme-primary, #8b6f4e)' } : {}}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-white/25 text-white'
-                        : count > 0
-                        ? 'bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d8c0]'
-                        : 'bg-stone-100 text-stone-400'
+                        ? 'text-white shadow-xs'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-50'
                     }`}
                   >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+                    <Icon
+                      className="w-3.5 h-3.5"
+                      style={{ color: isActive ? '#ffffff' : 'var(--theme-primary, #8b6f4e)' }}
+                    />
+                    <span>{tab.label}</span>
+                    <span
+                      className={`ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold leading-none ${
+                        isActive
+                          ? 'bg-white/25 text-white'
+                          : count > 0
+                          ? 'bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d8c0]'
+                          : 'bg-stone-100 text-stone-400'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="w-full lg:w-56 shrink-0">
+              <Dropdown
+                value={pickerCategory}
+                onChange={(val) => {
+                  setPickerCategory(val || 'all');
+                  setPickerPage(1);
+                }}
+                options={pickerCategoryOptions}
+                placeholder={categoryLookupLoading ? 'Loading categories...' : 'All Categories'}
+                searchable
+                searchPlaceholder="Search category..."
+                size="sm"
+                portal={true}
+                menuClassName="z-[100100]"
+                buttonClassName="w-full h-[34px] px-3 text-xs font-semibold rounded-xl bg-white border-stone-200 shadow-2xs"
+              />
+            </div>
           </div>
 
           {/* Search, Select All Page, and Show Limit */}

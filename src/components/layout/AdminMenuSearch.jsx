@@ -47,7 +47,7 @@ const EXTRA_ALIASES = {
   '/instagram-posts': ['instagram', 'insta', 'social media', 'feed'],
   '/blogs': ['blogs', 'blog articles', 'articles', 'posts', 'news'],
   '/blog-categories': ['blog categories', 'article topics'],
-  '/static-pages': ['static pages', 'about us', 'terms', 'privacy policy', 'faq', 'pages'],
+  '/static-pages': ['content pages', 'static pages', 'about us', 'terms', 'privacy policy', 'faq', 'pages'],
   '/reports': ['reports', 'analytics', 'sales report', 'charts', 'revenue'],
   '/system/whatsapp': ['whatsapp', 'whatsapp connect', 'chat', 'messaging'],
   '/owners': ['owner', 'owners', 'client', 'clients', 'website owners', 'database url', 'modules', 'access', 'permissions'],

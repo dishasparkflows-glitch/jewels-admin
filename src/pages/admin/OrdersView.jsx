@@ -39,14 +39,133 @@ import SearchFilterBar from '../../components/common/SearchFilterBar';
 import { getMediaUrl } from '../../utils/imageUrl';
 
 const ORDER_TABS = [
-  { key: 'all', label: 'ALL ORDERS' },
-  { key: 'pending', label: 'PENDING' },
-  { key: 'processing', label: 'PROCESSING' },
-  { key: 'shipped', label: 'SHIPPED' },
-  { key: 'delivered', label: 'DELIVERED' },
-  { key: 'cancelled', label: 'CANCELLED' },
-  { key: 'returned', label: 'RETURNED' },
+  { key: 'all', label: 'All Orders' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'processing', label: 'Processing' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'delivered', label: 'Delivered' },
+  { key: 'cancelled', label: 'Cancelled' },
+  { key: 'returned', label: 'Returned' },
 ];
+
+const ORDER_STATUS_META = {
+  pending: {
+    label: 'Pending',
+    pill: 'bg-amber-50 text-amber-800 border-amber-200/90',
+    dot: 'bg-amber-500',
+  },
+  processing: {
+    label: 'Processing',
+    pill: 'bg-blue-50 text-blue-800 border-blue-200/90',
+    dot: 'bg-blue-500',
+  },
+  accepted: {
+    label: 'Accepted',
+    pill: 'bg-indigo-50 text-indigo-800 border-indigo-200/90',
+    dot: 'bg-indigo-500',
+  },
+  shipped: {
+    label: 'Shipped',
+    pill: 'bg-sky-50 text-sky-800 border-sky-200/90',
+    dot: 'bg-sky-500',
+  },
+  out_for_delivery: {
+    label: 'Out for Delivery',
+    pill: 'bg-purple-50 text-purple-800 border-purple-200/90',
+    dot: 'bg-purple-500',
+  },
+  delivered: {
+    label: 'Delivered',
+    pill: 'bg-emerald-50 text-emerald-800 border-emerald-200/90',
+    dot: 'bg-emerald-500',
+  },
+  cancelled: {
+    label: 'Cancelled',
+    pill: 'bg-rose-50 text-rose-800 border-rose-200/90',
+    dot: 'bg-rose-500',
+  },
+  returned: {
+    label: 'Returned',
+    pill: 'bg-orange-50 text-orange-800 border-orange-200/90',
+    dot: 'bg-orange-500',
+  },
+};
+
+function getOrderStatusMeta(status) {
+  const key = String(status || 'pending').toLowerCase();
+  return ORDER_STATUS_META[key] || {
+    label: key.replace(/_/g, ' '),
+    pill: 'bg-stone-100 text-stone-700 border-stone-200',
+    dot: 'bg-stone-400',
+  };
+}
+
+const PAYMENT_STATUS_META = {
+  paid: 'text-emerald-700 bg-emerald-50 border-emerald-200/70',
+  partially_paid: 'text-amber-700 bg-amber-50 border-amber-200/70',
+  refunded: 'text-purple-700 bg-purple-50 border-purple-200/70',
+  failed: 'text-rose-700 bg-rose-50 border-rose-200/70',
+  pending: 'text-stone-600 bg-stone-100 border-stone-200/80',
+};
+
+function getPaymentStatusMeta(status) {
+  const key = String(status || 'pending').toLowerCase();
+  return {
+    label: key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    badgeClass: PAYMENT_STATUS_META[key] || PAYMENT_STATUS_META.pending,
+  };
+}
+
+function formatPaymentMethod(method) {
+  const key = String(method || 'online').toLowerCase();
+  return key === 'cod' ? 'COD' : 'Online';
+}
+
+function getOrderCustomerName(ord) {
+  if (ord?.customer?.firstName) {
+    return `${ord.customer.firstName} ${ord.customer.lastName || ''}`.trim();
+  }
+  return ord?.shippingAddress?.fullName || ord?.shippingAddress?.firstName || 'Customer';
+}
+
+function getOrderItemThumbnail(item) {
+  const refDoc = item?.refId;
+  const colorGroups =
+    (Array.isArray(refDoc?.colorImages) && refDoc.colorImages) ||
+    (Array.isArray(refDoc?.assets?.colorImages) && refDoc.assets.colorImages) ||
+    [];
+  const firstColorImage = colorGroups
+    .flatMap((group) => (Array.isArray(group?.images) ? group.images : []))
+    .find((media) => {
+      const url = media?.url || (typeof media === 'string' ? media : '');
+      return url && media?.mediaType !== 'video' && !/\.(mp4|webm|mov)(?:[?#]|$)/i.test(url);
+    });
+
+  const ornateImage = refDoc?.ornate?.ornateImages?.find?.(
+    (img) => img?.url && img?.mediaType !== 'video'
+  );
+
+  return getMediaUrl(
+    item?.image ||
+      item?.thumbnail ||
+      firstColorImage?.url ||
+      firstColorImage ||
+      ornateImage?.url ||
+      refDoc?.image?.url ||
+      (typeof refDoc?.image === 'string' ? refDoc.image : '') ||
+      refDoc?.media?.thumbnail?.url ||
+      refDoc?.media ||
+      refDoc?.basicInfo?.images?.[0] ||
+      ''
+  );
+}
+
+function formatOrderAmount(amount) {
+  return Number(amount || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
 
 export default function OrdersView() {
   const confirm = useConfirm();
@@ -520,58 +639,63 @@ export default function OrdersView() {
           setSearch(val);
           setCurrentPage(1);
         }}
-        placeholder="Search orders by number, customer name, phone, email, or city..."
+        placeholder="Search by order #, customer, phone, or city..."
+        extraActions={
+          <button
+            type="button"
+            onClick={handleBulkDelete}
+            disabled={selectedIds.size === 0}
+            className={`flex items-center gap-1.5 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs whitespace-nowrap shrink-0 ${
+              selectedIds.size > 0
+                ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50 cursor-pointer'
+                : 'bg-white text-stone-400 border-stone-200/90 cursor-not-allowed opacity-70'
+            }`}
+          >
+            <HiOutlineTrash className={`w-4 h-4 shrink-0 ${selectedIds.size > 0 ? 'text-[#ef4444]' : 'text-stone-300'}`} />
+            <span>{selectedIds.size > 0 ? `Delete (${selectedIds.size})` : 'Delete'}</span>
+          </button>
+        }
       />
 
-      {/* ─── Status Filter Tabs & Bulk Actions ─── */}
-      <div className="flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0">
-          {ORDER_TABS.map((tab) => {
-            const isActive = orderStatusTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  setOrderStatusTab(tab.key);
-                  setCurrentPage(1);
-                }}
-                style={
-                  isActive
-                    ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', borderColor: 'var(--theme-primary, #8b6f4e)' }
-                    : undefined
-                }
-                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shadow-2xs shrink-0 ${
-                  isActive
-                    ? 'text-white shadow-xs border'
-                    : 'bg-white text-stone-600 hover:text-stone-900 border border-stone-200/80 hover:bg-stone-50'
+      {/* ─── Status Filter Tabs ─── */}
+      <div className="bg-white rounded-xl border border-stone-200/80 p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {ORDER_TABS.map((tab) => {
+          const isActive = orderStatusTab === tab.key;
+          const countVal = tab.key === 'all' ? (statusCounts.all ?? statusCounts.total ?? 0) : (statusCounts[tab.key] ?? 0);
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setOrderStatusTab(tab.key);
+                setCurrentPage(1);
+              }}
+              style={
+                isActive
+                  ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', borderColor: 'var(--theme-primary, #8b6f4e)' }
+                  : undefined
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'text-white shadow-xs border'
+                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/70 border border-transparent'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                  isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                 }`}
               >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Bulk Delete Button */}
-        <button
-          type="button"
-          onClick={handleBulkDelete}
-          disabled={selectedIds.size === 0}
-          className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all border shadow-2xs whitespace-nowrap shrink-0 ${
-            selectedIds.size > 0
-              ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50 cursor-pointer'
-              : 'bg-white text-stone-300 border-stone-200/90 cursor-not-allowed opacity-60'
-          }`}
-        >
-          <HiOutlineTrash className="w-3.5 h-3.5 shrink-0 text-[#ef4444]" />
-          <span className="hidden sm:inline">Delete</span>
-          {selectedIds.size > 0 && <span>({selectedIds.size})</span>}
-        </button>
+                {countVal}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ─── Orders Table ─── */}
-      <div className="bg-white rounded-xl border border-stone-200/90 shadow-2xs overflow-hidden relative">
+      <div className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs overflow-hidden relative">
         {refreshing && (
           <div className="h-0.5 w-full bg-stone-200/70 overflow-hidden">
             <div
@@ -600,7 +724,7 @@ export default function OrdersView() {
             <>
               {/* Mobile Order Cards (< md) */}
               <div className="md:hidden divide-y divide-stone-100">
-                <div className="px-3.5 py-2.5 bg-[#eef2f6] border-b border-stone-200/80 flex items-center justify-between text-[11px] font-bold text-stone-700 uppercase tracking-wider">
+                <div className="px-3.5 py-2.5 bg-stone-50 border-b border-stone-200/80 flex items-center justify-between text-[11px] font-bold text-stone-600 uppercase tracking-wider">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -617,10 +741,10 @@ export default function OrdersView() {
                   const orderId = ord._id || ord.id;
                   const orderNo = ord.orderNumber || 'Order';
                   const statusStr = String(ord.orderStatus || ord.status || 'pending').toLowerCase();
+                  const statusMeta = getOrderStatusMeta(statusStr);
+                  const paymentMeta = getPaymentStatusMeta(ord.payment?.status);
                   const isSelected = selectedIds.has(orderId);
-                  const customerName = ord.customer?.firstName
-                    ? `${ord.customer.firstName} ${ord.customer.lastName || ''}`.trim()
-                    : ord.shippingAddress?.fullName || ord.shippingAddress?.firstName || 'Customer';
+                  const customerName = getOrderCustomerName(ord);
 
                   return (
                     <div
@@ -645,7 +769,7 @@ export default function OrdersView() {
                               <span className="text-[10px] font-bold text-stone-400">
                                 #{(currentPage - 1) * pageSize + idx + 1}
                               </span>
-                              <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded">
+                              <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded-md">
                                 {orderNo}
                               </span>
                             </div>
@@ -659,53 +783,32 @@ export default function OrdersView() {
                         </div>
 
                         <span
-                          className={`shrink-0 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border capitalize tracking-wider ${
-                            statusStr === 'pending'
-                              ? 'bg-amber-50 text-amber-800 border-amber-300'
-                              : statusStr === 'processing'
-                              ? 'bg-blue-50 text-blue-800 border-blue-300'
-                              : statusStr === 'shipped'
-                              ? 'bg-sky-50 text-sky-800 border-sky-300'
-                              : statusStr === 'delivered'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                              : statusStr === 'cancelled'
-                              ? 'bg-rose-50 text-rose-800 border-rose-300'
-                              : 'bg-stone-100 text-stone-700 border-stone-200'
-                          }`}
+                          className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${statusMeta.pill}`}
                         >
-                          {statusStr}
+                          <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
+                          <span>{statusMeta.label}</span>
                         </span>
                       </div>
 
                       {Array.isArray(ord.items) && ord.items.length > 0 && (
                         <div className="space-y-1.5 bg-stone-50/70 rounded-xl p-2 border border-stone-100">
                           {ord.items.slice(0, 2).map((item, i) => {
-                            const refDoc = item.refId;
-                            const itemThumb = getMediaUrl(
-                              item.image ||
-                              item.thumbnail ||
-                              refDoc?.image?.url ||
-                              (typeof refDoc?.image === 'string' ? refDoc.image : '') ||
-                              refDoc?.ornate?.ornateImages?.[0]?.url ||
-                              refDoc?.colorImages?.[0]?.images?.[0]?.url ||
-                              refDoc?.media ||
-                              refDoc?.basicInfo?.images?.[0]
-                            );
+                            const itemThumb = getOrderItemThumbnail(item);
                             return (
-                              <div key={item._id || i} className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-lg bg-[#faf6f0] border border-stone-200/80 overflow-hidden flex items-center justify-center shrink-0">
+                              <div key={item._id || i} className="flex items-center gap-2.5">
+                                <div className="w-10 h-10 rounded-xl bg-white border border-stone-200/80 overflow-hidden flex items-center justify-center shrink-0 p-0.5">
                                   {itemThumb ? (
-                                    <img src={itemThumb} alt={item.title || 'Product'} className="w-full h-full object-cover" />
+                                    <img src={itemThumb} alt={item.title || 'Product'} className="w-full h-full object-contain" />
                                   ) : (
-                                    <span className="text-[11px]">💍</span>
+                                    <HiOutlineShoppingBag className="w-4 h-4 text-stone-300" />
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="font-semibold text-stone-900 text-xs leading-snug line-clamp-2 break-words">
+                                  <p className="font-semibold text-stone-900 text-xs leading-snug line-clamp-1">
                                     {item.title || 'Jewellery Item'}
                                   </p>
-                                  <p className="text-[10px] text-stone-500 mt-0.5">
-                                    {item.selectedMetal ? `${item.selectedMetal} • ` : ''}Qty: {item.quantity || 1}
+                                  <p className="text-[10.5px] text-stone-500 mt-0.5">
+                                    {item.selectedMetal ? `${item.selectedMetal} · ` : ''}Qty: {item.quantity || 1}
                                   </p>
                                 </div>
                               </div>
@@ -727,16 +830,16 @@ export default function OrdersView() {
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-bold text-sm text-[#8b6f4e]">
-                            ₹{Number(ord.pricing?.total ?? ord.totalAmount ?? 0).toLocaleString('en-IN')}
+                          <div className="font-bold text-sm text-stone-900">
+                            ₹{formatOrderAmount(ord.pricing?.total ?? ord.totalAmount ?? 0)}
                           </div>
                           <div className="flex items-center justify-end gap-1 mt-0.5">
-                            <span className="capitalize px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">
-                              {ord.payment?.method || 'Online'}
+                            <span className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">
+                              {formatPaymentMethod(ord.payment?.method)}
                             </span>
                             {ord.payment?.status && (
-                              <span className="capitalize px-1.5 py-0.5 rounded text-[9.5px] font-medium bg-stone-50 text-stone-600 border border-stone-200/80">
-                                {String(ord.payment.status).replace(/_/g, ' ')}
+                              <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-medium border ${paymentMeta.badgeClass}`}>
+                                {paymentMeta.label}
                               </span>
                             )}
                           </div>
@@ -760,9 +863,10 @@ export default function OrdersView() {
                               }}
                               disabled={updatingOrderStatus}
                               title="Accept Order"
-                              className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-emerald-200/80 cursor-pointer"
+                              className="h-7 px-2.5 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <HiOutlineCheck className="w-3.5 h-3.5 stroke-2" />
+                              <span>Accept</span>
                             </button>
                             <button
                               type="button"
@@ -778,13 +882,14 @@ export default function OrdersView() {
                               }}
                               disabled={updatingOrderStatus}
                               title="Cancel Order"
-                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200/80 cursor-pointer"
+                              className="h-7 px-2 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200/80 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <HiOutlineX className="w-3.5 h-3.5 stroke-2" />
+                              <span>Cancel</span>
                             </button>
                           </>
                         )}
-                        {statusStr === 'processing' && (
+                        {['processing', 'accepted'].includes(statusStr) && (
                           ord.shiprocketInfo?.awbCode ? (
                             <button
                               type="button"
@@ -793,7 +898,7 @@ export default function OrdersView() {
                                 setShiprocketTrackingOrderId(orderId);
                                 setShiprocketTrackingOpen(true);
                               }}
-                              className="px-2 py-1 rounded-lg bg-stone-900 text-white font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2.5 rounded-lg bg-stone-900 text-white font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <HiOutlineTruck className="w-3 h-3" />
                               <span>{ord.shiprocketInfo.awbCode}</span>
@@ -805,18 +910,29 @@ export default function OrdersView() {
                                 setViewingOrder(ord);
                                 setShiprocketDispatchOpen(true);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-[#8b6f4e] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2.5 rounded-lg bg-[#8b6f4e] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <HiOutlineTruck className="w-3.5 h-3.5" />
-                              <span>Shipment</span>
+                              <span>Ship</span>
                             </button>
                           )
+                        )}
+                        {!['delivered', 'cancelled', 'returned', 'pending'].includes(statusStr) && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenMarkDelivered(ord)}
+                            disabled={updatingOrderStatus}
+                            className="h-7 px-2.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <HiOutlineCheckCircle className="w-3.5 h-3.5" />
+                            <span>Deliver</span>
+                          </button>
                         )}
                         <button
                           type="button"
                           onClick={() => setViewingOrder(ord)}
                           title="View Details"
-                          className="p-1.5 rounded-lg text-stone-600 hover:bg-stone-100 border border-stone-200 cursor-pointer"
+                          className="w-7 h-7 rounded-lg text-stone-600 hover:bg-stone-100 border border-stone-200 inline-flex items-center justify-center cursor-pointer"
                         >
                           <HiOutlineEye className="w-3.5 h-3.5 stroke-2" />
                         </button>
@@ -825,7 +941,7 @@ export default function OrdersView() {
                           onClick={() => handleDownloadInvoice(ord)}
                           disabled={downloadingInvoice}
                           title="Download Invoice"
-                          className="p-1.5 rounded-lg text-[#8b6f4e] hover:bg-[#FAF7F2] border border-[#EFE8DD] cursor-pointer"
+                          className="w-7 h-7 rounded-lg text-[#8b6f4e] hover:bg-[#FAF7F2] border border-[#EFE8DD] inline-flex items-center justify-center cursor-pointer"
                         >
                           <HiOutlineDocumentDownload className="w-3.5 h-3.5 stroke-2" />
                         </button>
@@ -843,10 +959,10 @@ export default function OrdersView() {
                 })}
               </div>
 
-              <table className="hidden md:table w-full text-left border-collapse min-w-[820px]">
+              <table className="hidden md:table w-full text-left border-collapse min-w-[900px]">
               <thead>
-                <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
-                  <th className="py-3 pl-4 pr-1 w-8 text-center">
+                <tr className="border-b border-stone-200/90 bg-stone-50/90 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                  <th className="py-3 pl-4 pr-1 w-9 text-center">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -855,13 +971,13 @@ export default function OrdersView() {
                       title="Select all on this page"
                     />
                   </th>
-                  <th className="py-3 px-3 text-center w-12 whitespace-nowrap">SR NO</th>
-                  <th className="py-3 px-3 whitespace-nowrap">ORDER INFO</th>
-                  <th className="py-3 px-3 whitespace-nowrap">CUSTOMER</th>
-                  <th className="py-3 px-3 whitespace-nowrap">PRODUCTS</th>
-                  <th className="py-3 px-3 whitespace-nowrap">PRICING & PAYMENT</th>
-                  <th className="py-3 px-3 whitespace-nowrap text-center">STATUS</th>
-                  <th className="py-3 pr-4 pl-2 whitespace-nowrap text-right">ACTIONS</th>
+                  <th className="py-3 px-2.5 text-center w-12 whitespace-nowrap">#</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Order</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Customer</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Items</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Amount &amp; Payment</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-center">Status</th>
+                  <th className="py-3 pr-4 pl-2 whitespace-nowrap text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 text-xs">
@@ -869,18 +985,21 @@ export default function OrdersView() {
                   const orderId = ord._id || ord.id;
                   const orderNo = ord.orderNumber || 'Order';
                   const statusStr = String(ord.orderStatus || ord.status || 'pending').toLowerCase();
+                  const statusMeta = getOrderStatusMeta(statusStr);
+                  const paymentMeta = getPaymentStatusMeta(ord.payment?.status);
                   const isSelected = selectedIds.has(orderId);
+                  const customerName = getOrderCustomerName(ord);
 
                   return (
                     <tr
                       key={orderId}
                       onClick={() => setViewingOrder(ord)}
-                      className={`hover:bg-stone-50/70 transition-colors cursor-pointer group ${
+                      className={`hover:bg-stone-50/80 transition-colors cursor-pointer group ${
                         isSelected ? 'bg-amber-50/40' : ''
                       }`}
                     >
                       {/* Selection Checkbox */}
-                      <td className="py-3.5 pl-4 pr-1 w-8 text-center align-middle" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3.5 pl-4 pr-1 w-9 text-center align-middle" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={isSelected}
@@ -890,14 +1009,14 @@ export default function OrdersView() {
                       </td>
 
                       {/* SR NO */}
-                      <td className="py-3.5 px-3 text-center align-middle text-xs font-semibold text-stone-400 whitespace-nowrap">
+                      <td className="py-3.5 px-2.5 text-center align-middle text-xs font-semibold text-stone-400 whitespace-nowrap tabular-nums">
                         {(currentPage - 1) * pageSize + idx + 1}
                       </td>
 
                       {/* 1. ORDER INFO */}
                       <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
                         <div className="space-y-1">
-                          <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded shadow-2xs inline-block">
+                          <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded-md inline-block">
                             {orderNo}
                           </span>
                           {(ord.meta?.createdAt || ord.createdAt) && (
@@ -906,77 +1025,71 @@ export default function OrdersView() {
                               <span>{formatOrderDate(ord.meta?.createdAt || ord.createdAt)}</span>
                             </div>
                           )}
-                          <div className="text-[10px] text-stone-400 font-medium">
-                            {ord.items?.length || 0} {ord.items?.length === 1 ? 'item' : 'items'}
-                          </div>
                         </div>
                       </td>
 
                       {/* 2. CUSTOMER DETAILS */}
                       <td className="py-3.5 px-3 text-stone-600 text-xs align-middle">
-                        <div className="min-w-[150px] max-w-xs space-y-0.5">
+                        <div className="min-w-[145px] max-w-[200px] space-y-0.5">
                           <div className="font-semibold text-stone-900 text-xs truncate">
-                            {ord.customer?.firstName
-                              ? `${ord.customer.firstName} ${ord.customer.lastName || ''}`.trim()
-                              : ord.shippingAddress?.fullName || ord.shippingAddress?.firstName || 'Customer'}
+                            {customerName}
                           </div>
                           {(ord.customer?.phone || ord.shippingAddress?.phone) && (
-                            <div className="text-[11px] text-stone-500 truncate">
-                              {ord.customer?.phone || ord.shippingAddress?.phone}
+                            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate tabular-nums">
+                              <HiOutlinePhone className="w-3 h-3 text-stone-400 shrink-0" />
+                              <span>{ord.customer?.phone || ord.shippingAddress?.phone}</span>
                             </div>
                           )}
                           {ord.shippingAddress?.city && (
-                            <div className="text-[10.5px] text-stone-500 truncate">
-                              {ord.shippingAddress.city}
-                              {ord.shippingAddress.state ? `, ${ord.shippingAddress.state}` : ''}
+                            <div className="text-[10.5px] text-stone-500 flex items-center gap-1 truncate">
+                              <HiOutlineLocationMarker className="w-3 h-3 text-stone-400 shrink-0" />
+                              <span className="truncate">
+                                {ord.shippingAddress.city}
+                                {ord.shippingAddress.state ? `, ${ord.shippingAddress.state}` : ''}
+                              </span>
                             </div>
                           )}
                         </div>
                       </td>
 
                       {/* 3. PRODUCTS COLUMN */}
-                      <td className="py-3.5 px-3 text-stone-900 text-xs align-middle max-w-[260px] xl:max-w-[320px]">
+                      <td className="py-3.5 px-3 text-stone-900 text-xs align-middle max-w-[280px] xl:max-w-[330px]">
                         <div className="w-full space-y-1.5">
                           {Array.isArray(ord.items) &&
                             ord.items.slice(0, 2).map((item, i) => {
-                              const refDoc = item.refId;
-                              const itemThumb = getMediaUrl(
-                                item.image ||
-                                item.thumbnail ||
-                                refDoc?.image?.url ||
-                                (typeof refDoc?.image === 'string' ? refDoc.image : '') ||
-                                refDoc?.ornate?.ornateImages?.[0]?.url ||
-                                refDoc?.colorImages?.[0]?.images?.[0]?.url ||
-                                refDoc?.media ||
-                                refDoc?.basicInfo?.images?.[0]
-                              );
+                              const itemThumb = getOrderItemThumbnail(item);
                               return (
-                                <div key={item._id || i} className="flex items-center gap-2">
-                                  <div className="w-8 h-8 rounded-lg bg-[#faf6f0] border border-stone-200/80 overflow-hidden flex items-center justify-center shrink-0 shadow-2xs">
+                                <div key={item._id || i} className="flex items-center gap-2.5">
+                                  <div className="w-10 h-10 rounded-xl bg-white border border-stone-200/80 overflow-hidden flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
                                     {itemThumb ? (
                                       <img
                                         src={itemThumb}
                                         alt={item.title || 'Product'}
-                                        className="w-full h-full object-cover"
+                                        className="w-full h-full object-contain"
                                         onError={(e) => {
                                           e.currentTarget.style.display = 'none';
                                         }}
                                       />
                                     ) : (
-                                      <span className="text-[11px]">💍</span>
+                                      <HiOutlineShoppingBag className="w-4 h-4 text-stone-300" />
                                     )}
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <span
-                                      className="font-semibold text-stone-900 text-xs block leading-tight truncate hover:text-[#8b6f4e] transition-colors"
+                                      className="font-semibold text-stone-900 text-xs block leading-snug truncate group-hover:text-[#8b6f4e] transition-colors"
                                       title={item.title || 'Jewellery Item'}
                                     >
                                       {item.title || 'Jewellery Item'}
                                     </span>
                                     <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-stone-500 mt-0.5">
                                       {item.selectedMetal && (
-                                        <span className="px-1.5 py-0.2 rounded bg-stone-100 text-stone-700 font-medium border border-stone-200/60">
+                                        <span className="px-1.5 py-0.2 rounded bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
                                           {item.selectedMetal}
+                                        </span>
+                                      )}
+                                      {item.selectedSize && (
+                                        <span className="text-stone-500 font-medium">
+                                          Size: {item.selectedSize}
                                         </span>
                                       )}
                                       <span className="font-medium text-stone-600">
@@ -998,30 +1111,24 @@ export default function OrdersView() {
                       {/* 4. PRICING & PAYMENT */}
                       <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
                         <div className="space-y-1">
-                          <div className="font-bold text-sm text-[#8b6f4e]">
-                            ₹{Number(ord.pricing?.total ?? ord.totalAmount ?? 0).toLocaleString('en-IN')}
+                          <div className="font-bold text-[13.5px] text-stone-900 tabular-nums">
+                            ₹{formatOrderAmount(ord.pricing?.total ?? ord.totalAmount ?? 0)}
                           </div>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
-                              className={`capitalize px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
                                 String(ord.payment?.method).toLowerCase() === 'cod'
-                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+                                  : 'bg-stone-100 text-stone-700 border-stone-200/80'
                               }`}
                             >
-                              {ord.payment?.method || 'Online'}
+                              {formatPaymentMethod(ord.payment?.method)}
                             </span>
                             {ord.payment?.status && (
                               <span
-                                className={`capitalize px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                                  String(ord.payment.status).toLowerCase() === 'paid'
-                                    ? 'text-emerald-700 bg-emerald-50/80'
-                                    : String(ord.payment.status).toLowerCase() === 'partially_paid'
-                                    ? 'text-amber-700 bg-amber-50/80 border border-amber-200/60'
-                                    : 'text-stone-600 bg-stone-100'
-                                }`}
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${paymentMeta.badgeClass}`}
                               >
-                                {String(ord.payment.status).replace(/_/g, ' ')}
+                                {paymentMeta.label}
                               </span>
                             )}
                           </div>
@@ -1038,34 +1145,40 @@ export default function OrdersView() {
 
                       {/* 5. STATUS BADGE */}
                       <td className="py-3.5 px-3 text-center align-middle whitespace-nowrap">
-                        <span
-                          className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize tracking-wider ${
-                            statusStr === 'pending'
-                              ? 'bg-amber-50 text-amber-800 border-amber-300'
-                              : statusStr === 'processing'
-                              ? 'bg-blue-50 text-blue-800 border-blue-300'
-                              : statusStr === 'shipped'
-                              ? 'bg-sky-50 text-sky-800 border-sky-300'
-                              : statusStr === 'delivered'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                              : statusStr === 'cancelled'
-                              ? 'bg-rose-50 text-rose-800 border-rose-300'
-                              : 'bg-stone-100 text-stone-700 border-stone-200'
-                          }`}
-                        >
-                          {statusStr}
-                        </span>
+                        <div className="inline-flex flex-col items-center gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border ${statusMeta.pill}`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
+                            <span>{statusMeta.label}</span>
+                          </span>
+                          {ord.shiprocketInfo?.awbCode && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setViewingOrder(ord);
+                                setShiprocketTrackingOrderId(orderId);
+                                setShiprocketTrackingOpen(true);
+                              }}
+                              title={`Track Shipment (${ord.shiprocketInfo.courierName || 'Courier'})`}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-stone-500 hover:text-stone-900 cursor-pointer"
+                            >
+                              <HiOutlineTruck className="w-3 h-3" />
+                              <span>{ord.shiprocketInfo.awbCode}</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
 
                       {/* 6. ACTIONS */}
-                      <td className="py-3.5 pr-4 pl-2 whitespace-nowrap text-right align-middle">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3.5 pr-4 pl-2 whitespace-nowrap text-right align-middle" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           {statusStr === 'pending' && (
                             <>
                               <button
                                 type="button"
-                                onClick={async (e) => {
-                                  e.stopPropagation();
+                                onClick={async () => {
                                   const isConfirmed = await confirm({
                                     title: `Accept Order ${orderNo}`,
                                     message: `Move order ${orderNo} to Processing status?`,
@@ -1077,15 +1190,15 @@ export default function OrdersView() {
                                 }}
                                 disabled={updatingOrderStatus}
                                 title="Accept Order"
-                                className="p-1.5 rounded-lg text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border border-emerald-200/80 transition-all cursor-pointer shadow-2xs"
+                                className="h-7 px-2 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-emerald-200/90 text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer"
                               >
                                 <HiOutlineCheck className="w-3.5 h-3.5 stroke-2" />
+                                <span>Accept</span>
                               </button>
 
                               <button
                                 type="button"
-                                onClick={async (e) => {
-                                  e.stopPropagation();
+                                onClick={async () => {
                                   const isConfirmed = await confirm({
                                     title: `Cancel Order ${orderNo}`,
                                     message: `Cancel order ${orderNo}?`,
@@ -1097,99 +1210,71 @@ export default function OrdersView() {
                                 }}
                                 disabled={updatingOrderStatus}
                                 title="Cancel Order"
-                                className="p-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200/80 transition-all cursor-pointer shadow-2xs"
+                                className="h-7 w-7 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200/90 inline-flex items-center justify-center transition-all cursor-pointer"
                               >
                                 <HiOutlineX className="w-3.5 h-3.5 stroke-2" />
                               </button>
                             </>
                           )}
 
-                          {statusStr === 'processing' && (
-                            ord.shiprocketInfo?.awbCode ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setViewingOrder(ord);
-                                  setShiprocketTrackingOrderId(orderId);
-                                  setShiprocketTrackingOpen(true);
-                                }}
-                                title={`Track Shipment (AWB: ${ord.shiprocketInfo.awbCode})`}
-                                className="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white font-mono text-[11px] font-bold shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
-                              >
-                                <HiOutlineTruck className="w-3.5 h-3.5 text-stone-300" />
-                                <span>AWB: {ord.shiprocketInfo.awbCode}</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setViewingOrder(ord);
-                                  setShiprocketDispatchOpen(true);
-                                }}
-                                title="Shipment via Shiprocket"
-                                className="px-2.5 py-1.5 rounded-lg bg-[#8b6f4e] hover:bg-[#785e40] active:scale-95 text-white text-xs font-semibold shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
-                              >
-                                <HiOutlineTruck className="w-3.5 h-3.5" />
-                                <span>Shipment</span>
-                              </button>
-                            )
-                          )}
-
-                          {/* Mark as Delivered Button */}
-                          {!['delivered', 'cancelled'].includes(statusStr) && statusStr !== 'pending' && (
+                          {['processing', 'accepted'].includes(statusStr) && !ord.shiprocketInfo?.awbCode && (
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenMarkDelivered(ord);
+                              onClick={() => {
+                                setViewingOrder(ord);
+                                setShiprocketDispatchOpen(true);
                               }}
-                              disabled={updatingOrderStatus}
-                              title="Mark as Delivered"
-                              className="px-2.5 py-1.5 rounded-lg text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer shadow-2xs inline-flex items-center gap-1.5 text-xs font-semibold"
+                              title="Create Shipment via Shiprocket"
+                              className="h-7 px-2.5 rounded-lg bg-[#8b6f4e] hover:bg-[#785e40] active:scale-95 text-white text-[11px] font-semibold shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1"
                             >
-                              <HiOutlineCheckCircle className="w-3.5 h-3.5 stroke-2" />
-                              <span className="hidden sm:inline">Mark as Delivered</span>
+                              <HiOutlineTruck className="w-3.5 h-3.5" />
+                              <span>Ship</span>
                             </button>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setViewingOrder(ord);
-                            }}
-                            title="View Full Order Details"
-                            className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-stone-100 border border-stone-200 transition-all cursor-pointer shadow-2xs"
-                          >
-                            <HiOutlineEye className="w-3.5 h-3.5 stroke-2" />
-                          </button>
+                          {/* Compact Deliver Action */}
+                          {!['delivered', 'cancelled', 'returned', 'pending'].includes(statusStr) && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenMarkDelivered(ord)}
+                              disabled={updatingOrderStatus}
+                              title="Mark as Delivered"
+                              className="h-7 px-2.5 rounded-lg text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
+                            >
+                              <HiOutlineCheckCircle className="w-3.5 h-3.5 stroke-2" />
+                              <span>Deliver</span>
+                            </button>
+                          )}
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDownloadInvoice(ord);
-                            }}
-                            disabled={downloadingInvoice}
-                            title="Download Tax Invoice (PDF)"
-                            className="p-1.5 rounded-lg text-[#8b6f4e] hover:text-[#6d4a27] hover:bg-[#FAF7F2] border border-[#EFE8DD] transition-all cursor-pointer shadow-2xs"
-                          >
-                            <HiOutlineDocumentDownload className="w-3.5 h-3.5 stroke-2" />
-                          </button>
+                          <div className="inline-flex items-center gap-1 pl-1 border-l border-stone-200/70">
+                            <button
+                              type="button"
+                              onClick={() => setViewingOrder(ord)}
+                              title="View Full Order Details"
+                              className="w-7 h-7 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-stone-100 border border-stone-200/90 inline-flex items-center justify-center transition-all cursor-pointer"
+                            >
+                              <HiOutlineEye className="w-3.5 h-3.5 stroke-2" />
+                            </button>
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteOrder(orderId, orderNo);
-                            }}
-                            title="Delete Order Record"
-                            className="w-7 h-7 rounded-lg border border-[#fadbd8] bg-[#fdeeed] text-[#d93025] hover:bg-[#fadbd8] hover:border-[#f5b7b1] active:scale-95 inline-flex items-center justify-center transition-all shadow-2xs cursor-pointer"
-                          >
-                            <HiOutlineTrash className="w-3.5 h-3.5 stroke-2 text-[#d93025]" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadInvoice(ord)}
+                              disabled={downloadingInvoice}
+                              title="Download Tax Invoice (PDF)"
+                              className="w-7 h-7 rounded-lg text-[#8b6f4e] hover:text-[#6d4a27] hover:bg-[#FAF7F2] border border-[#EFE8DD] inline-flex items-center justify-center transition-all cursor-pointer"
+                            >
+                              <HiOutlineDocumentDownload className="w-3.5 h-3.5 stroke-2" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteOrder(orderId, orderNo)}
+                              title="Delete Order Record"
+                              className="w-7 h-7 rounded-lg border border-[#fadbd8] bg-[#fdeeed] text-[#d93025] hover:bg-[#fadbd8] hover:border-[#f5b7b1] active:scale-95 inline-flex items-center justify-center transition-all cursor-pointer"
+                            >
+                              <HiOutlineTrash className="w-3.5 h-3.5 stroke-2 text-[#d93025]" />
+                            </button>
+                          </div>
                         </div>
                       </td>
                     </tr>

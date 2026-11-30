@@ -42,7 +42,7 @@ import { useImagePreview } from '../../contexts/ImagePreviewContext';
 export default function CelebrateGiftsView() {
   const confirm = useConfirm();
   const { openImagePreview } = useImagePreview();
-  const [placementFilter, setPlacementFilter] = useState('Celebrate'); // 'Celebrate' | 'Gifts' | 'all'
+  const [placementFilter, setPlacementFilter] = useState('all'); // 'all' | 'Celebrate' | 'Gifts'
   const [search, setSearch] = useState('');
   const [featuredItems, setFeaturedItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -201,28 +201,6 @@ export default function CelebrateGiftsView() {
   const activeCount = useMemo(() => featuredItems.filter(i => i.status === 'active').length, [featuredItems]);
   const celebrateCount = useMemo(() => featuredItems.filter(i => (i.display?.type || 'Celebrate') === 'Celebrate').length, [featuredItems]);
   const giftsCount = useMemo(() => featuredItems.filter(i => (i.display?.type || 'Celebrate') === 'Gifts').length, [featuredItems]);
-
-  // Placement Showcase Tabs
-  const SHOWCASE_TABS = [
-    {
-      key: 'Celebrate',
-      label: 'Celebrate',
-      icon: HiOutlinePhotograph,
-      count: celebrateCount,
-    },
-    {
-      key: 'Gifts',
-      label: 'Gifts',
-      icon: HiOutlineGift,
-      count: giftsCount,
-    },
-    {
-      key: 'all',
-      label: 'All Showcases',
-      icon: IoLayersOutline,
-      count: featuredItems.length,
-    },
-  ];
 
   const statCardsData = [
     {
@@ -580,46 +558,8 @@ export default function CelebrateGiftsView() {
       {/* ─── 4 Stat Cards Row ─── */}
       <StatCards cards={statCardsData} />
 
-      {/* ─── Showcase Table Card with Dedicated Tabs ─── */}
+      {/* ─── Showcase Table Card ─── */}
       <div className="bg-white rounded-xl border border-stone-200/90 shadow-2xs overflow-hidden">
-        {/* ─── Prominent Placement Tabs Header (Celebrate & Gifts) ─── */}
-        <div className="border-b border-stone-200 bg-[#fbfaf8] px-4 sm:px-6 pt-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 sm:gap-6 -mb-px overflow-x-auto">
-            {SHOWCASE_TABS.map((tab) => {
-              const isActive = placementFilter === tab.key;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => {
-                    setPlacementFilter(tab.key);
-                    setCurrentPage(1);
-                    setSelectedIds([]);
-                  }}
-                  className={`flex items-center gap-2 pb-3 pt-1.5 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'border-[#8b6f4e] text-stone-900 font-bold'
-                      : 'border-transparent text-stone-500 hover:text-stone-800 hover:border-stone-300'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#8b6f4e]' : 'text-stone-400'}`} />
-                  <span>{tab.label}</span>
-                  <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full transition-colors ${
-                      isActive
-                        ? 'bg-[#8b6f4e] text-white shadow-2xs'
-                        : 'bg-stone-200/80 text-stone-600'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Top Search & Actions Toolbar */}
         <div className="p-3.5 sm:p-4 border-b border-stone-200/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white">
           <div className="flex-1 w-full sm:max-w-md">
@@ -646,6 +586,24 @@ export default function CelebrateGiftsView() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+            {/* Banner Type Filter Dropdown */}
+            <Dropdown
+              value={placementFilter}
+              onChange={(val) => {
+                setPlacementFilter(val || 'all');
+                setCurrentPage(1);
+                setSelectedIds([]);
+              }}
+              size="sm"
+              options={[
+                { value: 'all', label: `All Banner Types (${featuredItems.length})` },
+                { value: 'Celebrate', label: `Celebrate (${celebrateCount})` },
+                { value: 'Gifts', label: `Gifts (${giftsCount})` },
+              ]}
+              placeholder="Banner Type"
+              className="w-44 sm:w-48"
+            />
+
             {/* Delete button if selected */}
             {selectedIds.length > 0 && (
               <button
@@ -1277,9 +1235,6 @@ export default function CelebrateGiftsView() {
                     <h4 className="text-xs font-bold text-stone-800 mb-0.5">
                       No products added to this group yet
                     </h4>
-                    <p className="text-[11px] text-stone-400 mb-3 max-w-sm mx-auto">
-                      Curate products for this campaign showcase to feature them on the storefront.
-                    </p>
                     <button
                       type="button"
                       onClick={() => setIsProductPickerOpen(true)}

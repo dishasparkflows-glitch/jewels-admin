@@ -489,7 +489,7 @@ export default function DiamondPricingMasterView() {
   };
 
   return (
-    <div className="space-y-6 pb-12 font-sans animate-fadeIn">
+    <div className="space-y-5 pb-12 font-sans animate-fadeIn">
       {/* Hidden File Input for Excel/CSV Upload */}
       <input
         type="file"
@@ -500,46 +500,46 @@ export default function DiamondPricingMasterView() {
       />
 
       {/* Top Header & Action Buttons */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-2 border-b border-stone-200/60">
+      <div className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 font-serif">
             Diamond Pricing Master
           </h1>
-          <p className="text-xs text-stone-500 mt-1">
+          <p className="text-xs text-stone-500 mt-0.5">
             Configure rates per carat for center and side stones.
           </p>
         </div>
 
-        {/* 4 Action Buttons matching Screenshot */}
+        {/* 4 Action Buttons */}
         <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
           {/* 1. Add Row */}
           <button
             type="button"
             onClick={handleAddRow}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="h-9 px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
           >
             <HiOutlinePlus className="w-4 h-4 stroke-2" />
             <span>Add Row</span>
           </button>
 
-          {/* 2. Upload Excel (Boxed in User Screenshot) */}
+          {/* 2. Upload Excel */}
           <button
             type="button"
             data-upload-trigger="true"
             onClick={handleUploadClick}
             disabled={uploadingFile}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="h-9 px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
             title="Import .xlsx or .csv and save to the database. Blank clarity cells are treated as SI."
           >
             <HiOutlineUpload className="w-4 h-4 stroke-2 text-[#8b6f4e]" />
             <span>{uploadingFile ? 'Importing…' : 'Upload Excel'}</span>
           </button>
 
-          {/* 3. Export Excel (Boxed in User Screenshot) */}
+          {/* 3. Export Excel */}
           <button
             type="button"
             onClick={handleExportExcel}
-            className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="h-9 px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-700 text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95"
             title="Export rates to Excel / CSV"
           >
             <HiOutlineDownload className="w-4 h-4 stroke-2 text-[#8b6f4e]" />
@@ -551,7 +551,7 @@ export default function DiamondPricingMasterView() {
             type="button"
             onClick={handleSaveMaster}
             disabled={saving}
-            className="px-5 py-2 rounded-xl bg-[#8b6f4e] hover:bg-[#785e42] text-white text-xs font-bold tracking-wider uppercase transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
+            className="h-9 px-5 rounded-xl bg-[#8b6f4e] hover:bg-[#785e42] text-white text-xs font-bold tracking-wider uppercase transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
           >
             {saving ? (
               <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -563,57 +563,65 @@ export default function DiamondPricingMasterView() {
         </div>
       </div>
 
-      {/* Diamond Type Selector Pill (LAB GROWN DIAMOND vs NATURAL DIAMOND) */}
-      <div className="flex flex-wrap items-center gap-2">
-        {typesList.map((type) => {
-          const isSelected = activeType.toLowerCase() === type.toLowerCase();
-          return (
-            <button
-              key={type}
-              type="button"
-              onClick={() => handleTypeSelect(type)}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-[#8b6f4e] text-white shadow-2xs'
-                  : 'bg-white border border-stone-200 text-stone-700 hover:border-stone-300'
-              }`}
-            >
-              {type}
-            </button>
-          );
-        })}
-      </div>
+      {/* Unified Controls Bar: Diamond Type + Center/Side Switch + Filters + Total */}
+      <div className="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:p-4 shadow-2xs space-y-3">
+        {/* Top Row: Diamond Type Selector Pill */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+          <div className="flex flex-wrap items-center gap-2">
+            {typesList.map((type) => {
+              const isSelected = activeType.toLowerCase() === type.toLowerCase();
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => handleTypeSelect(type)}
+                  className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#8b6f4e] text-white shadow-xs'
+                      : 'bg-stone-50 border border-stone-200/80 text-stone-700 hover:bg-white hover:border-stone-300'
+                  }`}
+                >
+                  {type}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Segmented Switch: Center Diamond vs Side Diamond (Boxed in User Screenshot) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 pt-1">
-        <div className="bg-stone-100/90 p-1 rounded-2xl inline-flex items-center gap-1 border border-stone-200/60 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => handleTabSelect('center')}
-            className={`px-3.5 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'center'
-                ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-500 hover:text-stone-900 font-semibold'
-            }`}
-          >
-            Center Diamond
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTabSelect('side')}
-            className={`px-3.5 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'side'
-                ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-500 hover:text-stone-900 font-semibold'
-            }`}
-          >
-            Side Diamond
-          </button>
+          {/* Total Rows Indicator */}
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200/80 text-[11px] font-bold uppercase tracking-wider text-stone-600 whitespace-nowrap">
+            <span>Total Rows:</span>
+            <span className="text-stone-900 font-extrabold">{serverTotal}</span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 ml-auto">
-          {/* Shape, Color, Clarity Filters */}
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Bottom Row: Segmented Switch (Center/Side) + Shape/Color/Clarity Filters */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+          <div className="bg-stone-100/90 p-1 rounded-xl inline-flex items-center gap-1 border border-stone-200/70">
+            <button
+              type="button"
+              onClick={() => handleTabSelect('center')}
+              className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeTab === 'center'
+                  ? 'bg-white text-stone-900 shadow-xs'
+                  : 'text-stone-500 hover:text-stone-900 font-semibold'
+              }`}
+            >
+              Center Diamond
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabSelect('side')}
+              className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeTab === 'side'
+                  ? 'bg-white text-stone-900 shadow-xs'
+                  : 'text-stone-500 hover:text-stone-900 font-semibold'
+              }`}
+            >
+              Side Diamond
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             {filterConfigs.map((filter) => (
               <div key={filter.key} className={filter.widthClass}>
                 <Dropdown
@@ -647,11 +655,6 @@ export default function DiamondPricingMasterView() {
                 <span>Reset</span>
               </button>
             )}
-          </div>
-
-          {/* Total Rows Indicator */}
-          <div className="text-xs font-extrabold uppercase tracking-widest text-stone-500 whitespace-nowrap">
-            TOTAL ROWS: {serverTotal}
           </div>
         </div>
       </div>
@@ -761,14 +764,14 @@ export default function DiamondPricingMasterView() {
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs min-w-[820px]">
             <thead>
-              <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
-                <th className="py-3 px-4 w-16 text-center font-bold whitespace-nowrap">SR NO</th>
-                <th className="py-3 px-4 min-w-[160px] font-bold">SHAPE</th>
-                <th className="py-3 px-4 min-w-[140px] font-bold">COLOR</th>
-                <th className="py-3 px-4 min-w-[140px] font-bold">CLARITY</th>
-                <th className="py-3 px-4 min-w-[220px] font-bold">SIZE RANGE</th>
-                <th className="py-3 px-4 min-w-[200px] font-bold">INR PRICE PER CARAT (₹)</th>
-                <th className="py-3 px-4 w-16 text-center font-bold">ACTION</th>
+              <tr className="border-b border-stone-200 bg-[#faf8f5] text-[10.5px] font-bold text-stone-600 uppercase tracking-wider">
+                <th className="py-3.5 px-4 w-16 text-center font-bold whitespace-nowrap">SR NO</th>
+                <th className="py-3.5 px-4 min-w-[160px] font-bold">SHAPE</th>
+                <th className="py-3.5 px-4 min-w-[140px] font-bold">COLOR</th>
+                <th className="py-3.5 px-4 min-w-[140px] font-bold">CLARITY</th>
+                <th className="py-3.5 px-4 min-w-[220px] font-bold">SIZE RANGE (CT)</th>
+                <th className="py-3.5 px-4 min-w-[200px] font-bold">INR PRICE PER CARAT (₹)</th>
+                <th className="py-3.5 px-4 w-16 text-center font-bold">ACTION</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 font-sans">
@@ -796,10 +799,12 @@ export default function DiamondPricingMasterView() {
                 </tr>
               ) : (
                 filteredRows.map((row, index) => (
-                  <tr key={row.id} className="hover:bg-stone-50/40 transition-colors">
+                  <tr key={row.id} className="hover:bg-[#fdfbf8] transition-colors group">
                     {/* # Index */}
-                    <td className="py-2.5 px-4 text-center text-xs font-semibold text-stone-400 whitespace-nowrap">
-                      {String((currentPage - 1) * pageSize + index + 1).padStart(2, '0')}
+                    <td className="py-2.5 px-4 text-center whitespace-nowrap">
+                      <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-md bg-stone-100/80 text-[11px] font-mono font-semibold text-stone-500">
+                        {String((currentPage - 1) * pageSize + index + 1).padStart(2, '0')}
+                      </span>
                     </td>
 
                     {/* SHAPE Dropdown */}
@@ -809,7 +814,7 @@ export default function DiamondPricingMasterView() {
                         value={row.shape || 'FANCY'}
                         onChange={(val) => handleUpdateRow(row.id, 'shape', val)}
                         options={shapesList}
-                        buttonClassName="h-9 px-3 text-xs font-bold uppercase rounded-xl bg-stone-50/70 border-stone-200 hover:border-stone-300 text-stone-800"
+                        buttonClassName="h-9 px-3 text-xs font-semibold uppercase rounded-xl bg-white border-stone-200/90 hover:border-stone-300 text-stone-800 shadow-2xs"
                       />
                     </td>
 
@@ -820,7 +825,7 @@ export default function DiamondPricingMasterView() {
                         value={row.color || 'D-E'}
                         onChange={(val) => handleUpdateRow(row.id, 'color', val)}
                         options={colorsList}
-                        buttonClassName="h-9 px-3 text-xs font-bold uppercase rounded-xl bg-stone-50/70 border-stone-200 hover:border-stone-300 text-stone-800"
+                        buttonClassName="h-9 px-3 text-xs font-semibold uppercase rounded-xl bg-white border-stone-200/90 hover:border-stone-300 text-stone-800 shadow-2xs"
                       />
                     </td>
 
@@ -831,7 +836,7 @@ export default function DiamondPricingMasterView() {
                         value={row.clarity || 'VS'}
                         onChange={(val) => handleUpdateRow(row.id, 'clarity', val)}
                         options={claritiesList}
-                        buttonClassName="h-9 px-3 text-xs font-bold uppercase rounded-xl bg-stone-50/70 border-stone-200 hover:border-stone-300 text-stone-800"
+                        buttonClassName="h-9 px-3 text-xs font-semibold uppercase rounded-xl bg-white border-stone-200/90 hover:border-stone-300 text-stone-800 shadow-2xs"
                       />
                     </td>
 
@@ -844,16 +849,16 @@ export default function DiamondPricingMasterView() {
                           placeholder="From"
                           value={row.sizeFrom ?? ''}
                           onChange={(e) => handleUpdateRow(row.id, 'sizeFrom', e.target.value)}
-                          className="w-24 h-9 px-3 text-center text-xs font-bold text-stone-800 rounded-xl bg-stone-50/70 border border-stone-200 focus:bg-white focus:border-[#8b6f4e] focus:outline-none transition-colors"
+                          className="w-22 h-9 px-3 text-center text-xs font-semibold tabular-nums text-stone-800 rounded-xl bg-white border border-stone-200/90 hover:border-stone-300 focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15 focus:outline-none transition-all shadow-2xs"
                         />
-                        <span className="text-stone-400 font-bold">-</span>
+                        <span className="text-stone-400 font-semibold">–</span>
                         <input
                           type="number"
                           step="0.01"
                           placeholder="To"
                           value={row.sizeTo ?? ''}
                           onChange={(e) => handleUpdateRow(row.id, 'sizeTo', e.target.value)}
-                          className="w-24 h-9 px-3 text-center text-xs font-bold text-stone-800 rounded-xl bg-stone-50/70 border border-stone-200 focus:bg-white focus:border-[#8b6f4e] focus:outline-none transition-colors"
+                          className="w-22 h-9 px-3 text-center text-xs font-semibold tabular-nums text-stone-800 rounded-xl bg-white border border-stone-200/90 hover:border-stone-300 focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15 focus:outline-none transition-all shadow-2xs"
                         />
                       </div>
                     </td>
@@ -869,7 +874,7 @@ export default function DiamondPricingMasterView() {
                           placeholder="Rate (INR)"
                           value={row.priceINR ?? ''}
                           onChange={(e) => handleUpdateRow(row.id, 'priceINR', e.target.value)}
-                          className="w-full h-9 pl-8 pr-3 text-xs font-bold text-stone-900 rounded-xl bg-stone-50/70 border border-stone-200 focus:bg-white focus:border-[#8b6f4e] focus:outline-none transition-colors"
+                          className="w-full h-9 pl-8 pr-3 text-xs font-bold tabular-nums text-stone-900 rounded-xl bg-white border border-stone-200/90 hover:border-stone-300 focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15 focus:outline-none transition-all shadow-2xs"
                         />
                       </div>
                     </td>

@@ -36,6 +36,7 @@ import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions, { EditActionButton, DeleteActionButton } from '../../components/common/RowActions';
 import Dropdown from '../../components/common/Dropdown';
+import useCategoryLookup from '../../hooks/useCategoryLookup';
 import OrnateSyncModal from '../../components/common/OrnateSyncModal';
 import SecretRecomputeModal from '../../components/modals/SecretRecomputeModal';
 import { deleteUploadedFile, uploadWithPresignedUrl, formatBytes } from '../../utils/uploadWithPresignedUrl';
@@ -148,20 +149,55 @@ const DynamicModuleView = () => {
   const [uploadingField, setUploadingField] = useState(null);
 
   const isCategoryPage = pathname === '/catalog/categories' || config.endpoint === '/categories';
+  const isJewelryOrSilverPage = pathname.includes('jewelry-products') || pathname.includes('silver-products');
+
+  // Category filter state for Jewellery & Silver product lists
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryCounts, setCategoryCounts] = useState({});
+  const [totalCatalogProducts, setTotalCatalogProducts] = useState(null);
+  const { categoryOptions, loading: categoryLookupLoading } = useCategoryLookup({
+    enabled: isJewelryOrSilverPage,
+  });
+
+  const categoryFilterOptions = useMemo(() => {
+    const allCount = totalCatalogProducts !== null ? totalCatalogProducts : serverTotal;
+    const baseOption = {
+      value: 'all',
+      label: allCount !== null ? `All Categories (${allCount})` : 'All Categories',
+      badge: allCount !== null ? String(allCount) : undefined,
+    };
+
+    const mapped = (Array.isArray(categoryOptions) ? categoryOptions : []).map((opt) => {
+      if (opt.isHeader) return opt;
+      const count = categoryCounts[String(opt.value)] ?? 0;
+      return {
+        ...opt,
+        rawLabel: opt.label,
+        label: `${opt.label} (${count})`,
+        badge: undefined,
+      };
+    });
+
+    return [baseOption, ...mapped];
+  }, [categoryOptions, categoryCounts, totalCatalogProducts, serverTotal]);
+
+  const selectedCategoryInfo = useMemo(() => {
+    if (!categoryFilter || categoryFilter === 'all') return null;
+    const matched = (Array.isArray(categoryOptions) ? categoryOptions : []).find(
+      (opt) => !opt.isHeader && String(opt.value) === String(categoryFilter)
+    );
+    const count =
+      categoryCounts[String(categoryFilter)] ??
+      (serverTotal !== null ? serverTotal : 0);
+    return {
+      name: matched?.label || 'Selected Category',
+      count,
+    };
+  }, [categoryFilter, categoryOptions, categoryCounts, serverTotal]);
 
   // Promo Banner state for category modules
-  const [bannerFormOpen, setBannerFormOpen] = useState(false);
-  const [editingBannerIndex, setEditingBannerIndex] = useState(null);
-  const [bannerFormData, setBannerFormData] = useState({
-    title: '',
-    subtitle: '',
-    imageUrl: '',
-    key: '',
-    link: '',
-    status: 'active',
-    order: 0,
-  });
-  const [isUploadingBannerImage, setIsUploadingBannerImage] = useState(false);
+  const [uploadingBannerIndex, setUploadingBannerIndex] = useState(null);
+  const bannerFileInputRefs = useRef({});
 
   const handleOpenAdd = () => {
     if (pathname === '/catalog/jewelry-products' || pathname.includes('jewelry-products')) {
@@ -208,8 +244,7 @@ const DynamicModuleView = () => {
         defaults.order = lastOrder + 1;
       }
       setFormData(defaults);
-      setBannerFormOpen(false);
-      setEditingBannerIndex(null);
+      setUploadingBannerIndex(null);
       setIsModalOpen(true);
     }
   };
@@ -276,63 +311,57 @@ const DynamicModuleView = () => {
     } else if (isCategoryPage) {
       initial.promoBanners = [];
     }
-    setBannerFormOpen(false);
+    setUploadingBannerIndex(null);
     setPendingThemeImages({});
-    setEditingBannerIndex(null);
     setFormData(initial);
     setIsModalOpen(true);
   };
 
-  const handleOpenBannerForm = (banner = null, index = null) => {
-    if (banner !== null && index !== null) {
-      setEditingBannerIndex(index);
-      setBannerFormData({
-        title: banner.title || '',
-        imageUrl: banner.image?.url || banner.imageUrl || (typeof banner.image === 'string' ? banner.image : '') || '',
-        key: banner.image?.key || banner.key || '',
-        order: banner.order ?? index + 1,
-      });
-    } else {
-      setEditingBannerIndex(null);
-      setBannerFormData({
+  const handleAddBannerBox = () => {
+    setFormData((prev) => {
+      const currentList = Array.isArray(prev.promoBanners) ? [...prev.promoBanners] : [];
+      currentList.push({
         title: '',
+        image: { url: '', key: '' },
         imageUrl: '',
-        key: '',
-        order: (formData.promoBanners?.length || 0) + 1,
+        order: currentList.length + 1,
       });
-    }
-    setBannerFormOpen(true);
-  };
-
-  const handleCloseBannerForm = () => {
-    setBannerFormOpen(false);
-    setEditingBannerIndex(null);
-    setBannerFormData({
-      title: '',
-      imageUrl: '',
-      key: '',
-      order: 0,
+      return { ...prev, promoBanners: currentList };
     });
   };
 
-  const executeUploadBannerImage = async (file) => {
+  const handleUploadBannerImageAtIndex = async (index, file) => {
     if (!file) return;
     const localPreview = URL.createObjectURL(file);
-    setBannerFormData((prev) => ({
-      ...prev,
-      imageUrl: localPreview,
-    }));
+    setFormData((prev) => {
+      const currentList = Array.isArray(prev.promoBanners) ? [...prev.promoBanners] : [];
+      if (currentList[index]) {
+        currentList[index] = {
+          ...currentList[index],
+          imageUrl: localPreview,
+          image: { ...(currentList[index].image || {}), url: localPreview },
+        };
+      }
+      return { ...prev, promoBanners: currentList };
+    });
+
     try {
-      setIsUploadingBannerImage(true);
+      setUploadingBannerIndex(index);
       toast.loading('Uploading banner image...', { id: 'promo-banner-upload' });
       const upload = await uploadWithPresignedUrl(file, 'banners');
       const { url, fileUrl, key, wasCompressed, savingsPercent } = upload;
-      const finalUrl = url || fileUrl;
-      setBannerFormData((prev) => ({
-        ...prev,
-        imageUrl: finalUrl,
-        key: key || '',
-      }));
+      const finalUrl = url || fileUrl || '';
+      setFormData((prev) => {
+        const currentList = Array.isArray(prev.promoBanners) ? [...prev.promoBanners] : [];
+        if (currentList[index]) {
+          currentList[index] = {
+            ...currentList[index],
+            imageUrl: finalUrl,
+            image: { url: finalUrl, key: key || '' },
+          };
+        }
+        return { ...prev, promoBanners: currentList };
+      });
       const successMsg = wasCompressed && savingsPercent > 0
         ? `Promo banner uploaded! (Optimized -${savingsPercent}%)`
         : 'Promo banner image uploaded!';
@@ -340,41 +369,9 @@ const DynamicModuleView = () => {
     } catch (err) {
       toast.error(`Image upload failed: ${err.message}`, { id: 'promo-banner-upload' });
     } finally {
-      setIsUploadingBannerImage(false);
+      URL.revokeObjectURL(localPreview);
+      setUploadingBannerIndex((prev) => (prev === index ? null : prev));
     }
-  };
-
-  const handleUploadBannerImage = (file) => {
-    if (!file) return;
-    executeUploadBannerImage(file);
-  };
-
-  const handleSavePromoBannerItem = () => {
-    if (!bannerFormData.title?.trim()) {
-      return toast.error('Banner title is required');
-    }
-    const newItem = {
-      title: bannerFormData.title.trim(),
-      image: {
-        url: (bannerFormData.imageUrl || '').trim(),
-        key: (bannerFormData.key || '').trim(),
-      },
-      imageUrl: (bannerFormData.imageUrl || '').trim(),
-      order: Number(bannerFormData.order || 0),
-    };
-
-    setFormData((prev) => {
-      const currentList = Array.isArray(prev.promoBanners) ? [...prev.promoBanners] : [];
-      if (editingBannerIndex !== null && editingBannerIndex >= 0) {
-        currentList[editingBannerIndex] = { ...currentList[editingBannerIndex], ...newItem };
-      } else {
-        currentList.push(newItem);
-      }
-      return { ...prev, promoBanners: currentList };
-    });
-
-    toast.success(editingBannerIndex !== null ? 'Promo banner updated' : 'Promo banner added');
-    handleCloseBannerForm();
   };
 
   const handleUpdateBannerTitle = (index, newTitle) => {
@@ -400,9 +397,6 @@ const DynamicModuleView = () => {
       return { ...prev, promoBanners: currentList.filter((_, i) => i !== index) };
     });
     toast.success('Promo banner removed');
-    if (editingBannerIndex === index) {
-      handleCloseBannerForm();
-    }
   };
 
   const handleClearImageField = async (fieldName) => {
@@ -416,15 +410,6 @@ const DynamicModuleView = () => {
       setFormData((prev) => ({ ...prev, [fieldName]: '', [`${fieldName}Key`]: '' }));
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Could not delete file from storage');
-    }
-  };
-
-  const handleClearPromoBannerImage = async () => {
-    try {
-      await deleteUploadedFile({ key: bannerFormData.key, url: bannerFormData.imageUrl });
-      setBannerFormData((prev) => ({ ...prev, imageUrl: '', key: '' }));
-    } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Could not delete image from storage');
     }
   };
 
@@ -508,7 +493,8 @@ const DynamicModuleView = () => {
       abortControllerRef.current = controller;
 
       const trimmedQ = String(q || '').trim();
-      const cacheKey = `dyn:${config.endpoint}:p=${page}:l=${limit}:q=${trimmedQ}`;
+      const activeCat = isJewelryOrSilverPage ? categoryFilter : 'all';
+      const cacheKey = `dyn:${config.endpoint}:c=${activeCat}:p=${page}:l=${limit}:q=${trimmedQ}`;
       const cached = !silent ? getCachedData(cacheKey, 60_000) : null;
       const sameEndpointLoaded = loadedEndpointRef.current === config.endpoint;
 
@@ -516,6 +502,8 @@ const DynamicModuleView = () => {
         setItems(cached.items);
         setServerTotal(cached.serverTotal);
         setServerMaxOrder(cached.serverMaxOrder);
+        if (cached.categoryCounts) setCategoryCounts(cached.categoryCounts);
+        if (cached.totalCatalogProducts !== undefined) setTotalCatalogProducts(cached.totalCatalogProducts);
         loadedEndpointRef.current = config.endpoint;
         setLoading(false);
         setRefreshing(false);
@@ -532,6 +520,9 @@ const DynamicModuleView = () => {
       try {
         const params = { page, limit };
         if (trimmedQ) params.search = trimmedQ;
+        if (isJewelryOrSilverPage && activeCat && activeCat !== 'all') {
+          params.category = activeCat;
+        }
         const listUrl = config.listEndpoint || config.endpoint;
         const res = await api.get(listUrl, { params, signal: controller.signal });
         if (controller.signal.aborted) return;
@@ -546,15 +537,22 @@ const DynamicModuleView = () => {
         }
         const maxOrd = res.data?.pagination?.maxOrder ?? res.data?.data?.pagination?.maxOrder;
         const nextMaxOrder = maxOrd !== undefined && maxOrd !== null ? Number(maxOrd) : null;
+        const facets = res.data?.facets || res.data?.data?.facets;
+        const nextCategoryCounts = facets?.categoryCounts || null;
+        const nextTotalCatalogProducts = facets?.totalProducts !== undefined ? facets.totalProducts : undefined;
 
         loadedEndpointRef.current = config.endpoint;
         setItems(list);
         setServerTotal(nextTotal);
         setServerMaxOrder(nextMaxOrder);
+        if (nextCategoryCounts) setCategoryCounts(nextCategoryCounts);
+        if (nextTotalCatalogProducts !== undefined) setTotalCatalogProducts(nextTotalCatalogProducts);
         setCachedData(cacheKey, {
           items: list,
           serverTotal: nextTotal,
           serverMaxOrder: nextMaxOrder,
+          categoryCounts: nextCategoryCounts,
+          totalCatalogProducts: nextTotalCatalogProducts,
         });
       } catch (err) {
         if (isAbortError(err)) return;
@@ -571,7 +569,7 @@ const DynamicModuleView = () => {
         }
       }
     },
-    [config.endpoint, config.listEndpoint, currentPage, pageSize, search]
+    [config.endpoint, config.listEndpoint, currentPage, pageSize, search, isJewelryOrSilverPage, categoryFilter]
   );
 
   useEffect(() => {
@@ -579,9 +577,12 @@ const DynamicModuleView = () => {
       activePathnameRef.current = pathname;
       setSelectedIds([]);
       setServerMaxOrder(null);
-      if (currentPage !== 1 || search !== '') {
+      setCategoryCounts({});
+      setTotalCatalogProducts(null);
+      if (currentPage !== 1 || search !== '' || categoryFilter !== 'all') {
         setCurrentPage(1);
         setSearch('');
+        setCategoryFilter('all');
         return;
       }
     }
@@ -589,7 +590,7 @@ const DynamicModuleView = () => {
     return () => {
       abortControllerRef.current?.abort();
     };
-  }, [pathname, fetchItems, currentPage, pageSize, search]);
+  }, [pathname, fetchItems, currentPage, pageSize, search, categoryFilter]);
 
   // Fetch lookup options when modal opens for fields with type: 'lookup'
   useEffect(() => {
@@ -690,15 +691,17 @@ const DynamicModuleView = () => {
           };
         }
         if (Array.isArray(payload.promoBanners)) {
-          payload.promoBanners = payload.promoBanners.map((b, idx) => ({
-            _id: b._id,
-            title: (b.title || '').trim(),
-            image: {
-              url: (typeof b.image === 'object' ? b.image?.url : b.image || b.imageUrl || '') || '',
-              key: (typeof b.image === 'object' ? b.image?.key : b.key || '') || '',
-            },
-            order: Number(b.order ?? idx + 1),
-          }));
+          payload.promoBanners = payload.promoBanners
+            .map((b, idx) => ({
+              _id: b._id,
+              title: (b.title || '').trim(),
+              image: {
+                url: (typeof b.image === 'object' ? b.image?.url : b.image || b.imageUrl || '') || '',
+                key: (typeof b.image === 'object' ? b.image?.key : b.key || '') || '',
+              },
+              order: Number(b.order ?? idx + 1),
+            }))
+            .filter((b) => b.title || b.image.url);
         }
       }
 
@@ -1139,19 +1142,29 @@ const DynamicModuleView = () => {
     : [
         {
           label: `Total ${config.title}`,
-          value: serverTotal !== null ? serverTotal : (items.length || 0),
+          value: isJewelryOrSilverPage && totalCatalogProducts !== null
+            ? totalCatalogProducts
+            : serverTotal !== null
+            ? serverTotal
+            : (items.length || 0),
           icon: HiOutlineEye,
           color: 'bronze',
         },
         {
           label: 'Verified Records',
-          value: serverTotal !== null ? serverTotal : (items.length || 0),
+          value: isJewelryOrSilverPage && totalCatalogProducts !== null
+            ? totalCatalogProducts
+            : serverTotal !== null
+            ? serverTotal
+            : (items.length || 0),
           icon: HiOutlineRefresh,
           color: 'green',
         },
         {
-          label: 'Catalog Items',
-          value: filteredItems.length || 0,
+          label: selectedCategoryInfo ? selectedCategoryInfo.name : 'Catalog Items',
+          value: selectedCategoryInfo
+            ? (serverTotal !== null ? serverTotal : selectedCategoryInfo.count)
+            : (filteredItems.length || 0),
           icon: HiOutlinePlus,
           color: 'peach',
         },
@@ -1223,23 +1236,42 @@ const DynamicModuleView = () => {
         }}
         placeholder={`Search ${config.title.toLowerCase()}...`}
         extraActions={
-          <button
-            type="button"
-            onClick={handleBulkDelete}
-            className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${
-              selectedIds.length > 0
-                ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50'
-                : 'bg-white text-stone-400 border-stone-200/90 hover:text-stone-600 hover:bg-stone-50'
-            }`}
-            title={
-              selectedIds.length > 0
-                ? `Delete ${selectedIds.length} selected record${selectedIds.length > 1 ? 's' : ''}`
-                : 'Select records to delete'
-            }
-          >
-            <HiOutlineTrash className="w-3.5 h-3.5 stroke-2 text-[#ef4444]" />
-            <span>{selectedIds.length > 0 ? `Delete (${selectedIds.length})` : 'Delete'}</span>
-          </button>
+          <>
+            {isJewelryOrSilverPage && (
+              <div className="w-full sm:w-64 shrink-0">
+                <Dropdown
+                  value={categoryFilter}
+                  onChange={(val) => {
+                    setCategoryFilter(val || 'all');
+                    setCurrentPage(1);
+                  }}
+                  options={categoryFilterOptions}
+                  placeholder={categoryLookupLoading ? 'Loading categories...' : 'All Categories'}
+                  searchable
+                  searchPlaceholder="Search category..."
+                  size="sm"
+                  buttonClassName="w-full h-[42px] px-3.5 text-xs sm:text-[13px] font-semibold rounded-xl bg-white border-stone-200 shadow-2xs"
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleBulkDelete}
+              className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${
+                selectedIds.length > 0
+                  ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50'
+                  : 'bg-white text-stone-400 border-stone-200/90 hover:text-stone-600 hover:bg-stone-50'
+              }`}
+              title={
+                selectedIds.length > 0
+                  ? `Delete ${selectedIds.length} selected record${selectedIds.length > 1 ? 's' : ''}`
+                  : 'Select records to delete'
+              }
+            >
+              <HiOutlineTrash className="w-3.5 h-3.5 stroke-2 text-[#ef4444]" />
+              <span>{selectedIds.length > 0 ? `Delete (${selectedIds.length})` : 'Delete'}</span>
+            </button>
+          </>
         }
       />
 
@@ -2415,243 +2447,136 @@ const DynamicModuleView = () => {
                       </div>
                     </div>
 
-                    {!bannerFormOpen && (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenBannerForm()}
-                        style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                        className="px-3 py-1.5 rounded-lg hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0"
-                      >
-                        <HiOutlinePlus className="w-3.5 h-3.5" />
-                        <span>Add Banner</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleAddBannerBox}
+                      style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                      className="px-3 py-1.5 rounded-lg hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0"
+                    >
+                      <HiOutlinePlus className="w-3.5 h-3.5" />
+                      <span>Add Banner</span>
+                    </button>
                   </div>
 
-                  {/* Banner Add/Edit Sub-Form */}
-                      {bannerFormOpen && (
-                        <div className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-sm space-y-3 mb-2 animate-in fade-in duration-150">
-                          <div className="flex items-center justify-between pb-2 border-b border-stone-100">
-                            <span className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
-                              <HiOutlinePhotograph className="w-3.5 h-3.5 text-[#8b6f4e]" />
-                              <span>{editingBannerIndex !== null ? 'Edit Promo Banner' : 'New Promo Banner'}</span>
-                            </span>
-                            <button
-                              type="button"
-                              onClick={handleCloseBannerForm}
-                              className="p-1 text-stone-400 hover:text-stone-700 rounded-lg cursor-pointer"
-                            >
-                              <HiOutlineX className="w-4 h-4" />
-                            </button>
-                          </div>
+                  {/* Banner Cards List */}
+                  {!(formData.promoBanners && formData.promoBanners.length > 0) ? (
+                    <div className="min-h-[120px] border border-dashed border-stone-200 rounded-xl bg-white p-4 flex flex-col items-center justify-center text-center shadow-2xs">
+                      <HiOutlinePhotograph className="w-8 h-8 text-stone-300 mb-1" />
+                      <span className="text-xs font-semibold text-stone-600">No promo banners yet</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[260px] overflow-y-auto pr-1">
+                      {formData.promoBanners.map((banner, index) => {
+                        const bannerImg =
+                          banner.imageUrl ||
+                          (typeof banner.image === 'object' ? banner.image?.url : banner.image) ||
+                          '';
+                        const isUploadingThis = uploadingBannerIndex === index;
 
-                          {/* Image Upload Area */}
-                          <div>
-                            <label className="text-[11px] font-bold text-stone-700 block mb-1">
-                              Banner Image <span className="text-rose-500">*</span>
-                            </label>
-                            {bannerFormData.imageUrl ? (
-                              <div className="relative rounded-lg overflow-hidden border border-stone-200 bg-stone-100 group shadow-2xs h-20">
+                        return (
+                          <div
+                            key={banner._id || index}
+                            className="rounded-xl border border-stone-200 bg-white p-2.5 flex items-center gap-2.5 shadow-2xs hover:border-stone-300 transition-colors"
+                          >
+                            <input
+                              ref={(el) => {
+                                bannerFileInputRefs.current[index] = el;
+                              }}
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={isUploadingThis}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleUploadBannerImageAtIndex(index, file);
+                                e.target.value = '';
+                              }}
+                            />
+
+                            {/* Thumbnail or Inline Upload Slot */}
+                            {bannerImg ? (
+                              <div
+                                onClick={() => {
+                                  const allPromoUrls = formData.promoBanners
+                                    .map((b) => getMediaUrl(b.imageUrl || (typeof b.image === 'object' ? b.image?.url : b.image) || ''))
+                                    .filter(Boolean);
+                                  openImagePreview(getMediaUrl(bannerImg), {
+                                    title: `Promo Banner: ${banner.title || 'Untitled'}`,
+                                    gallery: allPromoUrls,
+                                  });
+                                }}
+                                className="w-16 h-11 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden shrink-0 group/p relative cursor-pointer hover:border-[#8b6f4e]/60 transition-all"
+                                title="Click to view full preview"
+                              >
                                 <img
-                                  src={getMediaUrl(bannerFormData.imageUrl)}
-                                  alt="Promo banner preview"
-                                  className="w-full h-full object-cover"
+                                  src={getMediaUrl(bannerImg)}
+                                  alt={banner.title || 'Banner'}
+                                  className="w-full h-full object-cover transition-transform group-hover/p:scale-105"
                                   onError={(e) => {
                                     e.currentTarget.onerror = null;
-                                    e.currentTarget.src = 'https://placehold.co/600x200/f5efe6/8b6f4e?text=Banner+Preview';
+                                    e.currentTarget.src =
+                                      'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
                                   }}
                                 />
-                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                  <label
-                                    {...getUploadTriggerProps(null, { disabled: isUploadingBannerImage })}
-                                    className="px-2.5 py-1 bg-white text-stone-800 rounded-md text-[11px] font-semibold hover:bg-stone-100 cursor-pointer shadow-md flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]"
-                                  >
-                                    <HiOutlineUpload className="w-3 h-3" />
-                                    <span>Change</span>
-                                    <input
-                                      type="file"
-                                      accept="image/*"
-                                      className="hidden"
-                                      disabled={isUploadingBannerImage}
-                                      onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (file) handleUploadBannerImage(file);
-                                      }}
-                                    />
-                                  </label>
-                                  <button
-                                    type="button"
-                                    onClick={handleClearPromoBannerImage}
-                                    className="px-2.5 py-1 bg-red-600 text-white rounded-md text-[11px] font-semibold hover:bg-red-700 cursor-pointer shadow-md flex items-center gap-1"
-                                  >
-                                    <HiOutlineTrash className="w-3 h-3" />
-                                    <span>Remove</span>
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <label
-                                {...getUploadTriggerProps(null, { disabled: isUploadingBannerImage })}
-                                className={`w-full py-3 border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-1 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40 ${
-                                isUploadingBannerImage
-                                  ? 'border-[#8b6f4e] bg-[#faf5ed]'
-                                  : 'border-stone-200 bg-stone-50/50 hover:border-[#8b6f4e] hover:bg-white'
-                              }`}>
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  className="hidden"
-                                  disabled={isUploadingBannerImage}
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) handleUploadBannerImage(file);
-                                  }}
-                                />
-                                {isUploadingBannerImage ? (
-                                  <div className="flex items-center gap-2 py-1">
-                                    <div className="w-4 h-4 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
-                                    <span className="text-[11px] font-semibold text-[#8b6f4e]">Uploading...</span>
+                                {isUploadingThis ? (
+                                  <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
+                                    <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
                                   </div>
                                 ) : (
+                                  <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/p:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                    <HiOutlineEye className="w-4 h-4" />
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => bannerFileInputRefs.current[index]?.click()}
+                                disabled={isUploadingThis}
+                                title="Click to upload banner image"
+                                className="w-16 h-11 rounded-lg border border-dashed border-stone-300 bg-stone-50 hover:bg-white hover:border-[#8b6f4e] flex flex-col items-center justify-center gap-0.5 text-stone-400 hover:text-[#8b6f4e] shrink-0 transition-colors cursor-pointer"
+                              >
+                                {isUploadingThis ? (
+                                  <div className="w-4 h-4 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
+                                ) : (
                                   <>
-                                    <HiOutlinePhotograph className="w-5 h-5 text-stone-400" />
-                                    <span className="text-[11px] font-semibold text-stone-700">Click to upload banner image</span>
+                                    <HiOutlineUpload className="w-3.5 h-3.5" />
+                                    <span className="text-[9px] font-semibold leading-none">Upload</span>
                                   </>
                                 )}
-                              </label>
+                              </button>
                             )}
+
+                            {/* Inline Banner Title */}
+                            <div className="flex-1 min-w-0">
+                              <label className="text-[10px] font-bold text-stone-700 block mb-0.5">
+                                Banner Title
+                              </label>
+                              <input
+                                type="text"
+                                value={banner.title || ''}
+                                placeholder="e.g. New Arrivals"
+                                onChange={(e) => handleUpdateBannerTitle(index, e.target.value)}
+                                className="w-full px-2.5 py-1 text-xs font-medium text-stone-900 bg-stone-50/70 hover:bg-stone-50 focus:bg-white border border-stone-200 focus:border-[#8b6f4e] rounded-lg focus:outline-none transition-colors"
+                              />
+                            </div>
+
+                            {/* Edit Image & Delete Buttons */}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <EditActionButton
+                                onClick={() => bannerFileInputRefs.current[index]?.click()}
+                                title={bannerImg ? 'Change Banner Image' : 'Upload Banner Image'}
+                              />
+                              <DeleteActionButton
+                                onClick={() => handleDeletePromoBannerItem(index)}
+                                title="Delete Banner"
+                              />
+                            </div>
                           </div>
-
-                          {/* Banner Title */}
-                          <div>
-                            <label className="text-[11px] font-bold text-stone-700 block mb-1">
-                              Banner Title <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="e.g. New Arrivals"
-                              value={bannerFormData.title}
-                              onChange={(e) =>
-                                setBannerFormData((prev) => ({ ...prev, title: e.target.value }))
-                              }
-                              className="w-full px-3 py-1.5 text-xs font-medium text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[#8b6f4e]"
-                            />
-                          </div>
-
-                          {/* Form Buttons */}
-                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
-                            <button
-                              type="button"
-                              onClick={handleCloseBannerForm}
-                              className="px-2.5 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-lg cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={handleSavePromoBannerItem}
-                              disabled={isUploadingBannerImage}
-                              style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                              className="px-3 py-1 text-xs font-bold text-white hover:opacity-90 rounded-lg shadow-sm cursor-pointer disabled:opacity-50"
-                            >
-                              {editingBannerIndex !== null ? 'Save Changes' : 'Add Banner'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Banner Cards List */}
-                      {!(formData.promoBanners && formData.promoBanners.length > 0) ? (
-                        !bannerFormOpen && (
-                          <div className="min-h-[120px] border border-dashed border-stone-200 rounded-xl bg-white p-4 flex flex-col items-center justify-center text-center shadow-2xs">
-                            <HiOutlinePhotograph className="w-8 h-8 text-stone-300 mb-1" />
-                            <span className="text-xs font-semibold text-stone-600">No promo banners yet</span>
-                          </div>
-                        )
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[260px] overflow-y-auto pr-1">
-                          {formData.promoBanners.map((banner, index) => {
-                            const bannerImg =
-                              banner.imageUrl ||
-                              (typeof banner.image === 'object' ? banner.image?.url : banner.image) ||
-                              '';
-
-                            return (
-                              <div
-                                key={banner._id || index}
-                                className="rounded-xl border border-stone-200 bg-white p-2.5 flex items-center gap-2.5 shadow-2xs hover:border-stone-300 transition-colors"
-                              >
-                                {/* Thumbnail */}
-                                <div
-                                  onClick={() => {
-                                    if (bannerImg) {
-                                      const allPromoUrls = formData.promoBanners
-                                        .map((b) => getMediaUrl(b.imageUrl || (typeof b.image === 'object' ? b.image?.url : b.image) || ''))
-                                        .filter(Boolean);
-                                      openImagePreview(getMediaUrl(bannerImg), {
-                                        title: `Promo Banner: ${banner.title || 'Untitled'}`,
-                                        gallery: allPromoUrls,
-                                      });
-                                    }
-                                  }}
-                                  className={`w-16 h-11 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden shrink-0 group/p relative ${
-                                    bannerImg ? 'cursor-pointer hover:border-[#8b6f4e]/60 transition-all' : ''
-                                  }`}
-                                  title={bannerImg ? 'Click to view full preview' : undefined}
-                                >
-                                  {bannerImg ? (
-                                    <>
-                                      <img
-                                        src={getMediaUrl(bannerImg)}
-                                        alt={banner.title || 'Banner'}
-                                        className="w-full h-full object-cover transition-transform group-hover/p:scale-105"
-                                        onError={(e) => {
-                                          e.currentTarget.onerror = null;
-                                          e.currentTarget.src =
-                                            'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
-                                        }}
-                                      />
-                                      <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/p:opacity-100 transition-opacity flex items-center justify-center text-white">
-                                        <HiOutlineEye className="w-4 h-4" />
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-[10px] text-stone-400">
-                                      No Img
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* Title with input matching screenshot */}
-                                <div className="flex-1 min-w-0">
-                                  <label className="text-[10px] font-bold text-stone-700 block mb-0.5">
-                                    Banner Title
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={banner.title || ''}
-                                    placeholder="e.g. New Arrivals"
-                                    onChange={(e) => handleUpdateBannerTitle(index, e.target.value)}
-                                    className="w-full px-2.5 py-1 text-xs font-medium text-stone-900 bg-stone-50/70 hover:bg-stone-50 focus:bg-white border border-stone-200 focus:border-[#8b6f4e] rounded-lg focus:outline-none transition-colors"
-                                  />
-                                </div>
-
-                                {/* Edit & Delete Buttons Matching Common RowActions */}
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <EditActionButton
-                                    onClick={() => handleOpenBannerForm(banner, index)}
-                                    title="Edit Details"
-                                  />
-                                  <DeleteActionButton
-                                    onClick={() => handleDeletePromoBannerItem(index)}
-                                    title="Delete Banner"
-                                  />
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* ─── PART 4: JEWELRY SIZING ENGINE CONFIGURATION CARD ─── */}

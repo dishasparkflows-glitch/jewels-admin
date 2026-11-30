@@ -165,13 +165,13 @@ export const categoriesAPI = {
 
 // ─── Static Pages ─────────────────────────────────
 export const staticPagesAPI = {
-  getAll: (params) => api.get('/static-pages', { params }),
-  getById: (id) => api.get(`/static-pages/${id}`),
-  getBySlug: (slug) => api.get(`/static-pages/slug/${slug}`),
-  create: (data) => api.post('/static-pages', data),
-  bulkDelete: (ids) => api.post('/static-pages/bulk-delete', { ids }),
-  update: (id, data) => api.put(`/static-pages/${id}`, data),
-  delete: (id) => api.delete(`/static-pages/${id}`),
+  getAll: (params) => api.get('/content-pages', { params }),
+  getById: (id) => api.get(`/content-pages/${id}`),
+  getBySlug: (slug) => api.get(`/content-pages/slug/${slug}`),
+  create: (data) => api.post('/content-pages', data),
+  bulkDelete: (ids) => api.post('/content-pages/bulk-delete', { ids }),
+  update: (id, data) => api.put(`/content-pages/${id}`, data),
+  delete: (id) => api.delete(`/content-pages/${id}`),
 };
 
 // ─── Stores ───────────────────────────────────────

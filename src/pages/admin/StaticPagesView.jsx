@@ -4,8 +4,6 @@ import {
   HiOutlinePlus,
   HiOutlineSearch,
   HiOutlineTrash,
-  HiOutlineExternalLink,
-  HiOutlineGlobeAlt,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { staticPagesAPI } from '../../api/services';
@@ -271,7 +269,6 @@ export default function StaticPagesView() {
   };
   const formatPageDateParts = (page) =>
     formatDateParts(page?.meta?.updatedAt || page?.updatedAt || page?.meta?.createdAt || page?.createdAt);
-  const storefrontUrl = buildStorefrontUrl(formData.slug);
 
   return (
     <div className="space-y-5 animate-fadeIn">
@@ -279,7 +276,7 @@ export default function StaticPagesView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 font-sans">
-            Static Pages
+            Content Pages
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
             Manage the content, legal policies, and story pages displayed across your storefront
@@ -620,26 +617,6 @@ export default function StaticPagesView() {
         }
       >
         <div className="space-y-4 pt-1">
-          {/* Header Action: View on Storefront (if existing page) */}
-          {!isCreatingNew && formData.slug && (
-            <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-stone-50 rounded-xl border border-stone-200/80">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-stone-600 font-mono min-w-0">
-                <HiOutlineGlobeAlt className="w-4 h-4 text-[#8b6f4e] shrink-0" />
-                <span className="font-semibold text-stone-800">Storefront URL:</span>
-                <span className="truncate">/{formData.slug}</span>
-              </div>
-              <a
-                href={storefrontUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8b6f4e] hover:text-[#785e40] transition-colors"
-              >
-                <HiOutlineExternalLink className="w-3.5 h-3.5" />
-                <span>Open in Store</span>
-              </a>
-            </div>
-          )}
-
           {/* Row 1: Title & URL Slug */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
