@@ -347,7 +347,8 @@ export default function WhatsAppView() {
   return (
     <div className="space-y-4 font-sans">
       {/* ─── Breadcrumb & Module Header ─── */}
-      <ModuleHeader        title="WhatsApp Management"
+      <ModuleHeader
+        title="WhatsApp Management"
         subtitle="Manage approved message templates and message history."
         onAdd={() => setIsNewModalOpen(true)}
         addLabel="New Template"
@@ -1141,9 +1142,6 @@ export default function WhatsAppView() {
                     className="flex-1 min-w-0 h-[42px] px-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-stone-900 bg-white border border-[#d6cfc2] hover:border-[#bdae99] rounded-xl font-mono focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20 transition-all placeholder:text-stone-400 shadow-2xs"
                   />
                 </div>
-                <span className="text-[10px] text-stone-400 mt-1 block">
-                  Select country code and enter mobile number.
-                </span>
               </div>
 
               <div>

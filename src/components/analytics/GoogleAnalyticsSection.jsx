@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   HiOutlineTrendingUp,
@@ -63,9 +63,15 @@ export default function GoogleAnalyticsSection() {
   const [activeTab, setActiveTab] = useState('cart'); // 'cart' | 'wishlist' | 'views'
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(INITIAL_ANALYTICS_STATE);
+  const [loadedTabs, setLoadedTabs] = useState({ cart: false, wishlist: false, views: false });
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField] = useState('count'); // 'count' | 'name'
   const [sortAsc, setSortAsc] = useState(false);
+
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const overviewReqIdRef = useRef(0);
+  const tabReqIdRef = useRef(0);
 
   const [page, setPage] = useState(1);
   const [pageSize] = useAdminPageSize();
@@ -83,78 +89,154 @@ export default function GoogleAnalyticsSection() {
     }
   };
 
-  const fetchData = useCallback(async () => {
+  const getDateRangeParams = useCallback(() => {
     if (isCustomDate && (!customStartDate || !customEndDate)) {
-      return;
+      return null;
     }
+    const startDate = isCustomDate && customStartDate ? customStartDate : selectedRange;
+    const endDate = isCustomDate && customEndDate ? customEndDate : 'today';
+    return { startDate, endDate };
+  }, [selectedRange, isCustomDate, customStartDate, customEndDate]);
+
+  const callTabApi = (tab, rangeParams) => {
+    const params = { ...rangeParams, limit: 100 };
+    if (tab === 'wishlist') return analyticsAPI.getWishlistReport(params);
+    if (tab === 'views') return analyticsAPI.getViewsReport(params);
+    return analyticsAPI.getAddToCartReport(params);
+  };
+
+  const applyTabResponse = (prevData, tab, resData) => {
+    const rows = resData?.data || [];
+    if (tab === 'wishlist') {
+      const nextWishlistCount =
+        resData?.totals?.totalItemsAdded !== undefined
+          ? resData.totals.totalItemsAdded
+          : rows.reduce((sum, item) => sum + (item.count || 0), 0);
+      return {
+        ...prevData,
+        summary: { ...prevData.summary, addToWishlist: nextWishlistCount },
+        wishlistProducts: rows,
+      };
+    }
+    if (tab === 'views') {
+      return {
+        ...prevData,
+        viewedProducts: rows,
+      };
+    }
+    const nextCartCount =
+      resData?.totals?.totalItemsAdded !== undefined
+        ? resData.totals.totalItemsAdded
+        : rows.reduce((sum, item) => sum + (item.count || 0), 0);
+    return {
+      ...prevData,
+      summary: { ...prevData.summary, addToCart: nextCartCount },
+      cartProducts: rows,
+    };
+  };
+
+  const fetchTabReport = useCallback(
+    async (tab) => {
+      const rangeParams = getDateRangeParams();
+      if (!rangeParams) return;
+
+      const reqId = ++tabReqIdRef.current;
+      setLoading(true);
+      try {
+        const res = await callTabApi(tab, rangeParams);
+        if (reqId !== tabReqIdRef.current) return;
+
+        setData((prev) => applyTabResponse(prev, tab, res?.data));
+        setLoadedTabs((prev) => ({ ...prev, [tab]: true }));
+      } catch (err) {
+        if (reqId !== tabReqIdRef.current) return;
+        console.error(`Failed to load GA4 ${tab} report:`, err);
+        toast.error('Failed to load analytics tab report');
+      } finally {
+        if (reqId === tabReqIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [getDateRangeParams]
+  );
+
+  const fetchData = useCallback(async () => {
+    const rangeParams = getDateRangeParams();
+    if (!rangeParams) return;
+
+    const currentTab = activeTabRef.current;
+    const ovReqId = ++overviewReqIdRef.current;
+    const tabReqId = ++tabReqIdRef.current;
 
     setLoading(true);
-    try {
-      const startDate = isCustomDate && customStartDate ? customStartDate : selectedRange;
-      const endDate = isCustomDate && customEndDate ? customEndDate : 'today';
-      const params = { startDate, endDate, limit: 100 };
+    setLoadedTabs({ cart: false, wishlist: false, views: false });
+    setData((prev) => ({
+      ...prev,
+      cartProducts: [],
+      wishlistProducts: [],
+      viewedProducts: [],
+    }));
 
-      const [overviewRes, cartRes, wishlistRes, viewsRes] = await Promise.allSettled([
-        analyticsAPI.getOverview({ startDate, endDate }),
-        analyticsAPI.getAddToCartReport(params),
-        analyticsAPI.getWishlistReport(params),
-        analyticsAPI.getViewsReport(params),
+    try {
+      const [overviewRes, tabRes] = await Promise.allSettled([
+        analyticsAPI.getOverview(rangeParams),
+        callTabApi(currentTab, rangeParams),
       ]);
 
-      const nextData = {
-        summary: {
-          totalUsers: 0,
-          totalSessions: 0,
-          pageViews: 0,
-          productViews: 0,
-          addToCart: 0,
-          addToWishlist: 0,
-        },
-        cartProducts: [],
-        wishlistProducts: [],
-        viewedProducts: [],
-      };
+      if (ovReqId !== overviewReqIdRef.current || tabReqId !== tabReqIdRef.current) {
+        return;
+      }
 
-      if (overviewRes.status === 'fulfilled' && overviewRes.value?.data?.data) {
-        const ov = overviewRes.value.data.data;
-        if (ov.summary) {
-          nextData.summary = { ...nextData.summary, ...ov.summary };
+      setData((prev) => {
+        let nextData = {
+          ...prev,
+          summary: {
+            totalUsers: 0,
+            totalSessions: 0,
+            pageViews: 0,
+            productViews: 0,
+            addToCart: 0,
+            addToWishlist: 0,
+          },
+          cartProducts: [],
+          wishlistProducts: [],
+          viewedProducts: [],
+        };
+
+        if (overviewRes.status === 'fulfilled' && overviewRes.value?.data?.data?.summary) {
+          nextData.summary = { ...nextData.summary, ...overviewRes.value.data.data.summary };
         }
-      }
 
-      if (cartRes.status === 'fulfilled' && cartRes.value?.data) {
-        const cData = cartRes.value.data.data || [];
-        nextData.cartProducts = cData;
-        if (cartRes.value.data.totals?.totalItemsAdded !== undefined) {
-          nextData.summary.addToCart = cartRes.value.data.totals.totalItemsAdded;
-        } else {
-          nextData.summary.addToCart = cData.reduce((sum, item) => sum + (item.count || 0), 0);
+        if (tabRes.status === 'fulfilled' && tabRes.value?.data) {
+          nextData = applyTabResponse(nextData, currentTab, tabRes.value.data);
         }
-      }
 
-      if (wishlistRes.status === 'fulfilled' && wishlistRes.value?.data) {
-        const wData = wishlistRes.value.data.data || [];
-        nextData.wishlistProducts = wData;
-        if (wishlistRes.value.data.totals?.totalItemsAdded !== undefined) {
-          nextData.summary.addToWishlist = wishlistRes.value.data.totals.totalItemsAdded;
-        } else {
-          nextData.summary.addToWishlist = wData.reduce((sum, item) => sum + (item.count || 0), 0);
-        }
-      }
+        return nextData;
+      });
 
-      if (viewsRes.status === 'fulfilled' && viewsRes.value?.data) {
-        const vData = viewsRes.value.data.data || [];
-        nextData.viewedProducts = vData;
+      if (tabRes.status === 'fulfilled' && tabRes.value?.data) {
+        setLoadedTabs({
+          cart: currentTab === 'cart',
+          wishlist: currentTab === 'wishlist',
+          views: currentTab === 'views',
+        });
       }
-
-      setData(nextData);
     } catch (err) {
       console.error('Failed to load GA4 analytics reports:', err);
       toast.error('Failed to load analytics data');
     } finally {
-      setLoading(false);
+      if (tabReqId === tabReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [selectedRange, isCustomDate, customStartDate, customEndDate]);
+  }, [getDateRangeParams]);
+
+  const handleTabChange = (nextTab) => {
+    setActiveTab(nextTab);
+    setPage(1);
+    fetchTabReport(nextTab);
+  };
 
   useEffect(() => {
     fetchData();
@@ -356,7 +438,7 @@ export default function GoogleAnalyticsSection() {
 
         {/* 3. Items Added to Cart (Clickable card switches to cart tab) */}
         <div
-          onClick={() => setActiveTab('cart')}
+          onClick={() => handleTabChange('cart')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
             activeTab === 'cart'
               ? 'bg-[#faf6f0] border-[#8b6f4e] ring-2 ring-[#8b6f4e]/20'
@@ -374,7 +456,7 @@ export default function GoogleAnalyticsSection() {
 
         {/* 4. Wishlist Add Events (Clickable card switches to wishlist tab) */}
         <div
-          onClick={() => setActiveTab('wishlist')}
+          onClick={() => handleTabChange('wishlist')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
             activeTab === 'wishlist'
               ? 'bg-rose-50/60 border-rose-400 ring-2 ring-rose-400/20'
@@ -392,7 +474,7 @@ export default function GoogleAnalyticsSection() {
 
         {/* 5. Product Views (Clickable card switches to views tab) */}
         <div
-          onClick={() => setActiveTab('views')}
+          onClick={() => handleTabChange('views')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
             activeTab === 'views'
               ? 'bg-indigo-50/60 border-indigo-400 ring-2 ring-indigo-400/20'
@@ -428,10 +510,7 @@ export default function GoogleAnalyticsSection() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('cart');
-                setPage(1);
-              }}
+              onClick={() => handleTabChange('cart')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'cart'
                   ? 'bg-[#8b6f4e] text-white shadow-xs'
@@ -440,17 +519,16 @@ export default function GoogleAnalyticsSection() {
             >
               <HiOutlineShoppingCart className="w-4 h-4" />
               <span>Items Added to Cart</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'cart' ? 'bg-white/20' : 'bg-stone-200 text-stone-700'}`}>
-                {data?.cartProducts?.length || 0}
-              </span>
+              {loadedTabs.cart && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'cart' ? 'bg-white/20' : 'bg-stone-200 text-stone-700'}`}>
+                  {data?.cartProducts?.length || 0}
+                </span>
+              )}
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('wishlist');
-                setPage(1);
-              }}
+              onClick={() => handleTabChange('wishlist')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'wishlist'
                   ? 'bg-rose-600 text-white shadow-xs'
@@ -459,17 +537,16 @@ export default function GoogleAnalyticsSection() {
             >
               <HiOutlineHeart className="w-4 h-4" />
               <span>Wishlist Add Events</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'wishlist' ? 'bg-white/20' : 'bg-stone-200 text-stone-700'}`}>
-                {data?.wishlistProducts?.length || 0}
-              </span>
+              {loadedTabs.wishlist && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'wishlist' ? 'bg-white/20' : 'bg-stone-200 text-stone-700'}`}>
+                  {data?.wishlistProducts?.length || 0}
+                </span>
+              )}
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('views');
-                setPage(1);
-              }}
+              onClick={() => handleTabChange('views')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'views'
                   ? 'bg-indigo-600 text-white shadow-xs'
@@ -478,9 +555,11 @@ export default function GoogleAnalyticsSection() {
             >
               <HiOutlineEye className="w-4 h-4" />
               <span>Product Views</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'views' ? 'bg-white/20' : 'bg-stone-200 text-stone-700'}`}>
-                {data?.viewedProducts?.length || 0}
-              </span>
+              {loadedTabs.views && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'views' ? 'bg-white/20' : 'bg-stone-200 text-stone-700'}`}>
+                  {data?.viewedProducts?.length || 0}
+                </span>
+              )}
             </button>
           </div>
 
@@ -571,9 +650,6 @@ export default function GoogleAnalyticsSection() {
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-stone-900 line-clamp-2 leading-snug">
                         {prod?.title || item.name}
-                      </p>
-                      <p className="text-[10px] text-stone-400 truncate mt-0.5">
-                        ID: {item.itemId}
                       </p>
                     </div>
                   </div>
@@ -696,7 +772,6 @@ export default function GoogleAnalyticsSection() {
                           </div>
                           <div>
                             <p className="font-semibold text-stone-900 line-clamp-1">{prod?.title || item.name}</p>
-                            <span className="text-[10px] text-stone-400">ID: {item.itemId}</span>
                           </div>
                         </div>
                       </td>
