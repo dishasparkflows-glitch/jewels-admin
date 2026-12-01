@@ -709,7 +709,7 @@ export default function BlogsView() {
 
                       {/* Views */}
                       <td className="py-3.5 px-4 text-center text-xs font-mono text-stone-600">
-                        {blog.views ?? 0}
+                        {blog.basicInfo?.views ?? 0}
                       </td>
 
                       {/* Date */}

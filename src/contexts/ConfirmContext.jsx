@@ -74,6 +74,7 @@ export function ConfirmProvider({ children }) {
           cancelText={config.cancelText}
           type={config.type}
           icon={config.icon}
+          hideCancel={Boolean(config.hideCancel)}
           onConfirm={handleConfirm}
           onCancel={handleCancel}
         />

@@ -12,6 +12,7 @@ import api from '../../api/axios';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
@@ -192,7 +193,7 @@ export default function CouponsView() {
       setCoupons((prev) => prev.filter((item) => item._id !== id));
       setSelectedIds((prev) => prev.filter((i) => i !== id));
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete coupon');
+      await handleDeleteError(confirm, err, 'Failed to delete coupon');
     }
   };
 
@@ -233,8 +234,8 @@ export default function CouponsView() {
       setCoupons((prev) => prev.filter((item) => !selectedIds.includes(item._id)));
       setSelectedIds([]);
       toast.success(`${count} coupon${count > 1 ? 's' : ''} deleted successfully`);
-    } catch {
-      toast.error('Failed to delete coupons');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete coupons');
     }
   };
 
@@ -328,7 +329,8 @@ export default function CouponsView() {
   return (
     <div className="space-y-2">
       {/* ─── Breadcrumb & Header Row ─── */}
-      <ModuleHeader        title="Coupons"
+      <ModuleHeader
+        title="Coupons"
         subtitle="Manage promotional discount codes, validity rules and order promotions."
         onAdd={handleOpenAdd}
         addLabel="Add Coupon"
@@ -364,11 +366,10 @@ export default function CouponsView() {
               setCurrentPage(1);
               setSelectedIds([]);
             }}
-            className={`-mb-px border-b-2 px-4 py-2 text-xs font-semibold transition-colors ${
-              validityTab === tab.value
+            className={`-mb-px border-b-2 px-4 py-2 text-xs font-semibold transition-colors ${validityTab === tab.value
                 ? 'border-[#8f6d43] text-[#8f6d43]'
                 : 'border-transparent text-stone-500 hover:text-stone-800'
-            }`}
+              }`}
             aria-current={validityTab === tab.value ? 'page' : undefined}
           >
             {tab.label}
@@ -385,11 +386,10 @@ export default function CouponsView() {
           <button
             type="button"
             onClick={handleBulkDelete}
-            className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${
-              selectedIds.length > 0
+            className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${selectedIds.length > 0
                 ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50'
                 : 'bg-white text-stone-400 border-stone-200/90 hover:text-stone-600 hover:bg-stone-50'
-            }`}
+              }`}
             title={
               selectedIds.length > 0
                 ? `Delete ${selectedIds.length} selected coupon${selectedIds.length > 1 ? 's' : ''}`
@@ -424,10 +424,10 @@ export default function CouponsView() {
               : `₹${Number(discountVal).toLocaleString('en-IN')} OFF`;
             const formattedExpiryDate = c.validity?.endDate
               ? new Date(c.validity.endDate).toLocaleDateString('en-GB', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
               : 'No Expiry';
             const srNo = (currentPage - 1) * pageSize + idx + 1;
 
@@ -540,18 +540,18 @@ export default function CouponsView() {
 
                   const formattedStartDate = c.validity?.startDate
                     ? new Date(c.validity.startDate).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })
                     : 'Anytime';
 
                   const formattedExpiryDate = c.validity?.endDate
                     ? new Date(c.validity.endDate).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })
                     : 'No Expiry';
 
                   return (

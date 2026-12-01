@@ -13,6 +13,7 @@ import {
 } from 'react-icons/hi';
 import { IoMapOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
+import api from '../../api/axios';
 import { storesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Modal from '../../components/common/Modal';
@@ -107,6 +108,8 @@ export default function StoresView() {
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingStateIcon, setUploadingStateIcon] = useState(false);
+  const [showOnStorefront, setShowOnStorefront] = useState(true);
+  const [togglingStorefront, setTogglingStorefront] = useState(false);
   const [formData, setFormData] = useState(EMPTY_STORE);
 
   const {
@@ -163,9 +166,37 @@ export default function StoresView() {
     }
   }, [currentPage, pageSize, debouncedSearch, stateFilter, cityFilter, statusFilter]);
 
+  const fetchStorefrontSetting = useCallback(async () => {
+    try {
+      const { data } = await api.get('/settings');
+      const setting = data?.data || data;
+      setShowOnStorefront(setting?.store?.showOnStorefront !== false);
+    } catch {
+      // ignore initial setting fetch error
+    }
+  }, []);
+
+  const handleToggleStorefront = async () => {
+    if (togglingStorefront) return;
+    const nextVal = !showOnStorefront;
+    setTogglingStorefront(true);
+    try {
+      await api.put('/settings', { store: { showOnStorefront: nextVal } });
+      setShowOnStorefront(nextVal);
+      toast.success(
+        nextVal ? 'Store Locator is now visible on storefront' : 'Store Locator hidden from storefront'
+      );
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update storefront visibility');
+    } finally {
+      setTogglingStorefront(false);
+    }
+  };
+
   useEffect(() => {
     fetchStores();
-  }, [fetchStores]);
+    fetchStorefrontSetting();
+  }, [fetchStores, fetchStorefrontSetting]);
 
   // Unique States, Cities, and Areas for filter dropdowns & state selector
   const stateOptions = useMemo(() => {
@@ -483,14 +514,46 @@ export default function StoresView() {
         onAdd={handleOpenAdd}
         addLabel="Add Store"
         extraActions={
-          <button
-            type="button"
-            onClick={() => openStorefrontLocator()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold px-3.5 h-9 sm:h-[42px] shadow-2xs transition-all cursor-pointer whitespace-nowrap"
-          >
-            <HiOutlineExternalLink className="w-4 h-4 text-[#8b6f4e]" />
-            <span>View Locator</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-3 h-9 sm:h-[42px] bg-white border border-stone-200/90 rounded-xl px-3.5 shadow-2xs">
+              <div className="flex flex-col text-left">
+                <span className="text-xs font-bold text-stone-800 leading-tight whitespace-nowrap">
+                  Storefront Display
+                </span>
+                <span className="text-[10.5px] text-stone-500 font-medium leading-tight whitespace-nowrap">
+                  {showOnStorefront ? 'Visible on Storefront' : 'Hidden from Storefront'}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showOnStorefront}
+                aria-label="Toggle Storefront Display"
+                disabled={togglingStorefront}
+                onClick={handleToggleStorefront}
+                style={showOnStorefront ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                  showOnStorefront ? 'bg-[var(--theme-primary,#8b6f4e)]' : 'bg-stone-300'
+                }`}
+                title={showOnStorefront ? 'Click to hide store locator from storefront' : 'Click to display store locator on storefront'}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                    showOnStorefront ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => openStorefrontLocator()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold px-3.5 h-9 sm:h-[42px] shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+            >
+              <HiOutlineExternalLink className="w-4 h-4 text-[#8b6f4e]" />
+              <span>View Locator</span>
+            </button>
+          </div>
         }
       />
 

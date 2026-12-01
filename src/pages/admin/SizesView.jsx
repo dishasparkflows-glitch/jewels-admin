@@ -12,6 +12,7 @@ import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import Dropdown from '../../components/common/Dropdown';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
@@ -286,7 +287,7 @@ export default function SizesView() {
       setSizes((prev) => prev.filter((item) => item._id !== id));
       setSelectedIds((prev) => prev.filter((i) => i !== id));
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Delete failed');
+      await handleDeleteError(confirm, err, 'Delete failed');
     }
   };
 
@@ -327,8 +328,8 @@ export default function SizesView() {
       setSizes((prev) => prev.filter((s) => !selectedIds.includes(s._id)));
       setSelectedIds([]);
       toast.success(`${count} size${count > 1 ? 's' : ''} deleted successfully`);
-    } catch {
-      toast.error('Failed to delete sizes');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete sizes');
     }
   };
 
@@ -373,10 +374,12 @@ export default function SizesView() {
   return (
     <div className="space-y-2">
       {/* ─── Breadcrumb & Header Row ─── */}
-      <ModuleHeader        title="Sizes"
+      <ModuleHeader
+        title="Sizes"
         subtitle="Manage jewelry sizes, finger diameters, bracelet inner circumferences and necklace chain lengths."
         onAdd={handleOpenAdd}
-        addLabel="Add Size"      />
+        addLabel="Add Size"
+      />
 
       {/* ─── 4 Stat Cards Row ─── */}
       <StatCards cards={statCardsData} />
@@ -417,11 +420,10 @@ export default function SizesView() {
             <button
               type="button"
               onClick={handleBulkDelete}
-              className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${
-                selectedIds.length > 0
+              className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${selectedIds.length > 0
                   ? 'bg-[#fdeeed] text-[#d93025] border-[#fadbd8] hover:bg-[#fadbd8] active:scale-95'
                   : 'bg-white text-stone-400 border-stone-200/90 hover:text-stone-600 hover:bg-stone-50'
-              }`}
+                }`}
               title={
                 selectedIds.length > 0
                   ? `Delete ${selectedIds.length} selected size${selectedIds.length > 1 ? 's' : ''}`
@@ -454,10 +456,10 @@ export default function SizesView() {
             const srNo = (currentPage - 1) * pageSize + idx + 1;
             const formattedDate = s.meta?.createdAt
               ? new Date(s.meta.createdAt).toLocaleDateString('en-GB', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric',
-                })
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              })
               : '12/06/2026';
 
             return (
@@ -541,10 +543,10 @@ export default function SizesView() {
 
                   const formattedDate = s.meta?.createdAt
                     ? new Date(s.meta.createdAt).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                      })
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    })
                     : '12/06/2026';
 
                   return (
@@ -570,9 +572,8 @@ export default function SizesView() {
                       {/* Size Name */}
                       <td className="py-2.5 px-3 whitespace-nowrap text-xs">
                         <span
-                          className={`font-bold tracking-wide ${
-                            isGoldSize ? 'text-[#8f6d43]' : 'text-stone-900'
-                          }`}
+                          className={`font-bold tracking-wide ${isGoldSize ? 'text-[#8f6d43]' : 'text-stone-900'
+                            }`}
                         >
                           {s.name}
                         </span>
@@ -780,10 +781,10 @@ export default function SizesView() {
                 <span className="font-medium text-stone-600">
                   {viewingSize.meta?.createdAt
                     ? new Date(viewingSize.meta.createdAt).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                      })
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    })
                     : '12/06/2026'}
                 </span>
               </div>

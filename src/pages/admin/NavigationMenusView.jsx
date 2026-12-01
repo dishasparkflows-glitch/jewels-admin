@@ -15,6 +15,7 @@ import {
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import Dropdown from '../../components/common/Dropdown';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import { EditActionButton, DeleteActionButton } from '../../components/common/RowActions';
@@ -578,7 +579,7 @@ export default function NavigationMenusView() {
       toast.success('Section deleted');
       await loadSectionsAndItems(selectedCategory._id);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete section');
+      await handleDeleteError(confirm, err, 'Failed to delete section');
     }
   }
 
@@ -669,7 +670,7 @@ export default function NavigationMenusView() {
       toast.success('Menu item deleted');
       await loadSectionsAndItems(selectedCategory._id);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete menu item');
+      await handleDeleteError(confirm, err, 'Failed to delete menu item');
     }
   }
 

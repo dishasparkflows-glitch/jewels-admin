@@ -16,6 +16,7 @@ import Pagination from './Pagination';
 import Dropdown from './Dropdown';
 import useAdminList from '../../hooks/useAdminList';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from './ModuleHeader';
 import StatCards from './StatCards';
 import SearchFilterBar from './SearchFilterBar';
@@ -346,7 +347,7 @@ export default function ConfigEntityView({
       removeFromSelection(id);
     } catch (err) {
       console.error(`Failed to delete ${singularTitle.toLowerCase()}:`, err);
-      toast.error(err.response?.data?.message || `Failed to delete ${singularTitle.toLowerCase()}`);
+      await handleDeleteError(confirm, err, `Failed to delete ${singularTitle.toLowerCase()}`);
     }
   };
 
@@ -383,7 +384,7 @@ export default function ConfigEntityView({
       clearSelection();
     } catch (err) {
       console.error(`Failed to bulk delete ${title.toLowerCase()}:`, err);
-      toast.error(err.response?.data?.message || 'Failed to delete selected items');
+      await handleDeleteError(confirm, err, 'Failed to delete selected items');
     }
   };
 

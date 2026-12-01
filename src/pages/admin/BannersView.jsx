@@ -25,6 +25,7 @@ import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import usePagination from '../../hooks/usePagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
 import Dropdown from '../../components/common/Dropdown';
 import MobileGridList from '../../components/common/MobileGridList';
@@ -731,7 +732,7 @@ export default function BannersView() {
       fetchListBanners();
     } catch (err) {
       console.error('Delete failed:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete banner');
+      await handleDeleteError(confirm, err, 'Failed to delete banner');
     }
   };
 
@@ -755,7 +756,7 @@ export default function BannersView() {
       fetchListBanners();
     } catch (err) {
       console.error('Bulk delete failed:', err);
-      toast.error('Failed to delete banners');
+      await handleDeleteError(confirm, err, 'Failed to delete banners');
     }
   };
 

@@ -7,6 +7,7 @@ import {
 import toast from 'react-hot-toast';
 import { blogCategoriesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import RowActions from '../../components/common/RowActions';
@@ -240,7 +241,7 @@ export default function BlogCategoriesView() {
       fetchCategories();
     } catch (err) {
       console.error('Failed to delete selected blog categories:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete selected blog categories');
+      await handleDeleteError(confirm, err, 'Failed to delete selected blog categories');
     }
   };
 
@@ -267,7 +268,7 @@ export default function BlogCategoriesView() {
       fetchCategories();
     } catch (err) {
       console.error('Failed to delete category:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete category');
+      await handleDeleteError(confirm, err, 'Failed to delete category');
     }
   };
 

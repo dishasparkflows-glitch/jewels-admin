@@ -29,6 +29,7 @@ export default function ConfirmModal({
   cancelText = 'Cancel',
   type = 'danger',
   icon,
+  hideCancel = false,
   onConfirm,
   onCancel,
   loading = false,
@@ -158,14 +159,16 @@ export default function ConfirmModal({
 
         {/* Action Buttons */}
         <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full mt-6 sm:mt-7 font-sans">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="h-11 px-4 sm:flex-1 text-[13px] font-semibold rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-40 text-center whitespace-nowrap"
-          >
-            {cancelText}
-          </button>
+          {!hideCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={loading}
+              className="h-11 px-4 sm:flex-1 text-[13px] font-semibold rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-40 text-center whitespace-nowrap"
+            >
+              {cancelText}
+            </button>
+          )}
 
           <button
             type="button"
