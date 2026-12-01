@@ -9,11 +9,11 @@ export const STOREFRONT_TEMPLATES = [
   },
   {
     key: 'frontend-b',
-    name: 'Atelier Minimal',
-    tagline: 'Modern Dark',
-    description: 'Architectural dark-luxury storefront template using the same common backend APIs with isolated UI & styles.',
-    previewAccent: '#e5c98b',
-    previewBg: '#0e0e0e',
+    name: 'Lavender Luxe',
+    tagline: 'Royal Indigo & Lavender',
+    description: 'Clean lavender-top header, category strip, rounded hero slider, and full Banner API storefront layout.',
+    previewAccent: '#241b52',
+    previewBg: '#eae8ff',
   },
 ];
 

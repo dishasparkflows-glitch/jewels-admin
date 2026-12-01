@@ -322,7 +322,7 @@ export default function Step4GoldMedia() {
                       {/* File Size Badge */}
                       {(img.size || img.fileSize) && (
                         <span
-                          className={`absolute top-2 right-2 group-hover:right-9 transition-all z-10 px-1.5 py-0.5 rounded-md text-[9.5px] font-bold font-mono shadow-xs backdrop-blur-xs flex items-center gap-1 border ${
+                          className={`absolute bottom-2 right-2 transition-all z-10 px-1.5 py-0.5 rounded-md text-[9.5px] font-bold font-mono shadow-xs backdrop-blur-xs flex items-center gap-1 border ${
                             isSizeInKb(img.fileSize || img.size)
                               ? 'bg-emerald-50/95 text-emerald-800 border-emerald-200'
                               : 'bg-amber-50/95 text-amber-800 border-amber-200'
