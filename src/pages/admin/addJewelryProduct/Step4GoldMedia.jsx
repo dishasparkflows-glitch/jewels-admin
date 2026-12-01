@@ -40,6 +40,7 @@ export default function Step4GoldMedia() {
     setSelectedCompressionIds,
     setCompressionPreviews,
     setShowCompressionHub,
+    imageUploadPolicy,
     handleMixedMediaUpload,
     handleOpenImagePreview,
     handleSetPrimaryMedia,
@@ -215,6 +216,7 @@ export default function Step4GoldMedia() {
 
             <div className="ml-auto flex items-center gap-2">
               {!isSilverProduct &&
+                imageUploadPolicy?.enabled === false &&
                 (mediaImages[activeMediaColor] || []).length + (mediaVideos[activeMediaColor] || []).length > 0 && (
                   <button
                     type="button"

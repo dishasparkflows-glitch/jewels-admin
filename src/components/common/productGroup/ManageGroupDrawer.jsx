@@ -1397,29 +1397,29 @@ export default function ManageGroupDrawer({
       {previewImage &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100060] flex items-center justify-center p-3 sm:p-6 bg-stone-950/85 backdrop-blur-md animate-fadeIn select-none"
+            className="fixed inset-0 z-[100060] flex items-center justify-center p-3 sm:p-6 bg-stone-950/55 backdrop-blur-sm animate-fadeIn select-none overscroll-contain"
             onClick={() => setPreviewImage(null)}
           >
             <div
-              className="relative max-w-4xl w-full max-h-[92vh] bg-stone-900 border border-stone-800 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-6 flex flex-col items-center gap-3 animate-scaleUp overflow-hidden"
+              className="relative max-w-4xl w-full max-h-[90vh] bg-white border border-stone-200/80 rounded-2xl shadow-2xl p-4 sm:p-6 flex flex-col items-center gap-4 animate-scaleUp overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header with Title & Action buttons */}
-              <div className="w-full flex items-center justify-between gap-3 pb-3 border-b border-stone-800 text-stone-200 shrink-0">
+              <div className="w-full flex items-center justify-between gap-3 pb-3.5 border-b border-stone-200/80 shrink-0">
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-bold text-sm sm:text-base text-white truncate">
+                  <h3 className="font-bold text-sm sm:text-base text-stone-900 truncate">
                     {previewImage.title || 'Product Image Preview'}
                   </h3>
-                  <div className="flex items-center gap-2 text-[11px] text-stone-400 font-mono mt-0.5 flex-wrap">
+                  <div className="flex items-center gap-2 text-[11px] text-stone-500 font-mono mt-0.5 flex-wrap">
                     {previewImage.tag && (
                       <span>
-                        Tag: <strong className="text-stone-300">{previewImage.tag}</strong>
+                        Tag: <strong className="text-stone-800">{previewImage.tag}</strong>
                       </span>
                     )}
                     {previewImage.tag && previewImage.sku && <span>•</span>}
                     {previewImage.sku && (
                       <span>
-                        SKU: <strong className="text-stone-300">{previewImage.sku}</strong>
+                        SKU: <strong className="text-stone-800">{previewImage.sku}</strong>
                       </span>
                     )}
                   </div>
@@ -1430,15 +1430,15 @@ export default function ManageGroupDrawer({
                     href={previewImage.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white transition-all cursor-pointer"
+                    className="w-9 h-9 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 text-stone-600 hover:text-stone-900 flex items-center justify-center transition-all cursor-pointer active:scale-95"
                     title="Open full resolution in new tab"
                   >
-                    <HiOutlineExternalLink className="w-5 h-5 stroke-[2]" />
+                    <HiOutlineExternalLink className="w-4 h-4 stroke-[2]" />
                   </a>
                   <button
                     type="button"
                     onClick={() => setPreviewImage(null)}
-                    className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white transition-all cursor-pointer"
+                    className="w-9 h-9 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 text-stone-500 hover:text-stone-900 flex items-center justify-center transition-all cursor-pointer active:scale-95"
                     title="Close (Esc)"
                   >
                     <HiOutlineX className="w-5 h-5 stroke-[2]" />
@@ -1447,11 +1447,11 @@ export default function ManageGroupDrawer({
               </div>
 
               {/* Main Image Display */}
-              <div className="w-full flex-1 min-h-0 flex items-center justify-center p-2 overflow-hidden bg-black/30 rounded-2xl border border-stone-800/60">
+              <div className="w-full flex-1 min-h-0 flex items-center justify-center p-4 sm:p-6 overflow-hidden bg-stone-50/70 rounded-xl border border-stone-200/70">
                 <img
                   src={previewImage.url}
                   alt={previewImage.title || 'Product preview'}
-                  className="max-h-[70vh] max-w-full object-contain rounded-xl shadow-2xl transition-transform duration-200"
+                  className="max-h-[68vh] max-w-full object-contain rounded-xl shadow-md bg-white ring-1 ring-stone-900/5 transition-transform duration-200"
                 />
               </div>
             </div>
