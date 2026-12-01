@@ -15,6 +15,7 @@ import {
   HiOutlineExclamation,
   HiOutlineLink,
   HiOutlinePlus,
+  HiOutlineEye,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { ownersAPI } from '../../api/services';
@@ -31,6 +32,7 @@ import MobileGridList from '../../components/common/MobileGridList';
 import usePagination from '../../hooks/usePagination';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { getFirstAllowedPath } from '../../utils/moduleAccess';
+import { STOREFRONT_TEMPLATES, getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 
 function extractDatabaseName(url = '') {
   const raw = String(url || '').trim();
@@ -154,6 +156,7 @@ export default function OwnersView() {
   const [formName, setFormName] = useState('');
   const [formWebsiteUrl, setFormWebsiteUrl] = useState('');
   const [formDatabaseUrl, setFormDatabaseUrl] = useState('');
+  const [formSelectedFrontend, setFormSelectedFrontend] = useState('frontend-a');
   const [formStatus, setFormStatus] = useState('active');
   const [formAllowedModules, setFormAllowedModules] = useState([]);
   const [isModulePickerOpen, setIsModulePickerOpen] = useState(false);
@@ -289,6 +292,7 @@ export default function OwnersView() {
     setFormName('');
     setFormWebsiteUrl('');
     setFormDatabaseUrl('');
+    setFormSelectedFrontend('frontend-a');
     setFormStatus('active');
     setFormAllowedModules(systemModules.map((m) => m.id));
     setModuleSearch('');
@@ -303,6 +307,7 @@ export default function OwnersView() {
     setFormName(owner.name || '');
     setFormWebsiteUrl(owner.websiteUrl || '');
     setFormDatabaseUrl(owner.databaseUrl || '');
+    setFormSelectedFrontend(owner.selectedFrontend?.key || owner.selectedFrontend || 'frontend-a');
     setFormStatus(owner.status || 'active');
     setFormAllowedModules(Array.isArray(owner.allowedModules) ? [...owner.allowedModules] : []);
     setModuleSearch('');
@@ -384,6 +389,7 @@ export default function OwnersView() {
         name: formName.trim(),
         websiteUrl: formWebsiteUrl.trim(),
         ...(editingOwner?._id ? {} : { databaseUrl: formDatabaseUrl.trim() }),
+        selectedFrontend: formSelectedFrontend || 'frontend-a',
         status: formStatus,
         allowedModules: formAllowedModules,
       };
@@ -778,9 +784,14 @@ export default function OwnersView() {
                             {(owner.name || 'O').slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-bold text-stone-900 text-xs leading-tight">
-                              {owner.name}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-bold text-stone-900 text-xs leading-tight">
+                                {owner.name}
+                              </p>
+                              <span className="rounded bg-stone-100 border border-stone-200 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-stone-600">
+                                {owner.selectedFrontend?.name || getStorefrontTemplateMeta(owner.selectedFrontend?.key || owner.selectedFrontend || 'frontend-a').name}
+                              </span>
+                            </div>
                             {owner.websiteUrl && (
                               <p className="text-[10.5px] text-stone-400 flex items-center gap-1 mt-0.5 truncate max-w-[200px]">
                                 <HiOutlineGlobeAlt className="w-3 h-3 shrink-0" />
@@ -953,6 +964,46 @@ export default function OwnersView() {
                     : 'border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20'
                 }`}
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                Storefront Frontend Design
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {STOREFRONT_TEMPLATES.map((tpl) => {
+                  const selected = formSelectedFrontend === tpl.key;
+                  return (
+                    <button
+                      key={tpl.key}
+                      type="button"
+                      onClick={() => setFormSelectedFrontend(tpl.key)}
+                      className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        selected
+                          ? 'border-[#8b6f4e] bg-[#faf3e8] ring-1 ring-[#8b6f4e]'
+                          : 'border-stone-200 bg-white hover:border-stone-300'
+                      }`}
+                    >
+                      <span
+                        className="h-7 w-7 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
+                        style={{ backgroundColor: tpl.previewBg }}
+                      >
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: tpl.previewAccent }}
+                        />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-stone-900 truncate">{tpl.name}</span>
+                          <span className="font-mono text-[10px] text-stone-500">{tpl.key}</span>
+                        </div>
+                        <p className="text-[10.5px] text-stone-500 truncate">{tpl.tagline}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="sm:col-span-2 flex items-center justify-between pt-1">

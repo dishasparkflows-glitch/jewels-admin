@@ -70,6 +70,7 @@ const {
   StaticPagesView,
   StoresView,
   ThemesView,
+  StorefrontDesignsView,
   GalleryView,
   OwnersView,
   NotificationsView,
@@ -228,6 +229,7 @@ function App() {
             <Route path="/top-announcements" element={<TopAnnouncementView />} />
             <Route path="/gallery" element={<GalleryView />} />
             <Route path="/themes" element={<ThemesView />} />
+            <Route path="/storefront-designs" element={<StorefrontDesignsView />} />
             <Route path="/instagram-posts" element={<InstagramPostsView />} />
             <Route path="/blogs" element={<BlogsView />} />
             <Route path="/blogs/write" element={<WriteBlogView />} />

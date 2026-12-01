@@ -44,6 +44,7 @@ const EXTRA_ALIASES = {
   '/marketing/before-after': ['before after', 'lookare', 'transformation'],
   '/gallery': ['gallery', 'media gallery', 'media', 'photos', 'images', 'assets', 'uploads'],
   '/themes': ['themes', 'theme', 'color scheme', 'media mapping', 'appearance'],
+  '/storefront-designs': ['storefront designs', 'templates', 'frontend', 'layout', 'classic', 'atelier'],
   '/instagram-posts': ['instagram', 'insta', 'social media', 'feed'],
   '/blogs': ['blogs', 'blog articles', 'articles', 'posts', 'news'],
   '/blog-categories': ['blog categories', 'article topics'],

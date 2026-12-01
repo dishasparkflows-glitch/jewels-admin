@@ -37,6 +37,8 @@ import {
 } from 'react-icons/fa6';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { VITE_FRONT_URL } from '../../config/env';
+import { STOREFRONT_TEMPLATES, getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 import {
   DEFAULT_UPLOAD_COMPRESSION_SETTINGS,
   setUploadCompressionSettings,
@@ -147,6 +149,7 @@ export default function SettingsView() {
   const [activeModal, setActiveModal] = useState(null);
 
   // Storefront Theme state
+  const [selectedFrontend, setSelectedFrontend] = useState('frontend-a');
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [selectedThemeName, setSelectedThemeName] = useState('');
   const [themesList, setThemesList] = useState([]);
@@ -300,6 +303,9 @@ export default function SettingsView() {
         paymentProvider: data.paymentProvider ?? 'razorpay',
       });
 
+      if (data.selectedFrontend) {
+        setSelectedFrontend(data.selectedFrontend);
+      }
       if (data.currentThemeId) {
         const themeId = typeof data.currentThemeId === 'object' ? data.currentThemeId._id : data.currentThemeId;
         const themeName = typeof data.currentThemeId === 'object' ? data.currentThemeId.name : '';
@@ -618,6 +624,7 @@ export default function SettingsView() {
     try {
       setSavingTheme(true);
       const payload = {
+        selectedFrontend: selectedFrontend || 'frontend-a',
         themeColors: { ...themeColors },
       };
       if (selectedThemeId) payload.currentThemeId = selectedThemeId;
@@ -803,11 +810,11 @@ export default function SettingsView() {
     {
       id: 'theme',
       title: 'Storefront Theme & Colors',
-      subtitle: 'Manage active website theme and header, nav bar, mega menu, banner & footer styling.',
+      subtitle: 'Select storefront frontend design, active theme, and header, nav, mega menu & footer styling.',
       icon: HiOutlineColorSwatch,
-      badgeText: selectedThemeName
-        ? `Active: ${selectedThemeName} · Top Bar: ${(themeColors.topBarBgColor || '#201e1b').toUpperCase()}`
-        : `Colors Configured`,
+      badgeText: `${getStorefrontTemplateMeta(selectedFrontend).name}${
+        selectedThemeName ? ` · ${selectedThemeName}` : ''
+      }`,
       hasPreview: false,
     },
     {
@@ -1553,6 +1560,84 @@ export default function SettingsView() {
               {/* Theme & Button Color Modal Body */}
               {activeModal === 'theme' && (
                 <div className="h-full min-h-0 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-4 scrollbar-thin">
+
+                  {/* ── Section 0: Storefront Frontend Design Selector ── */}
+                  <div className="rounded-2xl border border-stone-200/80 bg-white p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                          Storefront Frontend Design
+                        </h4>
+                        <p className="text-[11px] text-stone-500 mt-0.5">
+                          Choose which isolated frontend layout renders for your customers using the common backend APIs.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {STOREFRONT_TEMPLATES.map((tpl) => {
+                        const isSelected = selectedFrontend === tpl.key;
+                        const previewBase = VITE_FRONT_URL || 'http://localhost:5173';
+                        return (
+                          <div
+                            key={tpl.key}
+                            onClick={() => setSelectedFrontend(tpl.key)}
+                            className={`relative rounded-xl border p-3.5 transition-all cursor-pointer ${
+                              isSelected
+                                ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
+                                : 'border-stone-200 bg-white hover:border-stone-300'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2.5">
+                                <span
+                                  className="h-9 w-9 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
+                                  style={{ backgroundColor: tpl.previewBg }}
+                                >
+                                  <span
+                                    className="h-3.5 w-3.5 rounded-full"
+                                    style={{ backgroundColor: tpl.previewAccent }}
+                                  />
+                                </span>
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs font-bold text-stone-900">{tpl.name}</span>
+                                    <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-600">
+                                      {tpl.key}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10.5px] font-medium text-stone-500">{tpl.tagline}</p>
+                                </div>
+                              </div>
+
+                              {isSelected && (
+                                <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
+                                  Selected
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="mt-2 text-[11px] leading-relaxed text-stone-500">
+                              {tpl.description}
+                            </p>
+
+                            <div className="mt-2.5 flex items-center justify-end">
+                              <a
+                                href={`${previewBase}?previewFrontend=${tpl.key}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 transition"
+                              >
+                                <HiOutlineExternalLink className="h-3 w-3" />
+                                Preview
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   {/* ── Section A: Global Storefront Button Styling ── */}
                   {/* ── Section A2: Header, Nav, Mega Menu, Banner & Footer Colors ── */}
