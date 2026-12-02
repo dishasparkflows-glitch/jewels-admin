@@ -404,9 +404,6 @@ export default function BlogCategoriesView() {
                       onChange={() => handleToggleSelect(category._id)}
                       className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e] shrink-0"
                     />
-                    <div className="w-7 h-7 rounded-lg bg-[#faf6f0] border border-[#e8ddce] flex items-center justify-center text-[#8b6f4e] font-bold text-xs shrink-0">
-                      {category.name?.[0]?.toUpperCase() || 'C'}
-                    </div>
                     <div className="min-w-0">
                       <p className="font-semibold text-stone-900 text-xs truncate">{category.name}</p>
                       <p className="font-mono text-[10px] text-stone-400 truncate">#{srNo} · /{category.slug}</p>
@@ -507,12 +504,7 @@ export default function BlogCategoriesView() {
                       </td>
 
                     <td className="py-3.5 px-4 font-semibold text-stone-900">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-[#faf6f0] border border-[#e8ddce] flex items-center justify-center text-[#8b6f4e] font-bold text-xs">
-                          {category.name?.[0]?.toUpperCase() || 'C'}
-                        </div>
-                        <span>{category.name}</span>
-                      </div>
+                      <span>{category.name}</span>
                     </td>
                     <td className="py-3.5 px-4 font-mono text-xs text-stone-500">
                       /{category.slug}

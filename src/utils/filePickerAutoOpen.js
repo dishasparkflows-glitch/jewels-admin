@@ -112,7 +112,7 @@ export function initFilePickerAutoOpen() {
         .replace(/\s+/g, ' ');
 
       if (
-        /^(upload(\s+(file|image|media|icon|excel|stone\s+image|custom\s+image|featured\s+image|banner\s+image|theme\s+image|new\s+image|image\s*\/\s*icon|images\s*\/\s*videos))?|choose\s+(icon|image|media|file|local\s+file|custom\s+image)|browse(\s+files)?|replace\s+image|change\s+image)$/i.test(
+        /^(upload(\s+(file|image|media|icon|logo|logo\s+image|excel|stone\s+image|custom\s+image|featured\s+image|banner\s+image|theme\s+image|new\s+image|image\s*\/\s*icon|images\s*\/\s*videos))?|choose\s+(icon|image|media|file|local\s+file|custom\s+image)|browse(\s+files)?|replace\s+image|change\s+image)$/i.test(
           text
         )
       ) {

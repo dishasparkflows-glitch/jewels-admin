@@ -28,6 +28,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
 import Dropdown from '../../components/common/Dropdown';
+import { COLLECTION_LAYOUT_OPTIONS } from '../../config/collectionLayouts';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { savePendingThemeMedia } from '../../utils/savePendingThemeMedia';
@@ -209,6 +210,7 @@ export default function BannersView() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [collectionImages, setCollectionImages] = useState([]);
+  const [collectionLayout, setCollectionLayout] = useState('bento_collage');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedMenuItemIds, setSelectedMenuItemIds] = useState([]);
   const [, setNavigationCategories] = useState([]);
@@ -452,6 +454,7 @@ export default function BannersView() {
     setSelectedCategory(typeof catObj === 'object' ? catObj?._id : catObj || '');
     setSelectedMenuItemIds((banner.display?.menuItemIds || []).map((i) => String(i?._id || i)));
 
+    setCollectionLayout(banner.collectionLayout || 'bento_collage');
     setCollectionImages((banner.collectionImages?.length ? banner.collectionImages : (banner.image?.url ? [banner.image] : [])).map((img, idx) => ({
       _id: img._id,
       url: img.url,
@@ -483,6 +486,7 @@ export default function BannersView() {
     setStartDate('');
     setEndDate('');
     setCollectionImages([]);
+    setCollectionLayout('bento_collage');
     setSelectedCategory('');
     setSelectedMenuItemIds([]);
     setThemeId('');
@@ -644,6 +648,9 @@ export default function BannersView() {
         }
       }
 
+      if (effectiveType === 'collectionbanner') {
+        payload.collectionLayout = collectionLayout || 'bento_collage';
+      }
       if (effectiveType === 'collectionbanner' && collectionImages.length > 0) {
         payload.collectionImages = collectionImages
           .filter((img) => img.url)
@@ -1580,15 +1587,52 @@ export default function BannersView() {
                     </div>
                   )}
 
-                  {/* Collection Banners Grid Slots (4 items) */}
+                  {/* Collection Banners Layout Selector & Grid Slots (4 items) */}
                   {currentBannerType.key === 'collectionbanner' && (
-                    <div className="space-y-3">
+                    <div className="space-y-4">
+                      {/* Layout & Shape Selector */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-semibold text-stone-700">
+                            Storefront Display Layout &amp; Shape ({COLLECTION_LAYOUT_OPTIONS.length})
+                          </label>
+                          <span className="text-[11px] text-stone-400">
+                            Choose how this collection appears on the homepage
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-[250px] overflow-y-auto pr-1">
+                          {COLLECTION_LAYOUT_OPTIONS.map((opt) => {
+                            const isSelected = collectionLayout === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                onClick={() => setCollectionLayout(opt.key)}
+                                className={`text-left rounded-xl border p-2.5 transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b] ring-1 ring-[#8a6d4b]'
+                                    : 'border-stone-200 bg-white text-stone-500 hover:border-stone-300 hover:text-stone-700'
+                                }`}
+                              >
+                                <div className="mb-2">{opt.preview}</div>
+                                <p className="text-[11px] font-bold text-stone-800 leading-tight truncate">
+                                  {opt.label}
+                                </p>
+                                <p className="text-[9.5px] text-stone-400 truncate mt-0.5">
+                                  {opt.hint}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       <div className="flex items-center justify-between">
                         <label className="block text-xs font-semibold text-stone-700">
                           Collection Grid Tiles (4 Slots)
                         </label>
                         <span className="text-[11px] text-stone-400">
-                          Assign 4 collection tiles with images and categories
+                          Assign collection tiles with images and categories
                         </span>
                       </div>
 

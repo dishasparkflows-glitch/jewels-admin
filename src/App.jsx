@@ -33,6 +33,8 @@ const {
   SettingsView,
   InstagramPostsView,
   BirthstonePortfolioView,
+  SeasonalEffectsView,
+  FeaturedInView,
   CouponsView,
   CelebrateGiftsView,
   TopAnnouncementView,
@@ -68,6 +70,7 @@ const {
   ProfileView,
   AnalyticsView,
   StaticPagesView,
+  NewsletterView,
   StoresView,
   ThemesView,
   StorefrontDesignsView,
@@ -225,6 +228,8 @@ function App() {
             <Route path="/celebrate-gifts" element={<CelebrateGiftsView />} />
             <Route path="/coupons" element={<CouponsView />} />
             <Route path="/birthstones" element={<BirthstonePortfolioView />} />
+            <Route path="/seasonal-effects" element={<SeasonalEffectsView />} />
+            <Route path="/featured-in" element={<FeaturedInView />} />
             <Route path="/marketing/before-after" element={<BeforeAfterView />} />
             <Route path="/top-announcements" element={<TopAnnouncementView />} />
             <Route path="/gallery" element={<GalleryView />} />
@@ -236,6 +241,7 @@ function App() {
             <Route path="/blogs/edit/:id" element={<WriteBlogView />} />
             <Route path="/blog-categories" element={<BlogCategoriesView />} />
             <Route path="/static-pages" element={<StaticPagesView />} />
+            <Route path="/newsletter" element={<NewsletterView />} />
 
             {/* Business Ops & Administration */}
             <Route path="/stores" element={<StoresView />} />

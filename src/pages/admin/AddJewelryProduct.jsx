@@ -1581,6 +1581,30 @@ export default function AddJewelryProduct() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isVtoStudioOpen, isAddColorModalOpen, showCompressionHub, viewingCompressionMedia, showUploadModal, isProcessingUpload]);
 
+  const buildColorImageVto = (vto = {}) => {
+    if (!vto?.isConfigured || !vto?.overlayUrl) return undefined;
+    const rawConfig = {
+      top: vto.top,
+      left: vto.left,
+      scale: vto.scale,
+      clipBottom: vto.clipBottom,
+      rotation: vto.rotation,
+    };
+    const vtoConfig = Object.fromEntries(
+      Object.entries(rawConfig)
+        .filter(([, val]) => val !== '' && val !== null && val !== undefined && !Number.isNaN(Number(val)))
+        .map(([k, val]) => [k, Number(val)])
+    );
+    return {
+      vtoImage: {
+        url: vto.overlayUrl,
+        ...(vto.overlayPublicId ? { key: vto.overlayPublicId } : {}),
+      },
+      ...(vto.vtoCategory ? { vtoCategory: vto.vtoCategory } : {}),
+      ...(Object.keys(vtoConfig).length ? { vtoConfig } : {}),
+    };
+  };
+
   // Synchronize colorImages to MongoDB when in edit mode
   const syncColorImagesToDb = async (latestImages = mediaImages, latestVideos = mediaVideos) => {
     if (!productId) return;
@@ -1605,22 +1629,14 @@ export default function AddJewelryProduct() {
           ...(item.fileSize ? { fileSize: item.fileSize } : {}),
           ...(item.size ? { size: item.size } : {}),
         }));
-        const vto = vtoConfigs[colorName] || {};
-        const hasVto = Boolean(vto.isConfigured && vto.overlayUrl);
-        if (!images.length && !videos.length && !hasVto) return [];
+        const vto = buildColorImageVto(vtoConfigs[colorName]);
+        if (!images.length && !videos.length && !vto) return [];
 
         return [{
           status: colorStatuses[colorName] ?? 'active',
           ...(color?.id || color?._id ? { metalColorId: color.id || color._id } : {}),
           ...(images.length || videos.length ? { images: [...images, ...videos] } : {}),
-          ...(hasVto ? {
-            vtoImage: {
-              url: vto.overlayUrl,
-              ...(vto.overlayPublicId ? { key: vto.overlayPublicId } : {}),
-            },
-            ...(vto.vtoCategory ? { vtoCategory: vto.vtoCategory } : {}),
-            ...(vto.top !== undefined ? { vtoConfig: { top: vto.top, left: vto.left, scale: vto.scale } } : {}),
-          } : {}),
+          ...(vto ? { vto } : {}),
         }];
       });
 
@@ -2138,22 +2154,14 @@ export default function AddJewelryProduct() {
               key: item.key || '',
               mediaType: 'video',
             }));
-            const vto = vtoConfigs[colorName] || {};
-            const hasVto = Boolean(vto.isConfigured && vto.overlayUrl);
-            if (!images.length && !videos.length && !hasVto) return [];
+            const vto = buildColorImageVto(vtoConfigs[colorName]);
+            if (!images.length && !videos.length && !vto) return [];
 
             return [{
               status: colorStatuses[colorName] ?? 'active',
               ...(color?.id || color?._id ? { metalColorId: color.id || color._id } : {}),
               ...(images.length || videos.length ? { images: [...images, ...videos] } : {}),
-              ...(hasVto ? {
-                vtoImage: {
-                  url: vto.overlayUrl,
-                  ...(vto.overlayPublicId ? { key: vto.overlayPublicId } : {}),
-                },
-                ...(vto.vtoCategory ? { vtoCategory: vto.vtoCategory } : {}),
-                ...(vto.top !== undefined ? { vtoConfig: { top: vto.top, left: vto.left, scale: vto.scale } } : {}),
-              } : {}),
+              ...(vto ? { vto } : {}),
             }];
           });
 
@@ -2848,13 +2856,13 @@ export default function AddJewelryProduct() {
             size: sizeStr,
           };
         });
-      if (row.vtoImage?.url) {
+      if (row.vto?.vtoImage?.url) {
         vtoByColor[colorName] = {
           isConfigured: true,
-          overlayUrl: row.vtoImage.url,
-          overlayPublicId: row.vtoImage.key || '',
-          vtoCategory: row.vtoCategory || '',
-          ...(row.vtoConfig || {}),
+          overlayUrl: row.vto.vtoImage.url,
+          overlayPublicId: row.vto.vtoImage.key || '',
+          vtoCategory: row.vto.vtoCategory || '',
+          ...(row.vto.vtoConfig || {}),
         };
       }
     });
@@ -3192,30 +3200,15 @@ export default function AddJewelryProduct() {
         const color = colorsList.find((item) => item.name?.toLowerCase() === colorName.toLowerCase());
         const images = (mediaImages[colorName] || []).filter((item) => item?.url).map((item) => mediaEntry(item, 'image'));
         const videos = (mediaVideos[colorName] || []).filter((item) => item?.url).map((item) => mediaEntry(item, 'video'));
-        const vto = vtoConfigs[colorName] || {};
-        const hasVto = Boolean(vto.isConfigured && vto.overlayUrl);
+        const vto = buildColorImageVto(vtoConfigs[colorName]);
         // Do not create empty dummy colorImage rows without media or VTO
-        if (!images.length && !videos.length && !hasVto) return [];
+        if (!images.length && !videos.length && !vto) return [];
 
-        const vtoConfig = compactObject({
-          top: numberValue(vto.top),
-          left: numberValue(vto.left),
-          scale: numberValue(vto.scale),
-          clipBottom: numberValue(vto.clipBottom),
-          rotation: numberValue(vto.rotation),
-        });
         return [{
           status: colorStatuses[colorName] ?? 'active',
           ...(color?.id || color?._id ? { metalColorId: color.id || color._id } : {}),
           ...(images.length || videos.length ? { images: [...images, ...videos] } : {}),
-          ...(hasVto ? {
-            vtoImage: {
-              url: vto.overlayUrl,
-              ...(vto.overlayPublicId ? { key: vto.overlayPublicId } : {}),
-            },
-            ...(vto.vtoCategory ? { vtoCategory: vto.vtoCategory } : {}),
-            ...(Object.keys(vtoConfig).length ? { vtoConfig } : {}),
-          } : {}),
+          ...(vto ? { vto } : {}),
         }];
       });
       const allSelectedColors = [...new Set([...(selectedColors || []), ...(productColors || [])])];

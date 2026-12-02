@@ -25,6 +25,7 @@ import {
   HiOutlinePlus,
   HiOutlineArrowUp,
   HiOutlineArrowDown,
+  HiOutlineNewspaper,
 } from 'react-icons/hi';
 import {
   FaInstagram,
@@ -37,6 +38,7 @@ import {
 } from 'react-icons/fa6';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { seasonalEffectsAPI } from '../../api/services';
 import { VITE_FRONT_URL } from '../../config/env';
 import { STOREFRONT_TEMPLATES, getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 import {
@@ -47,27 +49,79 @@ import {
 import { getMediaUrl } from '../../utils/imageUrl';
 import ImageCompressionDemo from '../../components/common/ImageCompressionDemo';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
+import Dropdown from '../../components/common/Dropdown';
 
 const FOOTER_LINK_COLUMNS = [
-  { key: 'brand', label: 'Brand Column', description: 'Links under the main brand column (e.g., Our Story, Our Stores, Blog).' },
-  { key: 'policies', label: 'Policies Column', description: 'Policy & legal links under the OUR POLICIES column.' },
+  { key: 'brand', label: 'Explore / Brand Links', description: 'Main discovery links (e.g., All Jewellery, Bespoke Design Studio, Store Locator).' },
+  { key: 'support', label: 'Customer Care / Support', description: 'Service & support links (e.g., Book An Appointment, Lifetime Exchange, Diamond Care).' },
+  { key: 'policies', label: 'Our Policies & Legal', description: 'Policy & legal links (e.g., Privacy Policy, Terms & Conditions, Shipping Policy).' },
 ];
 
+const DEFAULT_FOOTER_LINKS_PRESETS = {
+  brand: [
+    { name: 'All Jewellery', path: '/shop', status: 'active' },
+    { name: 'Bespoke Design Studio', path: '/custom-design', status: 'active' },
+    { name: 'Locate Our Store', path: '/stores', status: 'active' },
+    { name: 'Gift Ideas', path: '/shop?tag=gifts', status: 'active' },
+  ],
+  support: [
+    { name: 'Contact Us', path: '/contact-us', status: 'active' },
+    { name: 'Book An Appointment', path: '/stores', status: 'active' },
+    { name: 'Certified Diamond Care', path: '/shop', status: 'active' },
+    { name: 'Lifetime Exchange & Buyback', path: '/shop', status: 'active' },
+    { name: 'Insured Pan-India Delivery', path: '/shop', status: 'active' },
+  ],
+  policies: [
+    { name: 'Privacy Policy', path: '/shop', status: 'active' },
+    { name: 'Terms & Conditions', path: '/shop', status: 'active' },
+    { name: 'Shipping & Return Policy', path: '/shop', status: 'active' },
+    { name: 'IGI & BIS Certification', path: '/shop', status: 'active' },
+  ],
+};
+
+const DEFAULT_FOOTER_CONFIG = {
+  brandTitle: 'Explore',
+  supportTitle: 'Customer Care',
+  categoriesTitle: 'Categories',
+  policiesTitle: 'Our Policies',
+  tagline: 'Fine lab-grown & natural diamond jewellery crafted with ethical precision.',
+  showCategories: true,
+  showContactInfo: true,
+  showSocialLinks: true,
+  showNewsletter: true,
+  showAppLinks: true,
+  showPaymentBadges: true,
+  copyrightText: '',
+};
+
+const normalizeFooterConfigState = (config = {}) => ({
+  brandTitle: config?.brandTitle ?? DEFAULT_FOOTER_CONFIG.brandTitle,
+  supportTitle: config?.supportTitle ?? DEFAULT_FOOTER_CONFIG.supportTitle,
+  categoriesTitle: config?.categoriesTitle ?? DEFAULT_FOOTER_CONFIG.categoriesTitle,
+  policiesTitle: config?.policiesTitle ?? DEFAULT_FOOTER_CONFIG.policiesTitle,
+  tagline: config?.tagline ?? DEFAULT_FOOTER_CONFIG.tagline,
+  showCategories: config?.showCategories !== false,
+  showContactInfo: config?.showContactInfo !== false,
+  showSocialLinks: config?.showSocialLinks !== false,
+  showNewsletter: config?.showNewsletter !== false,
+  showAppLinks: config?.showAppLinks !== false,
+  showPaymentBadges: config?.showPaymentBadges !== false,
+  copyrightText: config?.copyrightText ?? '',
+});
+
+const normalizeFooterLinkItems = (items) =>
+  Array.isArray(items)
+    ? items.map((item) => ({
+        name: item?.name ?? '',
+        path: item?.path ?? '',
+        status: item?.status === 'inactive' ? 'inactive' : 'active',
+      }))
+    : [];
+
 const normalizeFooterLinksState = (footerLinks) => ({
-  brand: Array.isArray(footerLinks?.brand)
-    ? footerLinks.brand.map((item) => ({
-        name: item?.name ?? '',
-        path: item?.path ?? '',
-        status: item?.status === 'inactive' ? 'inactive' : 'active',
-      }))
-    : [],
-  policies: Array.isArray(footerLinks?.policies)
-    ? footerLinks.policies.map((item) => ({
-        name: item?.name ?? '',
-        path: item?.path ?? '',
-        status: item?.status === 'inactive' ? 'inactive' : 'active',
-      }))
-    : [],
+  brand: normalizeFooterLinkItems(footerLinks?.brand),
+  support: normalizeFooterLinkItems(footerLinks?.support),
+  policies: normalizeFooterLinkItems(footerLinks?.policies),
 });
 
 const DEFAULT_HEADER_FOOTER_COLORS = {
@@ -233,19 +287,63 @@ export default function SettingsView() {
   });
   const [savingOtp, setSavingOtp] = useState(false);
 
-  // Footer Navigation Links state
+  // Footer Section & Navigation Links state
   const [footerLinksForm, setFooterLinksForm] = useState({
     brand: [],
+    support: [],
     policies: [],
   });
+  const [footerConfigForm, setFooterConfigForm] = useState(DEFAULT_FOOTER_CONFIG);
+  const [footerModalSection, setFooterModalSection] = useState('sections');
   const [activeFooterTab, setActiveFooterTab] = useState('brand');
   const [savingFooterLinks, setSavingFooterLinks] = useState(false);
+
+  // Seasonal & Festive Particle Effects state
+  const [seasonalEffectForm, setSeasonalEffectForm] = useState({
+    enabled: false,
+    type: 'snow',
+    shape: 'snow',
+    presetId: null,
+    customSymbol: '❄',
+    customImageUrl: '',
+    intensity: 'medium',
+    speed: 'normal',
+    color: '#8b77f2',
+    scope: 'home',
+  });
+
+  // Featured In Showcase visibility state
+  const [featuredInForm, setFeaturedInForm] = useState({
+    showOnStorefront: true,
+  });
+  const [savingFeaturedIn, setSavingFeaturedIn] = useState(false);
+  const [seasonalEffectPresets, setSeasonalEffectPresets] = useState([]);
+  const [loadingSeasonalPresets, setLoadingSeasonalPresets] = useState(false);
+  const [savingSeasonalEffect, setSavingSeasonalEffect] = useState(false);
+  const [uploadingSeasonalImg, setUploadingSeasonalImg] = useState(false);
+  const seasonalImgInputRef = useRef(null);
+
+  const fetchSeasonalEffectLookup = async () => {
+    try {
+      setLoadingSeasonalPresets(true);
+      const res = await seasonalEffectsAPI.getLookup();
+      const list = Array.isArray(res.data?.data) ? res.data.data : [];
+      setSeasonalEffectPresets(list);
+    } catch (err) {
+      console.warn('Failed to fetch seasonal effect lookup:', err);
+    } finally {
+      setLoadingSeasonalPresets(false);
+    }
+  };
 
   // Fetch settings from API
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/settings');
+      const [res] = await Promise.all([
+        api.get('/settings'),
+        fetchSeasonalEffectLookup(),
+      ]);
       const data = res.data?.data || {};
       setSettings(data);
       setTrustBadges(Array.isArray(data.trustBadges) ? data.trustBadges : []);
@@ -253,6 +351,24 @@ export default function SettingsView() {
       setImageCompression(compressionSettings);
       setUploadCompressionSettings(compressionSettings);
       setFooterLinksForm(normalizeFooterLinksState(data.footerLinks));
+      setFooterConfigForm(normalizeFooterConfigState(data.footerConfig));
+      setFeaturedInForm({
+        showOnStorefront: data?.featuredIn?.showOnStorefront !== false,
+      });
+      if (data.seasonalEffect) {
+        setSeasonalEffectForm({
+          enabled: data.seasonalEffect.enabled === true,
+          type: data.seasonalEffect.type || 'snow',
+          shape: data.seasonalEffect.shape || '',
+          presetId: data.seasonalEffect.presetId || null,
+          customSymbol: data.seasonalEffect.customSymbol || '❄',
+          customImageUrl: data.seasonalEffect.customImageUrl || '',
+          intensity: data.seasonalEffect.intensity || 'medium',
+          speed: data.seasonalEffect.speed || 'normal',
+          color: data.seasonalEffect.color || '#8b77f2',
+          scope: 'home',
+        });
+      }
       if (data.socialProof) {
         setSocialProofForm({
           showSoldCounter: data.socialProof.showSoldCounter !== false,
@@ -377,6 +493,10 @@ export default function SettingsView() {
         });
       }
       setFooterLinksForm(normalizeFooterLinksState(settings.footerLinks));
+      setFooterConfigForm(normalizeFooterConfigState(settings.footerConfig));
+      setFeaturedInForm({
+        showOnStorefront: settings?.featuredIn?.showOnStorefront !== false,
+      });
     }
     setActiveModal(null);
   };
@@ -710,6 +830,59 @@ export default function SettingsView() {
     }
   };
 
+  // Save Seasonal & Festive Particle Effects
+  const handleSaveSeasonalEffect = async () => {
+    try {
+      setSavingSeasonalEffect(true);
+      const res = await api.put('/settings', {
+        seasonalEffect: {
+          enabled: Boolean(seasonalEffectForm.enabled),
+          type: seasonalEffectForm.type || 'snow',
+          shape: seasonalEffectForm.shape || '',
+          presetId: seasonalEffectForm.presetId || null,
+          customSymbol: String(seasonalEffectForm.customSymbol || '❄').trim() || '❄',
+          customImageUrl: String(seasonalEffectForm.customImageUrl || '').trim(),
+          intensity: seasonalEffectForm.intensity || 'medium',
+          speed: seasonalEffectForm.speed || 'normal',
+          color: seasonalEffectForm.color || '#8b77f2',
+          scope: 'home',
+        },
+      });
+      setSettings(res.data?.data || {});
+      toast.success(
+        seasonalEffectForm.enabled
+          ? 'Storefront seasonal effect enabled'
+          : 'Storefront seasonal effect turned off'
+      );
+      setActiveModal(null);
+    } catch (err) {
+      console.error('Failed to save seasonal effect:', err);
+      toast.error(err.response?.data?.message || 'Failed to save seasonal effect');
+    } finally {
+      setSavingSeasonalEffect(false);
+    }
+  };
+
+  const handleSeasonalImageUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      setUploadingSeasonalImg(true);
+      const { url } = await uploadWithPresignedUrl(file, 'Settings/SeasonalEffects');
+      setSeasonalEffectForm((prev) => ({
+        ...prev,
+        type: 'custom',
+        customImageUrl: url,
+      }));
+      toast.success('Custom particle image uploaded');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload particle image');
+    } finally {
+      setUploadingSeasonalImg(false);
+    }
+  };
+
   const handleAddFooterLink = (colKey) => {
     setFooterLinksForm((prev) => ({
       ...prev,
@@ -743,7 +916,16 @@ export default function SettingsView() {
     });
   };
 
-  // Save Footer Navigation Links
+  const handleSeedDefaultLinks = (colKey) => {
+    const preset = DEFAULT_FOOTER_LINKS_PRESETS[colKey] || [];
+    if (preset.length === 0) return;
+    setFooterLinksForm((prev) => ({
+      ...prev,
+      [colKey]: preset.map((item) => ({ ...item })),
+    }));
+  };
+
+  // Save Footer Section & Navigation Links
   const handleSaveFooterLinks = async () => {
     for (const col of FOOTER_LINK_COLUMNS) {
       const items = footerLinksForm[col.key] || [];
@@ -751,6 +933,7 @@ export default function SettingsView() {
         (item) => !String(item?.name || '').trim() || !String(item?.path || '').trim()
       );
       if (invalidIdx !== -1) {
+        setFooterModalSection('links');
         setActiveFooterTab(col.key);
         toast.error(`Please enter both name and path for link #${invalidIdx + 1} in ${col.label}`);
         return;
@@ -766,23 +949,41 @@ export default function SettingsView() {
       }));
     });
 
+    const cleanedFooterConfig = {
+      brandTitle: String(footerConfigForm.brandTitle || '').trim() || DEFAULT_FOOTER_CONFIG.brandTitle,
+      supportTitle: String(footerConfigForm.supportTitle || '').trim() || DEFAULT_FOOTER_CONFIG.supportTitle,
+      categoriesTitle: String(footerConfigForm.categoriesTitle || '').trim() || DEFAULT_FOOTER_CONFIG.categoriesTitle,
+      policiesTitle: String(footerConfigForm.policiesTitle || '').trim() || DEFAULT_FOOTER_CONFIG.policiesTitle,
+      tagline: String(footerConfigForm.tagline || '').trim(),
+      showCategories: Boolean(footerConfigForm.showCategories),
+      showContactInfo: Boolean(footerConfigForm.showContactInfo),
+      showSocialLinks: Boolean(footerConfigForm.showSocialLinks),
+      showNewsletter: Boolean(footerConfigForm.showNewsletter),
+      showAppLinks: Boolean(footerConfigForm.showAppLinks),
+      showPaymentBadges: Boolean(footerConfigForm.showPaymentBadges),
+      copyrightText: String(footerConfigForm.copyrightText || '').trim(),
+    };
+
     try {
       setSavingFooterLinks(true);
       const res = await api.put('/settings', {
         footerLinks: cleanedFooterLinks,
+        footerConfig: cleanedFooterConfig,
       });
       const updated = res.data?.data;
       setSettings((prev) => ({
         ...(prev || {}),
         ...(updated && typeof updated === 'object' ? updated : {}),
         footerLinks: cleanedFooterLinks,
+        footerConfig: cleanedFooterConfig,
       }));
       setFooterLinksForm(normalizeFooterLinksState(cleanedFooterLinks));
-      toast.success('Footer navigation links updated successfully');
+      setFooterConfigForm(normalizeFooterConfigState(cleanedFooterConfig));
+      toast.success('Footer settings & links updated successfully');
       setActiveModal(null);
     } catch (err) {
-      console.error('Failed to save footer links:', err);
-      toast.error(err.response?.data?.message || 'Failed to update footer links');
+      console.error('Failed to save footer settings:', err);
+      toast.error(err.response?.data?.message || 'Failed to update footer settings');
     } finally {
       setSavingFooterLinks(false);
     }
@@ -848,13 +1049,23 @@ export default function SettingsView() {
     },
     {
       id: 'footerLinks',
-      title: 'Footer Navigation Links',
-      subtitle: 'Manage Brand & Policy footer column links, redirect paths, display order, and active/inactive visibility.',
+      title: 'Footer Section & Links',
+      subtitle: 'Control footer columns, live Category Lookup display, newsletter signup, contact & legal links.',
       icon: HiOutlineLink,
       badgeText: (() => {
-        const all = [...footerLinksForm.brand, ...footerLinksForm.policies];
+        const all = [
+          ...(footerLinksForm.brand || []),
+          ...(footerLinksForm.support || []),
+          ...(footerLinksForm.policies || []),
+        ];
         const activeCount = all.filter((item) => item.status !== 'inactive').length;
-        return `${activeCount} / ${all.length} links active`;
+        const enabledSections = [
+          footerConfigForm.showCategories,
+          footerConfigForm.showContactInfo,
+          footerConfigForm.showSocialLinks,
+          footerConfigForm.showNewsletter,
+        ].filter(Boolean).length;
+        return `${enabledSections}/4 blocks ON · ${activeCount} links active`;
       })(),
       hasPreview: false,
     },
@@ -892,6 +1103,22 @@ export default function SettingsView() {
       subtitle: 'Control whether mobile OTP verification is required for customer registration and order checkout.',
       icon: HiOutlineShieldCheck,
       badgeText: `${otpForm.enableRegistrationOtp ? 'Reg OTP: ON' : 'Reg OTP: OFF'} · ${otpForm.enableOrderOtp ? 'Order OTP: ON' : 'Order OTP: OFF'}`,
+      hasPreview: false,
+    },
+    {
+      id: 'seasonalEffect',
+      title: 'Seasonal & Festive Effects',
+      subtitle: 'Toggle falling snow, golden sparkles, rose petals, stars, or custom particle animations on the storefront.',
+      icon: HiOutlineSparkles,
+      badgeText: `${seasonalEffectForm.enabled ? 'Active: ON' : 'Turned OFF'} · ${seasonalEffectForm.type.toUpperCase()} (${seasonalEffectForm.intensity})`,
+      hasPreview: false,
+    },
+    {
+      id: 'featuredIn',
+      title: 'Featured In Press Logos',
+      subtitle: 'Choose whether publication logos show on the Home page & Product Details page, or open the Featured In table.',
+      icon: HiOutlineNewspaper,
+      badgeText: featuredInForm.showOnStorefront ? 'Visible: ON (Home & PDP)' : 'Hidden: OFF',
       hasPreview: false,
     },
   ];
@@ -1039,7 +1266,9 @@ export default function SettingsView() {
                   {activeModal === 'socialProof' && 'Social Proof & Urgency (Reviews & Sold Counter)'}
                   {activeModal === 'socialMedia' && 'Social Media & Brand Channels'}
                   {activeModal === 'otpSettings' && 'OTP Verification & Security Settings'}
-                  {activeModal === 'footerLinks' && 'Footer Navigation Links'}
+                  {activeModal === 'footerLinks' && 'Footer Section & Links'}
+                  {activeModal === 'seasonalEffect' && 'Seasonal & Festive Storefront Effects'}
+                  {activeModal === 'featuredIn' && 'Featured In Publication Logos'}
                 </h2>
                 <p className="mt-0.5 text-xs text-stone-500">
                   {activeModal === 'logos' && 'Manage your desktop & mobile logos, and the customer login modal banner.'}
@@ -1051,7 +1280,9 @@ export default function SettingsView() {
                   {activeModal === 'socialProof' && 'Manage sold count urgency, review badges, and dynamic time window shown on the product page.'}
                   {activeModal === 'socialMedia' && 'Manage official social profiles and chat channels shown in the storefront footer.'}
                   {activeModal === 'otpSettings' && 'Enable or disable mobile OTP verification pop-up requirements for customer registration and order checkout.'}
-                  {activeModal === 'footerLinks' && 'Configure column link labels, redirect paths, ordering, and active/inactive visibility for the storefront footer.'}
+                  {activeModal === 'footerLinks' && 'Configure footer column headings, Category Lookup display, section visibility toggles, tagline, and navigation links.'}
+                  {activeModal === 'seasonalEffect' && 'Enable or disable falling snow, festival effects, petals, or custom animations on your Home page.'}
+                  {activeModal === 'featuredIn' && 'Control whether Featured In press & publication logos appear on Home and Product Detail pages.'}
                 </p>
               </div>
               <button
@@ -2232,157 +2463,667 @@ export default function SettingsView() {
                 </div>
               )}
 
-              {/* 10. Footer Navigation Links Modal */}
+              {/* 10. Footer Section & Navigation Links Modal */}
               {activeModal === 'footerLinks' && (
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
-                    <div className="flex items-center gap-2">
-                      {FOOTER_LINK_COLUMNS.map((col) => {
-                        const items = footerLinksForm[col.key] || [];
-                        const activeCount = items.filter((i) => i.status !== 'inactive').length;
-                        const isSelected = activeFooterTab === col.key;
-                        const titleText =
-                          col.key === 'brand' ? `${businessForm.companyName || companyName || 'Brand'} Column` : 'Our Policies Column';
+                  {/* Top-Level Mode Switcher: Sections & Toggles vs Navigation Links */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-1.5">
+                    <div className="flex items-center gap-1.5">
+                      {[
+                        { id: 'sections', label: 'Sections, Titles & Toggles' },
+                        { id: 'links', label: 'Column Navigation Links' },
+                      ].map((tab) => {
+                        const isSelected = footerModalSection === tab.id;
                         return (
                           <button
-                            key={col.key}
+                            key={tab.id}
                             type="button"
-                            onClick={() => setActiveFooterTab(col.key)}
+                            onClick={() => setFooterModalSection(tab.id)}
                             style={
                               isSelected
                                 ? { backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }
                                 : undefined
                             }
-                            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
                               isSelected
                                 ? 'text-white shadow-xs'
-                                : 'bg-stone-100 text-stone-600 hover:bg-stone-200/80'
+                                : 'text-stone-600 hover:bg-white/80 hover:text-stone-900'
                             }`}
                           >
-                            <span>{titleText}</span>
-                            <span
-                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                                isSelected ? 'bg-white/20 text-white' : 'bg-white text-stone-600'
-                              }`}
-                            >
-                              {activeCount}/{items.length}
-                            </span>
+                            {tab.label}
                           </button>
                         );
                       })}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleAddFooterLink(activeFooterTab)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
-                    >
-                      <HiOutlinePlus className="h-3.5 w-3.5" />
-                      Add Link
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5 pr-1">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal('business')}
+                        className="rounded-md border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
+                      >
+                        Contact Info →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal('socialMedia')}
+                        className="rounded-md border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
+                      >
+                        Social Links →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal('theme')}
+                        className="rounded-md border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
+                      >
+                        Footer Colors →
+                      </button>
+                    </div>
                   </div>
 
-                  {(() => {
-                    const currentColMeta = FOOTER_LINK_COLUMNS.find((c) => c.key === activeFooterTab) || FOOTER_LINK_COLUMNS[0];
-                    const items = footerLinksForm[activeFooterTab] || [];
+                  {footerModalSection === 'sections' ? (
+                    <div className="space-y-4">
+                      {/* Brand Tagline & Copyright */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-stone-200 bg-[#fbfaf8] p-4">
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-bold text-stone-800 mb-1">
+                            Footer Brand Tagline
+                          </label>
+                          <input
+                            type="text"
+                            value={footerConfigForm.tagline}
+                            onChange={(e) =>
+                              setFooterConfigForm((prev) => ({ ...prev, tagline: e.target.value }))
+                            }
+                            placeholder="e.g. Fine lab-grown & natural diamond jewellery crafted with ethical precision."
+                            className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                          />
+                        </div>
 
-                    return (
-                      <div className="space-y-2.5">
-                        <p className="text-xs text-stone-500">{currentColMeta.description}</p>
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-bold text-stone-800 mb-1">
+                            Custom Copyright Text <span className="font-normal text-stone-400">(optional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={footerConfigForm.copyrightText}
+                            onChange={(e) =>
+                              setFooterConfigForm((prev) => ({ ...prev, copyrightText: e.target.value }))
+                            }
+                            placeholder={`Leave blank for default: ${businessForm.companyName || companyName || 'NEIRAH'} © ${new Date().getFullYear()}`}
+                            className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                          />
+                        </div>
+                      </div>
 
-                        {items.length === 0 ? (
-                          <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-6 text-center text-xs text-stone-500">
-                            No footer links configured in this column yet. Click &quot;Add Link&quot; to create one.
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            {items.map((item, idx) => {
-                              const isActive = item.status !== 'inactive';
-                              return (
-                                <div
-                                  key={`${activeFooterTab}-${idx}`}
-                                  className={`flex flex-col sm:flex-row sm:items-center gap-2.5 rounded-xl border p-3 transition-colors ${
-                                    isActive
-                                      ? 'border-stone-200 bg-white'
-                                      : 'border-stone-200/80 bg-stone-50/80 opacity-80'
+                      {/* Footer Column Headings */}
+                      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                            Column Headings
+                          </h4>
+                          <p className="text-[11px] text-stone-500 mt-0.5">
+                            Customize the column titles displayed in the storefront footer.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          {[
+                            { key: 'brandTitle', label: 'Brand / Explore Title', placeholder: 'Explore' },
+                            { key: 'categoriesTitle', label: 'Categories API Title', placeholder: 'Categories' },
+                            { key: 'supportTitle', label: 'Support Column Title', placeholder: 'Customer Care' },
+                            { key: 'policiesTitle', label: 'Policies Column Title', placeholder: 'Our Policies' },
+                          ].map((field) => (
+                            <div key={field.key}>
+                              <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                                {field.label}
+                              </label>
+                              <input
+                                type="text"
+                                value={footerConfigForm[field.key]}
+                                onChange={(e) =>
+                                  setFooterConfigForm((prev) => ({
+                                    ...prev,
+                                    [field.key]: e.target.value,
+                                  }))
+                                }
+                                placeholder={field.placeholder}
+                                className="w-full h-9 px-2.5 text-xs rounded-lg border border-stone-200 bg-stone-50/50 text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Visibility Toggles */}
+                      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                            Footer Blocks Visibility
+                          </h4>
+                          <p className="text-[11px] text-stone-500 mt-0.5">
+                            Choose which dynamic sections appear in the storefront footer.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {[
+                            {
+                              key: 'showCategories',
+                              title: 'Categories (Category Lookup API)',
+                              desc: 'Displays active categories fetched live from /api/categories/lookup.',
+                            },
+                            {
+                              key: 'showContactInfo',
+                              title: 'Get In Touch Contact Details',
+                              desc: 'Displays phone, email, WhatsApp & store address from Business Details.',
+                            },
+                            {
+                              key: 'showSocialLinks',
+                              title: 'Social Media Icons',
+                              desc: 'Displays active social channel buttons from Social Media Settings.',
+                            },
+                            {
+                              key: 'showNewsletter',
+                              title: 'Newsletter Subscription Box',
+                              desc: 'Shows the email signup input in the footer.',
+                            },
+                            {
+                              key: 'showAppLinks',
+                              title: 'Mobile App Download Buttons',
+                              desc: 'Shows Google Play & App Store badges when configured in Business Info.',
+                            },
+                            {
+                              key: 'showPaymentBadges',
+                              title: 'Payment & Assurance Badges',
+                              desc: 'Shows Visa, Mastercard, UPI & certification chips in bottom bar.',
+                            },
+                          ].map((toggle) => (
+                            <div
+                              key={toggle.key}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-[#fbfaf8] px-3.5 py-2.5"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-stone-800 leading-tight">
+                                  {toggle.title}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-stone-500 leading-snug">
+                                  {toggle.desc}
+                                </p>
+                              </div>
+                              <ToggleSwitch
+                                checked={Boolean(footerConfigForm[toggle.key])}
+                                onChange={(val) =>
+                                  setFooterConfigForm((prev) => ({ ...prev, [toggle.key]: val }))
+                                }
+                                size="sm"
+                                ariaLabel={toggle.title}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {FOOTER_LINK_COLUMNS.map((col) => {
+                            const items = footerLinksForm[col.key] || [];
+                            const activeCount = items.filter((i) => i.status !== 'inactive').length;
+                            const isSelected = activeFooterTab === col.key;
+                            const titleText =
+                              col.key === 'brand'
+                                ? `${footerConfigForm.brandTitle || 'Explore'} Column`
+                                : col.key === 'support'
+                                  ? `${footerConfigForm.supportTitle || 'Customer Care'} Column`
+                                  : `${footerConfigForm.policiesTitle || 'Our Policies'} Column`;
+                            return (
+                              <button
+                                key={col.key}
+                                type="button"
+                                onClick={() => setActiveFooterTab(col.key)}
+                                style={
+                                  isSelected
+                                    ? { backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }
+                                    : undefined
+                                }
+                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'text-white shadow-xs'
+                                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200/80'
+                                }`}
+                              >
+                                <span>{titleText}</span>
+                                <span
+                                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                                    isSelected ? 'bg-white/20 text-white' : 'bg-white text-stone-600'
                                   }`}
                                 >
-                                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-stone-100 text-[11px] font-bold text-stone-500">
-                                    {idx + 1}
-                                  </span>
+                                  {activeCount}/{items.length}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-w-0">
-                                    <input
-                                      type="text"
-                                      value={item.name}
-                                      onChange={(e) => handleUpdateFooterLink(activeFooterTab, idx, 'name', e.target.value)}
-                                      placeholder="Link label (e.g. Our Story)"
-                                      className="h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-                                    />
-                                    <input
-                                      type="text"
-                                      value={item.path}
-                                      onChange={(e) => handleUpdateFooterLink(activeFooterTab, idx, 'path', e.target.value)}
-                                      placeholder="Path or URL (e.g. /our-story)"
-                                      className="h-9 px-3 text-xs font-mono rounded-lg border border-stone-200 bg-white text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-                                    />
-                                  </div>
-
-                                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                                    <ToggleSwitch
-                                      checked={isActive}
-                                      onChange={(nextChecked) =>
-                                        handleUpdateFooterLink(
-                                          activeFooterTab,
-                                          idx,
-                                          'status',
-                                          nextChecked ? 'active' : 'inactive'
-                                        )
-                                      }
-                                      size="sm"
-                                      ariaLabel={`Toggle ${item.name || `link ${idx + 1}`}`}
-                                    />
-
-                                    <div className="flex items-center gap-1 border-l border-stone-200 pl-2">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleMoveFooterLink(activeFooterTab, idx, -1)}
-                                        disabled={idx === 0}
-                                        title="Move up"
-                                        className="flex h-7 w-7 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-800 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                                      >
-                                        <HiOutlineArrowUp className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleMoveFooterLink(activeFooterTab, idx, 1)}
-                                        disabled={idx === items.length - 1}
-                                        title="Move down"
-                                        className="flex h-7 w-7 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-800 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                                      >
-                                        <HiOutlineArrowDown className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleRemoveFooterLink(activeFooterTab, idx)}
-                                        title="Remove link"
-                                        className="flex h-7 w-7 items-center justify-center rounded-md text-rose-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
-                                      >
-                                        <HiOutlineTrash className="h-3.5 w-3.5" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {(footerLinksForm[activeFooterTab] || []).length === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSeedDefaultLinks(activeFooterTab)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+                            >
+                              Fill Defaults
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleAddFooterLink(activeFooterTab)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+                          >
+                            <HiOutlinePlus className="h-3.5 w-3.5" />
+                            Add Link
+                          </button>
+                        </div>
                       </div>
-                    );
-                  })()}
 
-                  <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 text-xs text-stone-600">
-                    Internal paths starting with <code className="font-mono text-stone-800">/</code> (e.g. <code className="font-mono text-stone-800">/our-story</code>, <code className="font-mono text-stone-800">/shipping-policy</code>) route inside the storefront; full URLs (<code className="font-mono text-stone-800">https://...</code>) open externally. Only links marked <strong>Active</strong> appear on the storefront footer.
+                      {(() => {
+                        const currentColMeta = FOOTER_LINK_COLUMNS.find((c) => c.key === activeFooterTab) || FOOTER_LINK_COLUMNS[0];
+                        const items = footerLinksForm[activeFooterTab] || [];
+
+                        return (
+                          <div className="space-y-2.5">
+                            <p className="text-xs text-stone-500">{currentColMeta.description}</p>
+
+                            {items.length === 0 ? (
+                              <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-6 text-center text-xs text-stone-500">
+                                No custom footer links configured in this column yet. Click &quot;Fill Defaults&quot; or &quot;Add Link&quot; to customize.
+                              </div>
+                            ) : (
+                              <div className="space-y-2">
+                                {items.map((item, idx) => {
+                                  const isActive = item.status !== 'inactive';
+                                  return (
+                                    <div
+                                      key={`${activeFooterTab}-${idx}`}
+                                      className={`flex flex-col sm:flex-row sm:items-center gap-2.5 rounded-xl border p-3 transition-colors ${
+                                        isActive
+                                          ? 'border-stone-200 bg-white'
+                                          : 'border-stone-200/80 bg-stone-50/80 opacity-80'
+                                      }`}
+                                    >
+                                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-stone-100 text-[11px] font-bold text-stone-500">
+                                        {idx + 1}
+                                      </span>
+
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-w-0">
+                                        <input
+                                          type="text"
+                                          value={item.name}
+                                          onChange={(e) => handleUpdateFooterLink(activeFooterTab, idx, 'name', e.target.value)}
+                                          placeholder="Link label (e.g. Our Story)"
+                                          className="h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={item.path}
+                                          onChange={(e) => handleUpdateFooterLink(activeFooterTab, idx, 'path', e.target.value)}
+                                          placeholder="Path or URL (e.g. /shop or https://...)"
+                                          className="h-9 px-3 text-xs font-mono rounded-lg border border-stone-200 bg-white text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                                        />
+                                      </div>
+
+                                      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                                        <ToggleSwitch
+                                          checked={isActive}
+                                          onChange={(nextChecked) =>
+                                            handleUpdateFooterLink(
+                                              activeFooterTab,
+                                              idx,
+                                              'status',
+                                              nextChecked ? 'active' : 'inactive'
+                                            )
+                                          }
+                                          size="sm"
+                                          ariaLabel={`Toggle ${item.name || `link ${idx + 1}`}`}
+                                        />
+
+                                        <div className="flex items-center gap-1 border-l border-stone-200 pl-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleMoveFooterLink(activeFooterTab, idx, -1)}
+                                            disabled={idx === 0}
+                                            title="Move up"
+                                            className="flex h-7 w-7 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-800 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                                          >
+                                            <HiOutlineArrowUp className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleMoveFooterLink(activeFooterTab, idx, 1)}
+                                            disabled={idx === items.length - 1}
+                                            title="Move down"
+                                            className="flex h-7 w-7 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-800 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                                          >
+                                            <HiOutlineArrowDown className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleRemoveFooterLink(activeFooterTab, idx)}
+                                            title="Remove link"
+                                            className="flex h-7 w-7 items-center justify-center rounded-md text-rose-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                                          >
+                                            <HiOutlineTrash className="h-3.5 w-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 text-xs text-stone-600">
+                        Internal paths starting with <code className="font-mono text-stone-800">/</code> (e.g. <code className="font-mono text-stone-800">/custom-design</code>, <code className="font-mono text-stone-800">/shop</code>) route inside the storefront; full URLs (<code className="font-mono text-stone-800">https://...</code>) open externally. Only links marked <strong>Active</strong> appear in the footer.
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {activeModal === 'featuredIn' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-4 rounded-xl border border-stone-200 bg-[#fbfaf8] p-4">
+                    <div>
+                      <p className="text-sm font-bold text-stone-900">
+                        Display Featured In on Storefront
+                      </p>
+                      <p className="mt-0.5 text-xs text-stone-500">
+                        When enabled (Yes), active publication logos display on the Home page and Product Detail page.
+                      </p>
+                    </div>
+                    <ToggleSwitch
+                      checked={Boolean(featuredInForm.showOnStorefront)}
+                      onChange={(checked) =>
+                        setFeaturedInForm((prev) => ({ ...prev, showOnStorefront: checked }))
+                      }
+                      ariaLabel="Display Featured In on storefront"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
+                    <div>
+                      <p className="text-xs font-bold text-stone-800">
+                        Manage Press &amp; Publication Logos
+                      </p>
+                      <p className="text-[11px] text-stone-500">
+                        Add, edit, or activate Forbes, ELLE, HELLO!, or custom partner logos.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveModal(null);
+                        navigate('/featured-in');
+                      }}
+                      className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-100 cursor-pointer shrink-0"
+                    >
+                      Open Featured In →
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeModal === 'seasonalEffect' && (
+                <div className="space-y-4">
+                  {/* Master Toggle */}
+                  <div className="flex items-center justify-between gap-4 rounded-xl border border-stone-200 bg-[#fbfaf8] p-4">
+                    <div>
+                      <p className="text-xs font-bold text-stone-900">Enable Storefront Effect</p>
+                      <p className="mt-0.5 text-[11px] text-stone-500">
+                        Turn falling snow, festival effects, petals, or custom particles ON or OFF on the Home page only.
+                      </p>
+                    </div>
+                    <ToggleSwitch
+                      checked={Boolean(seasonalEffectForm.enabled)}
+                      onChange={(checked) =>
+                        setSeasonalEffectForm((prev) => ({ ...prev, enabled: checked }))
+                      }
+                    />
+                  </div>
+
+                  {/* Effect Type Selector (Loaded from Seasonal Effects Lookup API) */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-xs font-bold text-stone-800">
+                        Select Festival or Seasonal Style
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveModal(null);
+                          navigate('/seasonal-effects');
+                        }}
+                        className="text-[11px] font-semibold text-[var(--theme-primary,#8b6f4e)] hover:underline cursor-pointer"
+                      >
+                        Manage Seasonal Effects →
+                      </button>
+                    </div>
+                    {loadingSeasonalPresets ? (
+                      <div className="py-6 text-center text-xs text-stone-400">
+                        Loading seasonal effect presets...
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[250px] overflow-y-auto pr-1">
+                        {seasonalEffectPresets.map((opt) => {
+                          const active = seasonalEffectForm.type === opt.key;
+                          const tint = opt.defaultColor || '#8b77f2';
+                          return (
+                            <button
+                              key={opt._id || opt.key}
+                              type="button"
+                              onClick={() =>
+                                setSeasonalEffectForm((prev) => ({
+                                  ...prev,
+                                  type: opt.key,
+                                  shape: opt.effectType || opt.key,
+                                  presetId: opt._id || null,
+                                  customSymbol: opt.icon || prev.customSymbol,
+                                  customImageUrl: opt.image?.url || '',
+                                  color: tint,
+                                }))
+                              }
+                              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
+                                active
+                                  ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.08)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
+                                  : 'border-stone-200 bg-white hover:border-stone-300'
+                              }`}
+                            >
+                              <span
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-50 text-base leading-none overflow-hidden"
+                                style={{ color: tint }}
+                              >
+                                {opt.image?.url ? (
+                                  <img
+                                    src={getMediaUrl(opt.image.url)}
+                                    alt={opt.name}
+                                    className="h-5 w-5 object-contain"
+                                  />
+                                ) : (
+                                  opt.icon || '❄'
+                                )}
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block truncate text-[11px] font-semibold text-stone-800">
+                                  {opt.name}
+                                </span>
+                                <span className="block truncate text-[10px] text-stone-400">
+                                  {opt.tag || opt.key}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSeasonalEffectForm((prev) => ({
+                              ...prev,
+                              type: 'custom',
+                              shape: 'custom',
+                              presetId: null,
+                            }))
+                          }
+                          className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
+                            seasonalEffectForm.type === 'custom'
+                              ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.08)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
+                              : 'border-stone-200 bg-white hover:border-stone-300'
+                          }`}
+                        >
+                          <span
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-50 text-base leading-none"
+                            style={{ color: seasonalEffectForm.color }}
+                          >
+                            {seasonalEffectForm.customSymbol || '✴'}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-[11px] font-semibold text-stone-800">
+                              Custom Icon / Img
+                            </span>
+                            <span className="block truncate text-[10px] text-stone-400">
+                              Emoji / SVG / PNG
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Custom Symbol or Image Upload */}
+                  {seasonalEffectForm.type === 'custom' && (
+                    <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-4 space-y-3">
+                      <p className="text-xs font-bold text-stone-800">Custom Particle (Symbol or Image)</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                            Custom Emoji / Symbol
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={16}
+                            value={seasonalEffectForm.customSymbol}
+                            onChange={(e) =>
+                              setSeasonalEffectForm((prev) => ({
+                                ...prev,
+                                customSymbol: e.target.value,
+                              }))
+                            }
+                            placeholder="e.g. 🪔, 💎, ❄, ✨"
+                            className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                            Or Upload Custom Icon (PNG / SVG)
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              ref={seasonalImgInputRef}
+                              type="file"
+                              accept="image/png,image/webp,image/svg+xml,image/jpeg"
+                              onChange={handleSeasonalImageUpload}
+                              className="sr-only"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => seasonalImgInputRef.current?.click()}
+                              disabled={uploadingSeasonalImg}
+                              className="h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50 cursor-pointer"
+                            >
+                              {uploadingSeasonalImg ? 'Uploading…' : 'Upload Image'}
+                            </button>
+                            {seasonalEffectForm.customImageUrl && (
+                              <>
+                                <img
+                                  src={getMediaUrl(seasonalEffectForm.customImageUrl)}
+                                  alt="Custom particle"
+                                  className="h-8 w-8 rounded border border-stone-200 object-contain bg-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSeasonalEffectForm((prev) => ({ ...prev, customImageUrl: '' }))
+                                  }
+                                  className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Intensity, Speed & Color */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-800 mb-1">Intensity</label>
+                      <Dropdown
+                        value={seasonalEffectForm.intensity}
+                        onChange={(val) =>
+                          setSeasonalEffectForm((prev) => ({ ...prev, intensity: val }))
+                        }
+                        options={[
+                          { value: 'low', label: 'Low (Subtle)' },
+                          { value: 'medium', label: 'Medium (Balanced)' },
+                          { value: 'high', label: 'High (Festive)' },
+                        ]}
+                        portal
+                        size="sm"
+                        buttonClassName="w-full h-9 rounded-lg text-xs bg-white border-stone-200 hover:border-stone-300 shadow-2xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-800 mb-1">Fall Speed</label>
+                      <Dropdown
+                        value={seasonalEffectForm.speed}
+                        onChange={(val) =>
+                          setSeasonalEffectForm((prev) => ({ ...prev, speed: val }))
+                        }
+                        options={[
+                          { value: 'slow', label: 'Slow & Gentle' },
+                          { value: 'normal', label: 'Normal' },
+                          { value: 'fast', label: 'Fast' },
+                        ]}
+                        portal
+                        size="sm"
+                        buttonClassName="w-full h-9 rounded-lg text-xs bg-white border-stone-200 hover:border-stone-300 shadow-2xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-800 mb-1">Particle Tint</label>
+                      <div className="flex items-center gap-2 h-9 px-2.5 rounded-lg border border-stone-200 bg-white">
+                        <input
+                          type="color"
+                          value={seasonalEffectForm.color || '#8b77f2'}
+                          onChange={(e) =>
+                            setSeasonalEffectForm((prev) => ({ ...prev, color: e.target.value }))
+                          }
+                          className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+                        />
+                        <span className="font-mono text-[11px] text-stone-600 uppercase">
+                          {seasonalEffectForm.color || '#8b77f2'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -2502,7 +3243,50 @@ export default function SettingsView() {
                   style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
                   className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
                 >
-                  {savingFooterLinks ? 'Saving…' : 'Save Footer Links'}
+                  {savingFooterLinks ? 'Saving…' : 'Save Footer Settings'}
+                </button>
+              )}
+
+              {activeModal === 'seasonalEffect' && (
+                <button
+                  type="button"
+                  onClick={handleSaveSeasonalEffect}
+                  disabled={savingSeasonalEffect}
+                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {savingSeasonalEffect ? 'Saving…' : 'Save Effect Settings'}
+                </button>
+              )}
+
+              {activeModal === 'featuredIn' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      setSavingFeaturedIn(true);
+                      const res = await api.put('/settings', {
+                        featuredIn: { showOnStorefront: Boolean(featuredInForm.showOnStorefront) },
+                      });
+                      const updated = res.data?.data;
+                      setSettings((prev) => ({
+                        ...(prev || {}),
+                        ...(updated && typeof updated === 'object' ? updated : {}),
+                        featuredIn: { showOnStorefront: Boolean(featuredInForm.showOnStorefront) },
+                      }));
+                      toast.success('Featured In visibility setting saved');
+                      setActiveModal(null);
+                    } catch (err) {
+                      toast.error(err.response?.data?.message || 'Failed to save Featured In settings');
+                    } finally {
+                      setSavingFeaturedIn(false);
+                    }
+                  }}
+                  disabled={savingFeaturedIn}
+                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {savingFeaturedIn ? 'Saving…' : 'Save Setting'}
                 </button>
               )}
             </div>

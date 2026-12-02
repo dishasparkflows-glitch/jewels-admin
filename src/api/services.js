@@ -306,4 +306,40 @@ export const modulesAPI = {
   updateStatus: (id, status) => api.patch(`/modules/${id}/status`, { status }),
 };
 
+// ─── Newsletter Subscribers ───────────────────────
+export const newsletterAPI = {
+  getAll: (params) => api.get('/newsletter', { params }),
+  getStats: () => api.get('/newsletter/stats'),
+  exportCsv: (params) => api.get('/newsletter/export', { params, responseType: 'blob' }),
+  getById: (id) => api.get(`/newsletter/${id}`),
+  subscribe: (data) => api.post('/newsletter/subscribe', data),
+  update: (id, data) => api.put(`/newsletter/${id}`, data),
+  delete: (id) => api.delete(`/newsletter/${id}`),
+  bulkDelete: (ids) => api.post('/newsletter/bulk-delete', { ids }),
+};
+
+// ─── Seasonal Effects Presets ──────────────────────
+export const seasonalEffectsAPI = {
+  getAll: (params) => api.get('/seasonal-effects', { params }),
+  getLookup: (params) => api.get('/seasonal-effects/lookup', { params }),
+  getById: (id) => api.get(`/seasonal-effects/${id}`),
+  create: (data) => api.post('/seasonal-effects', data),
+  update: (id, data) => api.put(`/seasonal-effects/${id}`, data),
+  toggleStatus: (id) => api.patch(`/seasonal-effects/${id}/toggle-status`),
+  delete: (id) => api.delete(`/seasonal-effects/${id}`),
+  bulkDelete: (ids) => api.post('/seasonal-effects/bulk-delete', { ids }),
+};
+
+// ─── Featured In (Press / Publication Logos) ──────
+export const featuredInAPI = {
+  getAll: (params) => api.get('/featured-in', { params }),
+  getLookup: (params) => api.get('/featured-in/lookup', { params }),
+  getById: (id) => api.get(`/featured-in/${id}`),
+  create: (data) => api.post('/featured-in', data),
+  update: (id, data) => api.put(`/featured-in/${id}`, data),
+  toggleStatus: (id) => api.patch(`/featured-in/${id}/toggle-status`),
+  delete: (id) => api.delete(`/featured-in/${id}`),
+  bulkDelete: (ids) => api.post('/featured-in/bulk-delete', { ids }),
+};
+
 
