@@ -85,33 +85,30 @@ export default function WriteBlogView() {
         const res = await blogsAPI.getById(id);
         const blog = res.data?.data;
         if (blog) {
-          const imgObj =
-            typeof blog.image === 'string'
-              ? { url: blog.image, key: '', alt: '', name: 'featured-image.jpg', size: '' }
-              : blog.image || { url: '', key: '', alt: '', name: '', size: '' };
+          const imgObj = blog.image || { url: '', key: '', alt: '', name: '', size: '' };
 
           setFormData({
-            title: blog.basicInfo?.title || blog.title || '',
-            slug: blog.basicInfo?.slug || blog.slug || '',
+            title: blog.basicInfo?.title || '',
+            slug: blog.basicInfo?.slug || '',
             blogCategory: blog.blogCategory?._id || blog.blogCategory || '',
-            description: blog.basicInfo?.description || blog.description || '',
-            shortDescription: blog.basicInfo?.shortDescription || blog.shortDescription || '',
+            description: blog.basicInfo?.description || '',
+            shortDescription: blog.basicInfo?.shortDescription || '',
             image: {
               url: imgObj.url || '',
               key: imgObj.key || '',
               alt: imgObj.alt || '',
             },
-            readTime: blog.readTime || '1 min read',
+            readTime: blog.basicInfo?.readTime || '1 min read',
             status: blog.status || 'active',
-            publishDate: toInputDate(blog.publishDate || blog.createdAt || new Date()),
-            author: blog.basicInfo?.author || blog.author || 'Admin',
+            publishDate: toInputDate(blog.basicInfo?.publishDate || blog.meta?.createdAt || new Date()),
+            author: blog.basicInfo?.author || 'Admin',
             tags: Array.isArray(blog.tags)
               ? blog.tags
               : blog.tags
               ? blog.tags.split(',').map((t) => t.trim()).filter(Boolean)
               : [],
-            metaTitle: blog.seo?.metaTitle || blog.metaTitle || blog.basicInfo?.title || blog.title || '',
-            metaDescription: blog.seo?.metaDescription || blog.metaDescription || blog.basicInfo?.shortDescription || blog.shortDescription || '',
+            metaTitle: blog.seo?.metaTitle || blog.basicInfo?.title || '',
+            metaDescription: blog.seo?.metaDescription || blog.basicInfo?.shortDescription || '',
             showInHomepage: blog.showInHomepage !== undefined ? blog.showInHomepage : true,
           });
         }

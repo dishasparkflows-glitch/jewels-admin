@@ -331,7 +331,7 @@ export default function BlogsView() {
 
   // Delete Blog
   const handleDelete = async (blog) => {
-    const blogTitle = blog.basicInfo?.title || blog.title || 'this article';
+    const blogTitle = blog.basicInfo?.title || 'this article';
     const isConfirmed = await confirm({
       title: 'Delete Blog Post',
       message: `Are you sure you want to delete "${blogTitle}"? This article will be unlinked and moved to trash.`,
@@ -480,7 +480,7 @@ export default function BlogsView() {
           onSelectAll={handleSelectAll}
           renderCard={(blog, idx) => {
             const isSelected = selectedIds.has(blog._id);
-            const imageUrl = blog.image?.url || (typeof blog.image === 'string' ? blog.image : '');
+            const imageUrl = blog.image?.url || '';
             const categoryName = blog.blogCategory?.name || 'Uncategorized';
             const dateStr = blog.meta?.createdAt
               ? new Date(blog.meta.createdAt).toLocaleDateString('en-GB', {
@@ -489,8 +489,8 @@ export default function BlogsView() {
                   year: 'numeric',
                 })
               : '-';
-            const blogTitle = blog.basicInfo?.title || blog.title || '';
-            const blogReadTime = blog.basicInfo?.readTime || blog.readTime || '3 min read';
+            const blogTitle = blog.basicInfo?.title || '';
+            const blogReadTime = blog.basicInfo?.readTime || '3 min read';
             const srNo = (currentPage - 1) * pageSize + idx + 1;
 
             return (
@@ -594,7 +594,7 @@ export default function BlogsView() {
               ) : (
                 paginatedItems.map((blog, idx) => {
                   const isSelected = selectedIds.has(blog._id);
-                  const imageUrl = blog.image?.url || (typeof blog.image === 'string' ? blog.image : '');
+                  const imageUrl = blog.image?.url || '';
                   const categoryName = blog.blogCategory?.name || 'Uncategorized';
                   const dateStr = blog.meta?.createdAt
                     ? new Date(blog.meta.createdAt).toLocaleDateString('en-GB', {
@@ -604,9 +604,9 @@ export default function BlogsView() {
                       })
                     : '-';
 
-                  const blogTitle = blog.basicInfo?.title || blog.title || '';
-                  const blogSlug = blog.basicInfo?.slug || blog.slug || '';
-                  const blogReadTime = blog.basicInfo?.readTime || blog.readTime || '3 min read';
+                  const blogTitle = blog.basicInfo?.title || '';
+                  const blogSlug = blog.basicInfo?.slug || '';
+                  const blogReadTime = blog.basicInfo?.readTime || '3 min read';
 
                   return (
                     <tr
@@ -1084,13 +1084,13 @@ export default function BlogsView() {
               </span>
 
               <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 leading-tight">
-                {previewBlog.basicInfo?.title || previewBlog.title}
+                {previewBlog.basicInfo?.title}
               </h1>
 
               <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs text-stone-500 font-medium pt-1">
-                <span>By {previewBlog.basicInfo?.author || previewBlog.author || 'Admin'}</span>
+                <span>By {previewBlog.basicInfo?.author || 'Admin'}</span>
                 <span>•</span>
-                <span>{previewBlog.basicInfo?.readTime || previewBlog.readTime || '3 min read'}</span>
+                <span>{previewBlog.basicInfo?.readTime || '3 min read'}</span>
                 <span>•</span>
                 <span>
                   {previewBlog.meta?.createdAt
@@ -1109,11 +1109,11 @@ export default function BlogsView() {
             </div>
 
             {/* Featured Image */}
-            {(previewBlog.image?.url || typeof previewBlog.image === 'string') && (
+            {previewBlog.image?.url && (
               <div className="rounded-2xl overflow-hidden shadow-md max-h-[420px]">
                 <img
-                  src={previewBlog.image?.url || previewBlog.image}
-                  alt={previewBlog.basicInfo?.title || previewBlog.title}
+                  src={previewBlog.image.url}
+                  alt={previewBlog.basicInfo?.title}
                   className="w-full h-full object-cover"
                 />
               </div>

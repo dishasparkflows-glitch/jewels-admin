@@ -472,10 +472,10 @@ export default function CurrenciesView() {
                       }`}
                     />
                     <span className="w-8 h-8 rounded-lg bg-[#faf5ee] border border-[#e8d9c2] text-[#8b6f4e] font-bold text-xs flex items-center justify-center shrink-0">
-                      {item.symbol || item.code}
+                      {item.currencyInfo?.symbol || item.currencyInfo?.code}
                     </span>
                     <div className="min-w-0">
-                      <p className="font-bold text-stone-900 text-xs truncate">{item.code} · {item.name}</p>
+                      <p className="font-bold text-stone-900 text-xs truncate">{item.currencyInfo?.code} · {item.currencyInfo?.name}</p>
                       <p className="text-[10px] text-stone-400">#{serialNumber} · {isBase ? 'Base' : useLive ? 'Live' : 'Manual'}</p>
                     </div>
                   </div>
@@ -489,7 +489,7 @@ export default function CurrenciesView() {
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stone-100 text-[11px]">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">1 {item.code}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">1 {item.currencyInfo?.code}</p>
                     <p className="font-bold text-stone-900 mt-0.5">₹{Number(inrRate).toFixed(2)}</p>
                   </div>
                   <div>
@@ -643,10 +643,10 @@ export default function CurrenciesView() {
                       {/* Last Updated */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <div className="text-xs font-mono text-stone-700 leading-tight">
-                          {formatTime(item.exchangeRate?.lastFetchedAt || item.updatedAt)}
+                          {formatTime(item.exchangeRate?.lastFetchedAt || item.meta?.updatedAt)}
                         </div>
                         <div className="text-[10px] text-stone-400 mt-0.5 leading-tight">
-                          {formatDate(item.exchangeRate?.lastFetchedAt || item.updatedAt)}
+                          {formatDate(item.exchangeRate?.lastFetchedAt || item.meta?.updatedAt)}
                         </div>
                       </td>
 

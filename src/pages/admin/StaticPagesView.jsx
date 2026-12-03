@@ -213,14 +213,6 @@ export default function StaticPagesView() {
             name: cert?.name || cert?.fileName || cert?.url?.split('/').pop()?.split('?')[0] || 'document',
             url: cert?.url || '',
           }))
-      : Array.isArray(page.documents)
-      ? page.documents
-          .filter((doc) => doc?.url)
-          .map((doc) => ({
-            title: doc?.title || '',
-            name: doc?.name || doc?.fileName || doc?.url?.split('/').pop()?.split('?')[0] || 'document',
-            url: doc?.url || '',
-          }))
       : [];
 
     setIsCreatingNew(false);

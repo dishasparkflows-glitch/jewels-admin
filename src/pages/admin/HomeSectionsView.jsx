@@ -29,7 +29,7 @@ import { slugify } from '../../utils/formatters';
 import { getFrontBaseUrl } from '../../utils/productPreview';
 
 const getProductBadgeLabel = (prod) => {
-  if (prod.isOrnate || prod.productType === 'ornate') return 'ORNATE';
+  if (prod.isOrnate) return 'ORNATE';
   const metal = (prod.metalName || '').toLowerCase();
   if (metal.includes('gold') || prod.productType === 'gold') return 'GOLD';
   if (metal.includes('silver') || prod.productType === 'silver') return 'SILVER';
@@ -56,7 +56,7 @@ export default function HomeSectionsView() {
   const [formData, setFormData] = useState({
     title: '',
     subtitle: '',
-    sectionKey: '',
+    slug: '',
     order: 0,
     status: 'active',
     visibility: {
@@ -117,7 +117,7 @@ export default function HomeSectionsView() {
     const active = sections.filter((s) => s.status === 'active').length;
     const inactive = total - active;
     const totalItems = sections.reduce(
-      (acc, s) => acc + (s.productIds?.length || s.items?.length || 0),
+      (acc, s) => acc + (s.productIds?.length || 0),
       0
     );
     return { total, active, inactive, totalItems };
@@ -150,17 +150,14 @@ export default function HomeSectionsView() {
     setFormData({
       title: '',
       subtitle: '',
-      description: '',
-      sectionKey: '',
+      slug: '',
       order: sections.length + 1,
       status: 'active',
       visibility: {
         website: true,
         mobileApp: true,
       },
-      badgeText: '',
       selectedProducts: [],
-      items: [],
     });
     setIsModalOpen(true);
   };
@@ -168,18 +165,12 @@ export default function HomeSectionsView() {
   // Open Edit Modal
   const handleOpenEdit = (sec) => {
     setEditingSection(sec);
-    setIsSlugEdited(Boolean(sec.sectionKey));
-    const rawList = (sec.products && sec.products.length > 0)
-      ? sec.products
-      : (sec.items && sec.items.length > 0)
-        ? sec.items
-        : (sec.productIds && sec.productIds.length > 0)
-          ? sec.productIds
-          : [];
+    setIsSlugEdited(Boolean(sec.slug));
+    const rawList = Array.isArray(sec.productIds) ? sec.productIds : [];
 
     const loadedSelected = rawList.map((it) => {
       const isObj = it && typeof it === 'object';
-      const pid = isObj ? (it.productId || it._id || it.id) : it;
+      const pid = isObj ? (it._id || it.id) : it;
       return {
         _id: pid,
         id: pid,
@@ -188,14 +179,12 @@ export default function HomeSectionsView() {
         subtitle: it.subtitle || it.metalName || '',
         thumbnail:
           it.colorImages?.[0]?.images?.[0]?.url ||
-          it.images?.[0] ||
-          it.image?.url ||
-          it.imageUrl ||
-          it.thumbnail ||
+          it.ornate?.ornateImages?.[0]?.url ||
           '',
         sku: it.basicInfo?.sku || it.sku || '',
         price: it.pricing?.salePrice || it.price || 0,
         productType: it.productType || '',
+        isOrnate: Boolean(it.isOrnate),
         metalName: it.productType || '',
       };
     });
@@ -203,8 +192,7 @@ export default function HomeSectionsView() {
     setFormData({
       title: sec.title || '',
       subtitle: sec.subtitle || '',
-      slug: sec.slug || sec.sectionKey || '',
-      sectionKey: sec.slug || sec.sectionKey || '',
+      slug: sec.slug || '',
       order: sec.order || 0,
       status: sec.status || 'active',
       visibility: {
@@ -321,13 +309,12 @@ export default function HomeSectionsView() {
         .map((p) => p._id || p.id || p.productId)
         .filter(Boolean);
 
-      const sectionSlug = (formData.slug || formData.sectionKey || '').trim() || slugify(formData.title);
+      const sectionSlug = (formData.slug || '').trim() || slugify(formData.title);
 
       const payload = {
         title: formData.title.trim(),
         subtitle: formData.subtitle.trim(),
         slug: sectionSlug,
-        sectionKey: sectionSlug,
         order: Number(formData.order) || 0,
         status: formData.status || 'active',
         visibility: {
@@ -434,7 +421,7 @@ export default function HomeSectionsView() {
               renderCard={(sec) => {
                 const globalIdx = sections.findIndex((s) => s._id === sec._id);
                 const isSelected = selectedIds.includes(sec._id);
-                const itemCount = Array.isArray(sec.products) ? sec.products.length : sec.productIds?.length || 0;
+                const itemCount = sec.productIds?.length || 0;
 
                 return (
                   <div
@@ -569,11 +556,6 @@ export default function HomeSectionsView() {
                           <span className="font-semibold text-stone-900 text-xs">
                             {sec.title}
                           </span>
-                          {sec.badgeText && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wider">
-                              {sec.badgeText}
-                            </span>
-                          )}
                         </div>
                       </td>
 
@@ -587,7 +569,7 @@ export default function HomeSectionsView() {
                       {/* Identifier Slug */}
                       <td className="py-2.5 px-3 whitespace-nowrap w-36">
                         <code className="text-[10px] text-[#8b6f4e] bg-[#faf3e8] px-1.5 py-0.5 rounded font-mono font-medium">
-                          #{sec.slug || sec.sectionKey || '—'}
+                          #{sec.slug || '—'}
                         </code>
                       </td>
 
@@ -629,7 +611,7 @@ export default function HomeSectionsView() {
                       {/* Items Count */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap w-28">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#faf3e8] text-[#8b6f4e] border border-[#8b6f4e]/20 shadow-2xs">
-                          {sec.productIds?.length || sec.products?.length || sec.items?.length || 0} products
+                          {sec.productIds?.length || 0} products
                         </span>
                       </td>
 
@@ -731,7 +713,7 @@ export default function HomeSectionsView() {
                       setFormData((prev) => ({
                         ...prev,
                         title: val,
-                        sectionKey: (!editingSection || !isSlugEdited) ? slugify(val) : prev.sectionKey,
+                        slug: (!editingSection || !isSlugEdited) ? slugify(val) : prev.slug,
                       }));
                     }}
                     placeholder="e.g. Trending Lab Grown Diamonds"
@@ -761,13 +743,13 @@ export default function HomeSectionsView() {
                   </label>
                   <input
                     type="text"
-                    value={formData.sectionKey}
+                    value={formData.slug}
                     onChange={(e) => {
                       const val = slugify(e.target.value);
                       setIsSlugEdited(Boolean(val));
                       setFormData((prev) => ({
                         ...prev,
-                        sectionKey: val || slugify(prev.title),
+                        slug: val || slugify(prev.title),
                       }));
                     }}
                     placeholder={slugify(formData.title) || 'e.g. trending-lab-grown'}
@@ -1004,7 +986,7 @@ export default function HomeSectionsView() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-stone-50 p-3 rounded-xl border border-stone-100">
                 <div>
                   <span className="text-stone-400 text-[10px] uppercase font-semibold">Slug Key</span>
-                  <p className="font-mono font-bold text-stone-800">#{viewingSection.sectionKey}</p>
+                  <p className="font-mono font-bold text-stone-800">#{viewingSection.slug}</p>
                 </div>
                 <div>
                   <span className="text-stone-400 text-[10px] uppercase font-semibold">Status</span>
@@ -1019,13 +1001,6 @@ export default function HomeSectionsView() {
                 </div>
               )}
 
-              {viewingSection.description && (
-                <div>
-                  <span className="text-stone-400 text-[10px] uppercase font-semibold">Description</span>
-                  <p className="text-stone-700 mt-0.5">{viewingSection.description}</p>
-                </div>
-              )}
-
               {/* Platform Visibility Status */}
               <div className="flex flex-wrap items-center gap-2 sm:gap-4 bg-stone-50 p-3 rounded-xl border border-stone-100">
                 <span className="text-stone-500 text-xs font-semibold">Visibility:</span>
@@ -1037,22 +1012,20 @@ export default function HomeSectionsView() {
                 </span>
               </div>
 
-              {((viewingSection.products && viewingSection.products.length > 0) ||
-                (viewingSection.items && viewingSection.items.length > 0)) && (
+              {Array.isArray(viewingSection.productIds) && viewingSection.productIds.length > 0 && (
                   <div>
                     <span className="text-stone-400 text-[10px] uppercase font-semibold">
-                      Curated Products ({viewingSection.products?.length || viewingSection.items?.length || 0})
+                      Curated Products ({viewingSection.productIds.length})
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-                      {(viewingSection.products || viewingSection.items || []).map((item, idx) => {
+                      {viewingSection.productIds.map((item, idx) => {
                         const img =
                           item.colorImages?.[0]?.images?.[0]?.url ||
-                          item.images?.[0] ||
-                          item.image?.url ||
+                          item.ornate?.ornateImages?.[0]?.url ||
                           '';
-                        const title = item.basicInfo?.title || item.title || '';
-                        const price = item.pricing?.salePrice || item.price || 0;
-                        const sku = item.basicInfo?.sku || item.sku || '';
+                        const title = item.basicInfo?.title || '';
+                        const price = item.pricing?.salePrice || 0;
+                        const sku = item.basicInfo?.sku || '';
                         return (
                           <div
                             key={idx}

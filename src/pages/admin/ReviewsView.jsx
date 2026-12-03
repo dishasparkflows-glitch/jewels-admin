@@ -80,7 +80,7 @@ export default function ReviewsView() {
         const email = (r.customer?.email || '').toLowerCase();
         const title = (r.review?.title || '').toLowerCase();
         const comment = (r.review?.comment || '').toLowerCase();
-        const idStr = String(r.customId || r._id || '').toLowerCase();
+        const idStr = String(r._id || '').toLowerCase();
         const statusStr = (r.status || '').toLowerCase();
         return (
           name.includes(lower) ||
@@ -593,10 +593,8 @@ export default function ReviewsView() {
                         {rev.productId ? (
                           (() => {
                             const prodImg =
-                              rev.productId.media?.images?.[0]?.url ||
-                              rev.productId.ornate?.ornateImages?.[0]?.url ||
-                              rev.productId.thumbnail ||
-                              rev.productId.firstPhoto;
+                              rev.productId.colorImages?.[0]?.images?.[0]?.url ||
+                              rev.productId.ornate?.ornateImages?.[0]?.url;
 
                             return (
                               <div
@@ -611,7 +609,7 @@ export default function ReviewsView() {
                                   <div className="w-8 h-8 rounded-md bg-stone-100 border border-stone-200 overflow-hidden shrink-0 flex items-center justify-center group-hover/prod:border-[#8b6f4e] transition-colors">
                                     <img
                                       src={prodImg}
-                                      alt={rev.productId.basicInfo?.title || rev.productId.title || 'Product'}
+                                      alt={rev.productId.basicInfo?.title || 'Product'}
                                       className="w-full h-full object-cover group-hover/prod:scale-105 transition-transform"
                                       onError={(e) => {
                                         if (e.currentTarget?.parentElement) {
@@ -624,12 +622,12 @@ export default function ReviewsView() {
                                 <div className="min-w-0">
                                   <p
                                     className="font-semibold text-stone-900 text-xs truncate group-hover/prod:text-[#8b6f4e] group-hover/prod:underline transition-colors"
-                                    title={rev.productId.basicInfo?.title || rev.productId.title}
+                                    title={rev.productId.basicInfo?.title}
                                   >
-                                    {rev.productId.basicInfo?.title || rev.productId.title || 'Product'}
+                                    {rev.productId.basicInfo?.title || 'Product'}
                                   </p>
                                   <span className="text-[10px] text-stone-600 block truncate">
-                                    SKU: {rev.productId.basicInfo?.sku || rev.productId.sku || '—'}
+                                    SKU: {rev.productId.basicInfo?.sku || '—'}
                                   </span>
                                 </div>
                               </div>

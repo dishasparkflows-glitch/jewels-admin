@@ -531,7 +531,7 @@ export default function BirthstonePortfolioView() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 text-[11px]" onClick={(e) => e.stopPropagation()}>
-                  <span className="font-semibold text-stone-700 truncate">{item.stone || '—'}</span>
+                  <span className="font-semibold text-stone-700 truncate">{item.stoneName || '—'}</span>
                   <ToggleSwitch
                     checked={item.status === 'active'}
                     onChange={() => handleToggleStatus(item)}

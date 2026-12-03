@@ -3003,7 +3003,7 @@ export default function AddJewelryProduct() {
       }
       if (Array.isArray(productRecord.colorImages) && productRecord.colorImages.length > 0) {
         productRecord.colorImages.forEach((ci) => {
-          let cName = resolveName(ci.metalColorId, colorOptions) || ci.metalColorName || ci.colorName;
+          let cName = resolveName(ci.metalColorId, colorOptions);
           if (!ci.metalColorId && (!cName || cName.toLowerCase() === 'general')) {
             cName = 'General';
           }

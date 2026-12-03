@@ -442,9 +442,9 @@ export default function BannersView() {
 
   const populateFormWithBanner = (banner) => {
     setEditingBanner(banner);
-    setTitle(banner.content?.title || banner.title || '');
+    setTitle(banner.content?.title || '');
     setDescription(banner.content?.description || '');
-    setImageUrl(banner.image?.url || (banner.mediaType !== 'video' ? banner.image?.url : '') || '');
+    setImageUrl(banner.image?.url || '');
     setImageKey(banner.image?.key || '');
     setMobileImageUrl(banner.mobileImage?.url || '');
     setMobileImageKey(banner.mobileImage?.key || '');
