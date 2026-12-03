@@ -2515,7 +2515,7 @@ export default function AddJewelryProduct() {
 
         return {
           ...row,
-          id: row._id || row.pricingKey || index,
+          id: row._id || index + 1,
           purity: name(purityMasterList, row.metalPurityId),
           color: name(colorsList, row.metalColorId),
           diamondDetails: {
@@ -2574,8 +2574,8 @@ export default function AddJewelryProduct() {
       const scsWeight = Number(v.sideColorStoneWeight || 0);
       const scsRate = Number(v.sideColorStoneRate || 3000);
       const labour = Number(v.computedMakingCharge ?? v.labourCharge ?? (effWeight * Number(specs.baseLabourCharge || 0)));
-      const cert = Number(v.certificateCharge ?? specs.certificateCharge ?? 0);
-      const sub = Number(v.subtotal || (mCost + cCost + csCost + sCost + scsCost + labour + cert));
+      const cert = Number(specs.certificateCharge ?? 0);
+      const sub = mCost + cCost + csCost + sCost + scsCost + labour + cert;
       const gstPct = Number(gstPercentage || 3);
       const gst = Number(v.computedGst || (sub * gstPct / 100));
       const final = Number(v.priceRaw ?? v.price ?? (sub + gst));

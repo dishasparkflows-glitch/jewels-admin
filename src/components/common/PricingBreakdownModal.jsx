@@ -80,7 +80,7 @@ export default function PricingBreakdownModal({
   const labourRate = Number(specs?.baseLabourCharge || (effectiveWeight > 0 && labourCost > 0 ? Math.round(labourCost / effectiveWeight) : 0));
 
   // 5. Certificate Charge
-  const certCost = Number(breakdown?.certificateCharge ?? variant?.certificateCharge ?? specs?.certificateCharge ?? 0);
+  const certCost = Number(breakdown?.certificateCharge ?? specs?.certificateCharge ?? 0);
 
   // 6. Subtotal
   const subtotal = Number(breakdown?.subtotal ?? (Math.round(((metalCost + centerCost + colorStoneCost + sideCost + sideColorStoneCost + labourCost + certCost) + Number.EPSILON) * 100) / 100));
