@@ -65,6 +65,7 @@ export const getDiamondPreviewUrl = (diamond) => {
     typeof diamond === 'object'
       ? diamond?.basicInfo?.slug ||
         diamond?.slug ||
+        slugify(diamond?.basicInfo?.title || diamond?.title) ||
         diamond?.basicInfo?.sku ||
         diamond?.sku ||
         diamond?.stockNumber ||
@@ -73,15 +74,7 @@ export const getDiamondPreviewUrl = (diamond) => {
       : diamond;
 
   if (!target) return null;
-  return `${getFrontBaseUrl()}/diamond/${encodeURIComponent(target)}`;
+  return `${getFrontBaseUrl()}/product/${encodeURIComponent(target)}`;
 };
 
-export const openDiamondPreview = (diamond) => {
-  if (!diamond) return false;
-  const url = getDiamondPreviewUrl(diamond);
-  if (url) {
-    window.open(url, '_blank', 'noopener,noreferrer');
-    return true;
-  }
-  return false;
-};
+export const openDiamondPreview = (diamond) => openProductPreview(diamond);

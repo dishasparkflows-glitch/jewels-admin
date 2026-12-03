@@ -11,7 +11,7 @@ import { IoDiamondOutline } from 'react-icons/io5';
 import { TbListDetails } from 'react-icons/tb';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
-import { diamondsAPI } from '../../api/services';
+import { productsAPI } from '../../api/services';
 import { uploadWithPresignedUrl, deleteUploadedFile } from '../../utils/uploadWithPresignedUrl';
 import { clearRequestCache } from '../../utils/requestCache';
 import Dropdown from '../../components/common/Dropdown';
@@ -154,23 +154,27 @@ export default function AddDiamonds() {
     const checkBatch = async () => {
       setIsValidating(true);
       try {
-        const payload = variants.map((v) => ({
-          carat: v.carat,
-          sku: v.sku,
-          typeId: typeObj?._id,
-          shapeId: shapeObj?._id,
-          colorId: colorObj?._id,
-          clarityId: clarityObj?._id,
-        }));
-
-        const res = await api.post('/diamonds/validate', { diamonds: payload });
+        const res = await api.get('/products/admin-list', {
+          params: {
+            productType: 'diamond',
+            status: 'all',
+            limit: 200,
+            ...(typeObj?._id ? { typeId: typeObj._id } : {}),
+            ...(shapeObj?._id ? { shapeId: shapeObj._id } : {}),
+            ...(colorObj?._id ? { colorId: colorObj._id } : {}),
+            ...(clarityObj?._id ? { clarityId: clarityObj._id } : {}),
+          },
+        });
         if (cancelled) return;
-        const existing = res.data?.data?.existingDiamonds || [];
+        const existing = Array.isArray(res.data?.data)
+          ? res.data.data
+          : (res.data?.data?.items || []);
 
         setVariants((prev) =>
           prev.map((v) => {
             const match = existing.find(
               (e) =>
+                e.basicInfo?.sku === v.sku ||
                 e.sku === v.sku ||
                 (parseFloat(e.carat) === parseFloat(v.carat) &&
                   String(e.typeId?._id || e.typeId) === String(typeObj?._id) &&
@@ -465,7 +469,7 @@ export default function AddDiamonds() {
     }
   };
 
-  // Publish All Variants (Step 5: Bulk Write Upsert Execution)
+  // Publish All Variants into Product Table (via Add / Update Product API)
   const handlePublishVariants = async () => {
     if (variants.length === 0) {
       toast.error('Please add at least one carat weight to generate variants');
@@ -485,39 +489,59 @@ export default function AddDiamonds() {
     try {
       setPublishing(true);
 
-      const payload = variants.map((v) => {
+      for (const v of variants) {
         const cleanTitle = v.title.trim();
         const cleanSku = v.sku.trim();
         const generatedSlug = cleanTitle
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-+|-+$/g, '');
-        return {
-          ...(v._id ? { _id: v._id } : {}),
+        const imgUrl = v.image?.url || globalImage || '';
+        const imgKey = v.image?.url ? (v.image.key || v.image.publicId || '') : (globalImageKey || '');
+        const imageObj = imgUrl ? { url: imgUrl, ...(imgKey ? { key: imgKey, publicId: imgKey } : {}) } : undefined;
+        const priceNum = Number(v.price) || 0;
+        const rateNum = Number(v.rate) || 0;
+        const caratNum = Number(v.carat);
+
+        const productPayload = {
+          productType: 'diamond',
           basicInfo: {
             title: cleanTitle,
             sku: cleanSku,
             slug: generatedSlug || cleanSku.toLowerCase(),
             description: '',
           },
-          carat: Number(v.carat),
-          rate: Number(v.rate) || 0,
-          price: Number(v.price) || 0,
-          typeId: typeObj?._id,
-          shapeId: shapeObj?._id,
-          colorId: colorObj?._id,
-          clarityId: clarityObj?._id,
-          image: v.image?.url
-            ? { url: v.image.url, ...(v.image.key ? { key: v.image.key } : {}) }
-            : globalImage
-            ? { url: globalImage, ...(globalImageKey ? { key: globalImageKey } : {}) }
-            : undefined,
+          pricing: {
+            mrp: priceNum,
+            salePrice: priceNum,
+            rate: rateNum,
+            baseCarat: caratNum,
+          },
+          carat: caratNum,
+          rate: rateNum,
+          price: priceNum,
+          typeId: typeObj._id,
+          shapeId: shapeObj._id,
+          colorId: colorObj._id,
+          clarityId: clarityObj._id,
+          ...(imageObj
+            ? { image: imageObj, images: [{ url: imageObj.url, publicId: imageObj.publicId || '' }] }
+            : {}),
           status: v.status || 'approved',
+          visibility: { web: true, app: true },
+          stockStatus: 'in_stock',
         };
-      });
 
-      await diamondsAPI.bulkCreate(payload);
+        if (v._id) {
+          await productsAPI.update(v._id, productPayload);
+          await api.patch(`/products/${v._id}/status`, { status: productPayload.status });
+        } else {
+          await productsAPI.create(productPayload);
+        }
+      }
+
       clearRequestCache('diamonds:');
+      clearRequestCache('products:');
       toast.success(`Successfully published ${variants.length} diamond variants!`);
       navigate('/diamonds');
     } catch (err) {

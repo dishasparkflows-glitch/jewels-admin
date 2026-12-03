@@ -12,7 +12,7 @@ import {
 import { IoDiamondOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
-import { diamondsAPI } from '../../api/services';
+import { productsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import { getMediaUrl } from '../../utils/imageUrl';
@@ -105,6 +105,8 @@ export default function DiamondsView() {
 
     try {
       const params = {
+        productType: 'diamond',
+        status: 'all',
         page,
         limit: pageSize,
         search: trimmedQ || undefined,
@@ -112,7 +114,7 @@ export default function DiamondsView() {
       if (typeFilter !== 'all') params.typeId = typeFilter;
       if (shapeFilter !== 'all') params.shapeId = shapeFilter;
 
-      const res = await api.get('/diamonds', { params, signal: controller.signal });
+      const res = await api.get('/products/admin-list', { params, signal: controller.signal });
       if (controller.signal.aborted) return;
 
       const items = res.data?.data?.items || res.data?.data || [];
@@ -170,9 +172,10 @@ export default function DiamondsView() {
   };
 
   const handleDelete = async (item) => {
+    const skuLabel = item.basicInfo?.sku || item.sku || item.basicInfo?.title || 'this diamond';
     const isConfirmed = await confirm({
       title: 'Delete Diamond',
-      message: `Are you sure you want to delete SKU "${item.sku}"? This action cannot be undone.`,
+      message: `Are you sure you want to delete SKU "${skuLabel}"? This action cannot be undone.`,
       confirmText: 'Delete',
       confirmVariant: 'danger',
       type: 'danger',
@@ -181,8 +184,9 @@ export default function DiamondsView() {
     if (!isConfirmed) return;
 
     try {
-      await diamondsAPI.delete(item._id);
+      await productsAPI.delete(item._id);
       clearRequestCache('diamonds:');
+      clearRequestCache('products:');
       toast.success('Diamond removed from stock');
       setDiamonds((prev) => prev.filter((d) => d._id !== item._id));
       setSelectedIds((prev) => {
@@ -232,8 +236,9 @@ export default function DiamondsView() {
 
     const idsToDelete = Array.from(selectedIds);
     try {
-      await api.post('/diamonds/bulk-delete', { ids: idsToDelete });
+      await productsAPI.bulkDelete(idsToDelete);
       clearRequestCache('diamonds:');
+      clearRequestCache('products:');
       setDiamonds((prev) => prev.filter((d) => !selectedIds.has(d._id)));
       setSelectedIds(new Set());
       setPagination((prev) => ({
@@ -270,8 +275,9 @@ export default function DiamondsView() {
           rating: 5,
         },
       };
-      await diamondsAPI.update(diamondId, payload);
+      await productsAPI.update(diamondId, payload);
       clearRequestCache('diamonds:');
+      clearRequestCache('products:');
       setDiamonds((prev) =>
         prev.map((item) =>
           item._id === diamondId ? { ...item, ...payload } : item
@@ -324,8 +330,9 @@ export default function DiamondsView() {
           ? { 'visibility.web': nextWeb }
           : { 'visibility.app': nextApp };
 
-      await diamondsAPI.update(diamondId, payload);
+      await productsAPI.update(diamondId, payload);
       clearRequestCache('diamonds:');
+      clearRequestCache('products:');
       toast.success(
         `${platform === 'web' ? 'Web' : 'App'} visibility ${
           (platform === 'web' ? nextWeb : nextApp) ? 'enabled' : 'disabled'
@@ -364,8 +371,9 @@ export default function DiamondsView() {
       setDiamonds((prev) =>
         prev.map((d) => (d._id === item._id ? { ...d, status: nextStatus } : d))
       );
-      await diamondsAPI.update(item._id, { status: nextStatus });
+      await api.patch(`/products/${item._id}/status`, { status: nextStatus });
       clearRequestCache('diamonds:');
+      clearRequestCache('products:');
       toast.success(`Status updated to ${nextStatus === 'approved' ? 'Approved' : 'Draft'}`);
     } catch {
       toast.error('Failed to update status');
@@ -376,10 +384,10 @@ export default function DiamondsView() {
   // Open Edit Modal
   const handleOpenEdit = async (item) => {
     const data = await fetchLookups();
-    const currTypes = data?.types || types;
-    const currShapes = data?.shapes || shapes;
-    const currColors = data?.colors || colors;
-    const currClarities = data?.clarities || clarities;
+    const currTypes = data?.diamondTypes || data?.types || types;
+    const currShapes = data?.diamondShapes || data?.shapes || shapes;
+    const currColors = data?.diamondColors || data?.colors || colors;
+    const currClarities = data?.diamondClarities || data?.clarities || clarities;
 
     setEditingDiamond(item);
     setEditSku(item.basicInfo?.sku || '');
@@ -461,6 +469,7 @@ export default function DiamondsView() {
       const cleanTitle = editTitle.trim();
       const cleanSku = editSku.trim();
       const payload = {
+        productType: 'diamond',
         basicInfo: {
           ...(editingDiamond.basicInfo || {}),
           sku: cleanSku,
@@ -477,13 +486,23 @@ export default function DiamondsView() {
         carat: caratNum,
         rate: parseFloat(editRate) || 0,
         price: priceNum,
-        status: editStatus,
+        pricing: {
+          ...(editingDiamond.pricing || {}),
+          mrp: priceNum,
+          salePrice: priceNum,
+          rate: parseFloat(editRate) || 0,
+          baseCarat: caratNum,
+        },
         image: editImageUrl ? { url: editImageUrl } : null,
+        images: editImageUrl ? [{ url: editImageUrl }] : [],
       };
 
-      const res = await diamondsAPI.update(editingDiamond._id, payload);
+      await productsAPI.update(editingDiamond._id, payload);
+      if (editStatus && editStatus !== (editingDiamond.status || 'approved')) {
+        await api.patch(`/products/${editingDiamond._id}/status`, { status: editStatus });
+      }
       clearRequestCache('diamonds:');
-      const updatedItem = res.data?.data || res.data || payload;
+      clearRequestCache('products:');
 
       setDiamonds((prev) =>
         prev.map((d) => {
@@ -491,12 +510,12 @@ export default function DiamondsView() {
             return {
               ...d,
               ...payload,
+              status: editStatus,
               typeId: types.find((t) => t._id === editTypeId) || d.typeId,
               shapeId: shapes.find((s) => s._id === editShapeId) || d.shapeId,
               colorId: colors.find((c) => c._id === editColorId) || d.colorId,
               clarityId: clarities.find((cl) => cl._id === editClarityId) || d.clarityId,
               image: payload.image,
-              ...(typeof updatedItem === 'object' ? updatedItem : {}),
             };
           }
           return d;
@@ -691,7 +710,7 @@ export default function DiamondsView() {
                           onClick={(e) => {
                             if (thumbUrl) {
                               e.stopPropagation();
-                              openImagePreview(thumbUrl, { title: item.title });
+                              openImagePreview(thumbUrl, { title: item.basicInfo?.title || item.title });
                             }
                           }}
                           className="w-11 h-11 rounded-lg bg-[#faf6f0] border border-stone-200/90 overflow-hidden flex items-center justify-center shrink-0"
@@ -880,7 +899,7 @@ export default function DiamondsView() {
                             onClick={(e) => {
                               if (thumbUrl) {
                                 e.stopPropagation();
-                                openImagePreview(thumbUrl, { title: item.title });
+                                openImagePreview(thumbUrl, { title: item.basicInfo?.title || item.title });
                               }
                             }}
                             className={`w-10 h-10 rounded-lg bg-[#faf6f0] border border-stone-200/90 overflow-hidden flex items-center justify-center shrink-0 shadow-2xs group-hover:border-[#8b6f4e]/40 transition-colors ${
@@ -891,7 +910,7 @@ export default function DiamondsView() {
                             {thumbUrl ? (
                               <img
                                 src={thumbUrl}
-                                alt={item.title}
+                                alt={item.basicInfo?.title || item.title}
                                 className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                                 loading="lazy"
                                 onError={(e) => {
