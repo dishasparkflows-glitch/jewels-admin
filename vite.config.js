@@ -7,6 +7,9 @@ export default defineConfig({
   server: {
     port: 5175,
     host: true,
+    watch: {
+      ignored: ['**/.vite-check/**', '**/dist/**'],
+    },
     headers: {
       'Permissions-Policy': 'unload=(*)',
     },

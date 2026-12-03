@@ -1,3 +1,24 @@
+import { POLYGON_SHAPE_CLIPS, SVG_SHAPE_PATHS } from './collectionShapeBuilder';
+
+const SvgPreviewRow = ({ path, alternateClip = null }) => (
+  <div className="grid grid-cols-4 gap-1 h-10 w-full items-center">
+    {[0, 1, 2, 3].map((i) => (
+      <div key={i} className="flex items-center justify-center h-9 w-full">
+        {alternateClip ? (
+          <div
+            className="h-7 w-7 bg-current opacity-60"
+            style={{ clipPath: i % 2 === 0 ? alternateClip[0] : alternateClip[1] }}
+          />
+        ) : (
+          <svg viewBox="0 0 1 1" className="h-7 w-7 fill-current opacity-60">
+            <path d={path} />
+          </svg>
+        )}
+      </div>
+    ))}
+  </div>
+);
+
 export const COLLECTION_LAYOUT_OPTIONS = [
   {
     key: 'bento_collage',
@@ -270,6 +291,100 @@ export const COLLECTION_LAYOUT_OPTIONS = [
           <div key={i} className="rounded-tl-xl rounded-br-xl rounded-tr-[2px] rounded-bl-[2px] bg-current opacity-55" />
         ))}
       </div>
+    ),
+  },
+  {
+    key: 'heart_lockets',
+    label: 'Heart Lockets',
+    hint: 'Romantic heart cameo',
+    preview: <SvgPreviewRow path={SVG_SHAPE_PATHS.heart} />,
+  },
+  {
+    key: 'teardrop_pear',
+    label: 'Pear / Teardrop',
+    hint: 'Signature pear cut',
+    preview: <SvgPreviewRow path={SVG_SHAPE_PATHS.teardrop} />,
+  },
+  {
+    key: 'marquise_eyes',
+    label: 'Marquise Cut',
+    hint: 'Pointed oval silhouettes',
+    preview: <SvgPreviewRow path={SVG_SHAPE_PATHS.marquise} />,
+  },
+  {
+    key: 'cushion_squircles',
+    label: 'Cushion Cut',
+    hint: 'Softly sculpted squircles',
+    preview: <SvgPreviewRow path={SVG_SHAPE_PATHS.cushion} />,
+  },
+  {
+    key: 'shield_crests',
+    label: 'Royal Crest',
+    hint: 'Heritage shield frames',
+    preview: <SvgPreviewRow path={SVG_SHAPE_PATHS.shield} />,
+  },
+  {
+    key: 'scallop_florals',
+    label: 'Quatrefoil Clover',
+    hint: 'Scalloped floral motif',
+    preview: <SvgPreviewRow path={SVG_SHAPE_PATHS.scallop} />,
+  },
+  {
+    key: 'starburst_gems',
+    label: 'Starburst 8-Pt',
+    hint: 'Radiant star facets',
+    preview: <SvgPreviewRow alternateClip={[POLYGON_SHAPE_CLIPS.star, POLYGON_SHAPE_CLIPS.star]} />,
+  },
+  {
+    key: 'ticket_notches',
+    label: 'Ticket Stamp',
+    hint: 'Beveled luxury notch',
+    preview: <SvgPreviewRow alternateClip={[POLYGON_SHAPE_CLIPS.ticket, POLYGON_SHAPE_CLIPS.ticket]} />,
+  },
+  {
+    key: 'pentagon_gems',
+    label: 'Pentagon Crown',
+    hint: '5-sided gem frames',
+    preview: <SvgPreviewRow alternateClip={[POLYGON_SHAPE_CLIPS.pentagon, POLYGON_SHAPE_CLIPS.pentagon]} />,
+  },
+  {
+    key: 'center_spotlight',
+    label: 'Center Spotlight',
+    hint: 'Focal showcase center',
+    preview: (
+      <div className="grid grid-cols-4 gap-1 h-10 w-full">
+        <div className="grid grid-rows-2 gap-0.5">
+          <div className="rounded-[2px] bg-current opacity-40" />
+          <div className="rounded-[2px] bg-current opacity-40" />
+        </div>
+        <div className="col-span-2 rounded-[3px] bg-current opacity-75" />
+        <div className="rounded-[2px] bg-current opacity-50" />
+      </div>
+    ),
+  },
+  {
+    key: 'tiered_arch_trio',
+    label: 'Stepped Arches',
+    hint: 'Alternating gallery domes',
+    preview: (
+      <div className="grid grid-cols-4 gap-1 h-10 w-full items-center">
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className={`rounded-t-full rounded-b-[2px] bg-current opacity-55 ${
+              i % 2 === 1 ? 'h-8 -translate-y-0.5' : 'h-8 translate-y-0.5'
+            }`}
+          />
+        ))}
+      </div>
+    ),
+  },
+  {
+    key: 'diamond_mosaic',
+    label: 'Faceted Mosaic',
+    hint: 'Diamond & octagon mix',
+    preview: (
+      <SvgPreviewRow alternateClip={[POLYGON_SHAPE_CLIPS.diamond, POLYGON_SHAPE_CLIPS.octagon]} />
     ),
   },
 ];

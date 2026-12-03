@@ -29,6 +29,17 @@ import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
 import Dropdown from '../../components/common/Dropdown';
 import { COLLECTION_LAYOUT_OPTIONS } from '../../config/collectionLayouts';
+import {
+  DEFAULT_CUSTOM_LAYOUT_CONFIG,
+  CUSTOM_GRID_OPTIONS,
+  CUSTOM_SHAPE_OPTIONS,
+  ASPECT_RATIO_OPTIONS,
+  LABEL_STYLE_OPTIONS,
+  FRAME_STYLE_OPTIONS,
+  GAP_OPTIONS,
+  InteractivePolygonEditor,
+  CustomLayoutPreview,
+} from '../../config/collectionShapeBuilder';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { savePendingThemeMedia } from '../../utils/savePendingThemeMedia';
@@ -166,9 +177,12 @@ export default function BannersView() {
 
   // Modal open state for Add / Edit Banner
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [isLayoutPickerOpen, setIsLayoutPickerOpen] = useState(false);
+  const [layoutPickerTab, setLayoutPickerTab] = useState('presets');
 
   const handleCloseModal = () => {
     setIsFormModalOpen(false);
+    setIsLayoutPickerOpen(false);
     resetForm();
     setEditingBanner(null);
     if (location.pathname.includes('/edit/') || location.pathname.endsWith('/new')) {
@@ -211,6 +225,7 @@ export default function BannersView() {
   const [endDate, setEndDate] = useState('');
   const [collectionImages, setCollectionImages] = useState([]);
   const [collectionLayout, setCollectionLayout] = useState('bento_collage');
+  const [collectionLayoutConfig, setCollectionLayoutConfig] = useState(DEFAULT_CUSTOM_LAYOUT_CONFIG);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedMenuItemIds, setSelectedMenuItemIds] = useState([]);
   const [, setNavigationCategories] = useState([]);
@@ -455,6 +470,14 @@ export default function BannersView() {
     setSelectedMenuItemIds((banner.display?.menuItemIds || []).map((i) => String(i?._id || i)));
 
     setCollectionLayout(banner.collectionLayout || 'bento_collage');
+    setCollectionLayoutConfig({
+      ...DEFAULT_CUSTOM_LAYOUT_CONFIG,
+      ...(banner.collectionLayoutConfig || {}),
+      corners: {
+        ...DEFAULT_CUSTOM_LAYOUT_CONFIG.corners,
+        ...(banner.collectionLayoutConfig?.corners || {}),
+      },
+    });
     setCollectionImages((banner.collectionImages?.length ? banner.collectionImages : (banner.image?.url ? [banner.image] : [])).map((img, idx) => ({
       _id: img._id,
       url: img.url,
@@ -487,6 +510,8 @@ export default function BannersView() {
     setEndDate('');
     setCollectionImages([]);
     setCollectionLayout('bento_collage');
+    setCollectionLayoutConfig(DEFAULT_CUSTOM_LAYOUT_CONFIG);
+    setLayoutPickerTab('presets');
     setSelectedCategory('');
     setSelectedMenuItemIds([]);
     setThemeId('');
@@ -650,6 +675,8 @@ export default function BannersView() {
 
       if (effectiveType === 'collectionbanner') {
         payload.collectionLayout = collectionLayout || 'bento_collage';
+        payload.collectionLayoutConfig =
+          collectionLayout === 'custom' ? collectionLayoutConfig : null;
       }
       if (effectiveType === 'collectionbanner' && collectionImages.length > 0) {
         payload.collectionImages = collectionImages
@@ -1054,6 +1081,7 @@ export default function BannersView() {
                       className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer"
                     />
                   </th>
+                  <th className="py-3 px-3 text-center w-14 whitespace-nowrap">SR NO</th>
                   <th className="py-3 px-4 whitespace-nowrap">PREVIEW</th>
                   <th className="py-3 px-4 whitespace-nowrap">
                     {currentBannerType.key === 'categorybanner' ? 'CATEGORY' : 'TITLE'}
@@ -1068,14 +1096,14 @@ export default function BannersView() {
               <tbody className="divide-y divide-stone-100 text-xs sm:text-[13px] text-stone-700">
                 {loading ? (
                   <tr>
-                    <td colSpan="7" className="py-16 text-center text-stone-400">
+                    <td colSpan="8" className="py-16 text-center text-stone-400">
                       <div className="w-7 h-7 border-2 border-stone-300 border-t-[#8a6d4b] rounded-full animate-spin mx-auto mb-3" />
                       <span>Loading banners...</span>
                     </td>
                   </tr>
                 ) : banners.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="py-16 text-center text-stone-400">
+                    <td colSpan="8" className="py-16 text-center text-stone-400">
                       <HiOutlinePhotograph className="w-10 h-10 mx-auto text-stone-300 mb-2 stroke-1" />
                       <p className="text-sm font-medium text-stone-600">No {currentBannerType.label}s found</p>
                       <p className="text-xs text-stone-400 mt-1">
@@ -1084,7 +1112,7 @@ export default function BannersView() {
                     </td>
                   </tr>
                 ) : (
-                  paginatedItems.map((banner) => {
+                  paginatedItems.map((banner, idx) => {
                     const bTitle = currentBannerType.key === 'categorybanner'
                       ? (banner.display?.categoryId?.name || categories.find((c) => String(c._id) === String(banner.display?.categoryId?._id || banner.display?.categoryId))?.name || banner.content?.title || 'Category Banner')
                       : (banner.content?.title || 'Untitled Banner');
@@ -1120,6 +1148,11 @@ export default function BannersView() {
                             }}
                             className="rounded border-stone-300 text-[#8a6d4b] focus:ring-[#8a6d4b] cursor-pointer"
                           />
+                        </td>
+
+                        {/* SR NO */}
+                        <td className="py-3.5 px-3 text-center text-xs text-stone-500 font-mono font-medium whitespace-nowrap">
+                          {(currentPage - 1) * pageSize + idx + 1}
                         </td>
 
                         {/* PREVIEW */}
@@ -1590,42 +1623,52 @@ export default function BannersView() {
                   {/* Collection Banners Layout Selector & Grid Slots (4 items) */}
                   {currentBannerType.key === 'collectionbanner' && (
                     <div className="space-y-4">
-                      {/* Layout & Shape Selector */}
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="block text-xs font-semibold text-stone-700">
-                            Storefront Display Layout &amp; Shape ({COLLECTION_LAYOUT_OPTIONS.length})
-                          </label>
-                          <span className="text-[11px] text-stone-400">
-                            Choose how this collection appears on the homepage
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-[250px] overflow-y-auto pr-1">
-                          {COLLECTION_LAYOUT_OPTIONS.map((opt) => {
-                            const isSelected = collectionLayout === opt.key;
-                            return (
+                      {/* Selected Layout Summary + Popup Trigger Button */}
+                      {(() => {
+                        const isCustom = collectionLayout === 'custom';
+                        const selectedLayout =
+                          COLLECTION_LAYOUT_OPTIONS.find((opt) => opt.key === collectionLayout) ||
+                          COLLECTION_LAYOUT_OPTIONS[0];
+
+                        return (
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="block text-xs font-semibold text-stone-700">
+                                Storefront Display Layout &amp; Shape ({COLLECTION_LAYOUT_OPTIONS.length} + Custom)
+                              </label>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-stone-200 bg-[#f8fafc] p-3 sm:p-3.5">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-24 sm:w-28 shrink-0 rounded-lg border border-[#8a6d4b]/35 bg-white p-2 shadow-2xs text-[#8a6d4b]">
+                                  {isCustom ? (
+                                    <CustomLayoutPreview config={collectionLayoutConfig} compact />
+                                  ) : (
+                                    selectedLayout?.preview
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <span className="inline-flex items-center rounded-full bg-[#8a6d4b]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#8a6d4b]">
+                                    {isCustom ? 'Custom Builder' : 'Selected Layout'}
+                                  </span>
+                                </div>
+                              </div>
+
                               <button
-                                key={opt.key}
                                 type="button"
-                                onClick={() => setCollectionLayout(opt.key)}
-                                className={`text-left rounded-xl border p-2.5 transition-all cursor-pointer ${
-                                  isSelected
-                                    ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b] ring-1 ring-[#8a6d4b]'
-                                    : 'border-stone-200 bg-white text-stone-500 hover:border-stone-300 hover:text-stone-700'
-                                }`}
+                                onClick={() => {
+                                  setLayoutPickerTab(isCustom ? 'custom' : 'presets');
+                                  setIsLayoutPickerOpen(true);
+                                }}
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#8a6d4b] bg-white px-4 py-2 text-xs font-semibold text-[#8a6d4b] hover:bg-[#8a6d4b] hover:text-white transition cursor-pointer shadow-2xs"
                               >
-                                <div className="mb-2">{opt.preview}</div>
-                                <p className="text-[11px] font-bold text-stone-800 leading-tight truncate">
-                                  {opt.label}
-                                </p>
-                                <p className="text-[9.5px] text-stone-400 truncate mt-0.5">
-                                  {opt.hint}
-                                </p>
+                                <HiOutlineViewGrid className="h-4 w-4" />
+                                <span>Choose / Build Shape</span>
                               </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       <div className="flex items-center justify-between">
                         <label className="block text-xs font-semibold text-stone-700">
@@ -1749,6 +1792,397 @@ export default function BannersView() {
                     <span>{editingBanner ? 'Update Banner' : 'Publish Banner'}</span>
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        ), document.body)}
+
+        {/* ─── STOREFRONT DISPLAY LAYOUT & SHAPE POPUP MODAL ─── */}
+        {isLayoutPickerOpen && createPortal((
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Choose or build storefront display layout and shape"
+            className="fixed inset-0 z-[10005] flex items-center justify-center bg-stone-900/65 p-3 sm:p-5 backdrop-blur-xs animate-fadeIn"
+            onClick={() => setIsLayoutPickerOpen(false)}
+          >
+            <div
+              className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200 bg-white shadow-2xl animate-scaleIn"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 sm:px-6 py-4 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-[#8a6d4b] shadow-2xs">
+                    <HiOutlineViewGrid className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-stone-900 font-playfair tracking-tight">
+                      Storefront Display Layout &amp; Shape
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-stone-500">
+                      Pick from {COLLECTION_LAYOUT_OPTIONS.length} curated shapes or design your own custom shape &amp; grid.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex rounded-xl border border-stone-200 bg-stone-100/80 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setLayoutPickerTab('presets')}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        layoutPickerTab === 'presets'
+                          ? 'bg-white text-stone-900 shadow-2xs'
+                          : 'text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      Presets ({COLLECTION_LAYOUT_OPTIONS.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLayoutPickerTab('custom')}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        layoutPickerTab === 'custom'
+                          ? 'bg-[#8a6d4b] text-white shadow-2xs'
+                          : 'text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      <HiOutlineAdjustments className="h-3.5 w-3.5" />
+                      <span>Custom Shape Builder</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsLayoutPickerOpen(false)}
+                    aria-label="Close layout selector"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition cursor-pointer"
+                  >
+                    <HiOutlineX className="h-4 w-4 stroke-2" />
+                  </button>
+                </div>
+              </div>
+
+              {layoutPickerTab === 'presets' ? (
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                    {COLLECTION_LAYOUT_OPTIONS.map((opt) => {
+                      const isSelected = collectionLayout === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => {
+                            setCollectionLayout(opt.key);
+                            setIsLayoutPickerOpen(false);
+                          }}
+                          className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${
+                            isSelected
+                              ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b] ring-1 ring-[#8a6d4b] shadow-xs'
+                              : 'border-stone-200 bg-white text-stone-500 hover:border-stone-300 hover:text-stone-700 hover:shadow-2xs'
+                          }`}
+                        >
+                          <div className="mb-2.5">{opt.preview}</div>
+                          <p className="text-xs font-bold text-stone-800 leading-tight truncate">
+                            {opt.label}
+                          </p>
+                          <p className="text-[10px] text-stone-400 truncate mt-0.5">
+                            {opt.hint}
+                          </p>
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() => setLayoutPickerTab('custom')}
+                      className={`text-left rounded-xl border-2 border-dashed p-3 transition-all cursor-pointer ${
+                        collectionLayout === 'custom'
+                          ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b]'
+                          : 'border-[#8a6d4b]/45 bg-[#faf8f5] text-[#8a6d4b] hover:border-[#8a6d4b] hover:bg-[#8a6d4b]/5'
+                      }`}
+                    >
+                      <div className="mb-2.5 flex h-10 items-center justify-center rounded-lg bg-[#8a6d4b]/10">
+                        <HiOutlineAdjustments className="h-5 w-5" />
+                      </div>
+                      <p className="text-xs font-bold text-stone-900 leading-tight truncate">
+                        Create Custom Shape
+                      </p>
+                      <p className="text-[10px] text-stone-500 truncate mt-0.5">
+                        Polygon, corners &amp; grid
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div className="lg:col-span-7 space-y-4">
+                      {/* 1. Grid Arrangement */}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-stone-800">
+                          1. Grid &amp; Card Arrangement
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {CUSTOM_GRID_OPTIONS.map((g) => (
+                            <button
+                              key={g.key}
+                              type="button"
+                              onClick={() =>
+                                setCollectionLayoutConfig((prev) => ({ ...prev, gridStyle: g.key }))
+                              }
+                              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                                collectionLayoutConfig.gridStyle === g.key
+                                  ? 'border-[#8a6d4b] bg-[#8a6d4b] text-white shadow-2xs'
+                                  : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
+                              }`}
+                            >
+                              {g.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 2. Frame Shape */}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-stone-800">
+                          2. Frame Shape &amp; Silhouette
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {CUSTOM_SHAPE_OPTIONS.map((s) => (
+                            <button
+                              key={s.key}
+                              type="button"
+                              onClick={() =>
+                                setCollectionLayoutConfig((prev) => ({ ...prev, shape: s.key }))
+                              }
+                              className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                                collectionLayoutConfig.shape === s.key
+                                  ? 'border-[#8a6d4b] bg-[#8a6d4b] text-white shadow-2xs'
+                                  : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
+                              }`}
+                            >
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Shape-specific parameters */}
+                      {collectionLayoutConfig.shape === 'rounded' && (
+                        <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 space-y-1.5">
+                          <div className="flex justify-between text-[11px] font-semibold text-stone-700">
+                            <span>Corner Roundness</span>
+                            <span>{collectionLayoutConfig.cornerRadius}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={64}
+                            value={collectionLayoutConfig.cornerRadius ?? 20}
+                            onChange={(e) =>
+                              setCollectionLayoutConfig((prev) => ({
+                                ...prev,
+                                cornerRadius: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full accent-[#8a6d4b]"
+                          />
+                        </div>
+                      )}
+
+                      {collectionLayoutConfig.shape === 'ngon' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-semibold text-stone-700">
+                              <span>Polygon Sides</span>
+                              <span>{collectionLayoutConfig.sides} sides</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={3}
+                              max={16}
+                              value={collectionLayoutConfig.sides ?? 6}
+                              onChange={(e) =>
+                                setCollectionLayoutConfig((prev) => ({
+                                  ...prev,
+                                  sides: Number(e.target.value),
+                                }))
+                              }
+                              className="w-full accent-[#8a6d4b]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-semibold text-stone-700">
+                              <span>Rotation Angle</span>
+                              <span>{collectionLayoutConfig.rotation}°</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={360}
+                              step={5}
+                              value={collectionLayoutConfig.rotation ?? 0}
+                              onChange={(e) =>
+                                setCollectionLayoutConfig((prev) => ({
+                                  ...prev,
+                                  rotation: Number(e.target.value),
+                                }))
+                              }
+                              className="w-full accent-[#8a6d4b]"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {collectionLayoutConfig.shape === 'custom_corners' && (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+                          {[
+                            { key: 'tl', label: 'Top Left' },
+                            { key: 'tr', label: 'Top Right' },
+                            { key: 'br', label: 'Bottom Right' },
+                            { key: 'bl', label: 'Bottom Left' },
+                          ].map((corner) => (
+                            <div key={corner.key} className="space-y-1">
+                              <div className="flex justify-between text-[10px] font-semibold text-stone-700">
+                                <span>{corner.label}</span>
+                                <span>{collectionLayoutConfig.corners?.[corner.key] ?? 16}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={0}
+                                max={50}
+                                value={collectionLayoutConfig.corners?.[corner.key] ?? 16}
+                                onChange={(e) =>
+                                  setCollectionLayoutConfig((prev) => ({
+                                    ...prev,
+                                    corners: {
+                                      ...(prev.corners || {}),
+                                      [corner.key]: Number(e.target.value),
+                                    },
+                                  }))
+                                }
+                                className="w-full accent-[#8a6d4b]"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {collectionLayoutConfig.shape === 'custom_clip' && (
+                        <InteractivePolygonEditor
+                          value={collectionLayoutConfig.customClipPath}
+                          onChange={(nextClip) =>
+                            setCollectionLayoutConfig((prev) => ({ ...prev, customClipPath: nextClip }))
+                          }
+                        />
+                      )}
+
+                      {/* 3. Aspect Ratio, Label, Frame & Gap */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-stone-700">Aspect</label>
+                          <select
+                            value={collectionLayoutConfig.aspectRatio || '4/3'}
+                            onChange={(e) =>
+                              setCollectionLayoutConfig((prev) => ({ ...prev, aspectRatio: e.target.value }))
+                            }
+                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-800 focus:border-[#8a6d4b] focus:outline-none"
+                          >
+                            {ASPECT_RATIO_OPTIONS.map((o) => (
+                              <option key={o.key} value={o.key}>{o.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-stone-700">Label Style</label>
+                          <select
+                            value={collectionLayoutConfig.labelStyle || 'gradient'}
+                            onChange={(e) =>
+                              setCollectionLayoutConfig((prev) => ({ ...prev, labelStyle: e.target.value }))
+                            }
+                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-800 focus:border-[#8a6d4b] focus:outline-none"
+                          >
+                            {LABEL_STYLE_OPTIONS.map((o) => (
+                              <option key={o.key} value={o.key}>{o.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-stone-700">Frame Mat</label>
+                          <select
+                            value={collectionLayoutConfig.frameStyle || 'clean'}
+                            onChange={(e) =>
+                              setCollectionLayoutConfig((prev) => ({ ...prev, frameStyle: e.target.value }))
+                            }
+                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-800 focus:border-[#8a6d4b] focus:outline-none"
+                          >
+                            {FRAME_STYLE_OPTIONS.map((o) => (
+                              <option key={o.key} value={o.key}>{o.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-stone-700">Spacing</label>
+                          <select
+                            value={collectionLayoutConfig.gap || 'normal'}
+                            onChange={(e) =>
+                              setCollectionLayoutConfig((prev) => ({ ...prev, gap: e.target.value }))
+                            }
+                            className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-800 focus:border-[#8a6d4b] focus:outline-none"
+                          >
+                            {GAP_OPTIONS.map((o) => (
+                              <option key={o.key} value={o.key}>{o.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right: Live Preview Pane */}
+                    <div className="lg:col-span-5">
+                      <div className="sticky top-0 rounded-2xl border border-stone-200 bg-[#f8fafc] p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-stone-900">Live Collection Preview</span>
+                          <span className="rounded-full bg-[#8a6d4b]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#8a6d4b]">
+                            Storefront Match
+                          </span>
+                        </div>
+                        <div className="rounded-xl border border-stone-200/80 bg-white p-3.5 shadow-2xs">
+                          <CustomLayoutPreview
+                            config={collectionLayoutConfig}
+                            images={collectionImages.map((img) => ({ ...img, url: getMediaUrl(img.url) }))}
+                          />
+                        </div>
+                        <p className="text-[11px] text-stone-500">
+                          Uses your uploaded tile images when present. Shapes scale responsively on desktop and mobile.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-3 border-t border-stone-200 bg-stone-50/80 px-5 sm:px-6 py-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsLayoutPickerOpen(false)}
+                  className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 transition cursor-pointer"
+                >
+                  Close
+                </button>
+                {layoutPickerTab === 'custom' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCollectionLayout('custom');
+                      setIsLayoutPickerOpen(false);
+                    }}
+                    className="rounded-xl bg-[#8a6d4b] px-5 py-2 text-xs font-semibold text-white hover:bg-[#755a3b] transition cursor-pointer shadow-xs"
+                  >
+                    Apply Custom Layout &amp; Shape
+                  </button>
+                )}
               </div>
             </div>
           </div>
