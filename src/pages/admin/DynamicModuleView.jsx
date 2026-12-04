@@ -220,13 +220,17 @@ const DynamicModuleView = () => {
           sizeChartKey: '',
           iconKey: '',
           bannerKey: '',
-          sizingConfig: {
-            isScalable: false,
-            sizeLabel: 'Size',
-            baseSize: 7.0,
-            stepSize: 1.0,
-            percentPerStep: 2.5,
-          },
+          sizingConfig: [
+            {
+              _isNew: true,
+              sizeType: '',
+              isScalable: false,
+              sizeLabel: 'Size',
+              baseSize: 7.0,
+              stepSize: 1.0,
+              percentPerStep: 2.5,
+            },
+          ],
         }
         : {};
       setPendingThemeImages({});
@@ -259,24 +263,40 @@ const DynamicModuleView = () => {
       initial.type = row.type || 'category';
       initial.order = row.order !== undefined && row.order !== null ? Number(row.order) : 0;
 
-      const isRing = String(row.name || '').toLowerCase().includes('ring') && !String(row.name || '').toLowerCase().includes('earring');
-      const isBangle = String(row.name || '').toLowerCase().includes('bangle');
-      const isNecklace = String(row.name || '').toLowerCase().includes('necklace');
-      const isBracelet = !isBangle && String(row.name || '').toLowerCase().includes('bracelet');
+      const rawRules = Array.isArray(row.sizingConfig)
+        ? row.sizingConfig
+        : row.sizingConfig && typeof row.sizingConfig === 'object'
+          ? [row.sizingConfig]
+          : [];
 
-      const defaultIsScalable = Boolean(row.sizingConfig?.isScalable ?? (isRing || isBangle || isBracelet || isNecklace));
-      const defaultLabel = row.sizingConfig?.sizeLabel || (isRing ? 'Size (US)' : isBangle ? 'Bangle Size' : (isBracelet || isNecklace) ? 'Length (Inch)' : 'Size');
-      const defaultBase = row.sizingConfig?.baseSize !== undefined ? Number(row.sizingConfig.baseSize) : (isBangle ? 2.4 : isNecklace ? 16.0 : 7.0);
-      const defaultStep = row.sizingConfig?.stepSize !== undefined ? Number(row.sizingConfig.stepSize) : (isBangle ? 0.2 : isNecklace ? 2.0 : isBracelet ? 0.5 : 1.0);
-      const defaultPercent = row.sizingConfig?.percentPerStep !== undefined ? Number(row.sizingConfig.percentPerStep) : (isBangle ? 4.0 : isNecklace ? 10.0 : isBracelet ? 3.0 : 2.5);
+      const lowerCatName = String(row.name || '').toLowerCase();
+      const isRing = lowerCatName.includes('ring') && !lowerCatName.includes('earring');
+      const isBangle = lowerCatName.includes('bangle');
+      const isNecklace = lowerCatName.includes('necklace');
+      const isBracelet = !isBangle && lowerCatName.includes('bracelet');
 
-      initial.sizingConfig = {
-        isScalable: defaultIsScalable,
-        sizeLabel: defaultLabel,
-        baseSize: defaultBase,
-        stepSize: defaultStep,
-        percentPerStep: defaultPercent,
-      };
+      initial.sizingConfig =
+        rawRules.length > 0
+          ? rawRules.map((cfg) => ({
+            ...(cfg._id ? { _id: cfg._id } : {}),
+            sizeType: cfg.sizeType || '',
+            isScalable: Boolean(cfg.isScalable),
+            sizeLabel: cfg.sizeLabel || 'Size',
+            baseSize: cfg.baseSize !== undefined ? Number(cfg.baseSize) : 7.0,
+            stepSize: cfg.stepSize !== undefined ? Number(cfg.stepSize) : 1.0,
+            percentPerStep: cfg.percentPerStep !== undefined ? Number(cfg.percentPerStep) : 2.5,
+          }))
+          : [
+            {
+              _isNew: true,
+              sizeType: isRing ? 'Ring' : isBangle ? 'Bangle' : isBracelet ? 'Bracelet' : isNecklace ? 'Necklace' : '',
+              isScalable: Boolean(isRing || isBangle || isBracelet || isNecklace),
+              sizeLabel: isRing ? 'Size (US)' : isBangle ? 'Bangle Size' : (isBracelet || isNecklace) ? 'Length (Inch)' : 'Size',
+              baseSize: isBangle ? 2.4 : isNecklace ? 16.0 : 7.0,
+              stepSize: isBangle ? 0.2 : isNecklace ? 2.0 : isBracelet ? 0.5 : 1.0,
+              percentPerStep: isBangle ? 4.0 : isNecklace ? 10.0 : isBracelet ? 3.0 : 2.5,
+            },
+          ];
     }
     if (config.fields) {
       config.fields.forEach((f) => {
@@ -682,14 +702,21 @@ const DynamicModuleView = () => {
         delete payload.iconKey;
         delete payload.bannerKey;
         delete payload.sizeChartKey;
-        if (payload.sizingConfig) {
-          payload.sizingConfig = {
-            isScalable: Boolean(payload.sizingConfig.isScalable),
-            sizeLabel: (payload.sizingConfig.sizeLabel || 'Size').trim(),
-            baseSize: Number(payload.sizingConfig.baseSize ?? 7.0),
-            stepSize: Number(payload.sizingConfig.stepSize ?? 1.0) || 1.0,
-            percentPerStep: Number(payload.sizingConfig.percentPerStep ?? 2.5),
-          };
+        if (payload.sizingConfig !== undefined) {
+          const rawRules = Array.isArray(payload.sizingConfig)
+            ? payload.sizingConfig
+            : payload.sizingConfig && typeof payload.sizingConfig === 'object'
+              ? [payload.sizingConfig]
+              : [];
+          payload.sizingConfig = rawRules.map((cfg) => ({
+            ...(cfg._id ? { _id: cfg._id } : {}),
+            sizeType: (cfg.sizeType || '').trim(),
+            isScalable: Boolean(cfg.isScalable),
+            sizeLabel: (cfg.sizeLabel || 'Size').trim(),
+            baseSize: Number(cfg.baseSize ?? 7.0),
+            stepSize: Number(cfg.stepSize ?? 1.0) || 1.0,
+            percentPerStep: Number(cfg.percentPerStep ?? 2.5),
+          }));
         }
         if (Array.isArray(payload.promoBanners)) {
           payload.promoBanners = payload.promoBanners
@@ -1784,14 +1811,23 @@ const DynamicModuleView = () => {
                                   {row.promoBanners.length} Promo Banner{row.promoBanners.length > 1 ? 's' : ''}
                                 </span>
                               )}
-                              {isCategoryPage && row.sizingConfig?.isScalable && (
-                                <span
-                                  className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200/60 text-[10px] font-medium"
-                                  title={`Base ${row.sizingConfig.baseSize}, Step ${row.sizingConfig.stepSize}, ±${row.sizingConfig.percentPerStep}%`}
-                                >
-                                  📏 Scalable ({row.sizingConfig.sizeLabel || 'Size'})
-                                </span>
-                              )}
+                              {isCategoryPage &&
+                                (Array.isArray(row.sizingConfig)
+                                  ? row.sizingConfig
+                                  : row.sizingConfig
+                                    ? [row.sizingConfig]
+                                    : []
+                                )
+                                  .filter((cfg) => cfg?.isScalable)
+                                  .map((cfg, cfgIdx) => (
+                                    <span
+                                      key={cfg._id || cfg.sizeType || cfgIdx}
+                                      className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200/60 text-[10px] font-medium"
+                                      title={`${cfg.sizeType ? `${cfg.sizeType}: ` : ''}Base ${cfg.baseSize}, Step ${cfg.stepSize}, ±${cfg.percentPerStep}%`}
+                                    >
+                                      📏 {cfg.sizeType || cfg.sizeLabel || 'Scalable'} ({cfg.sizeLabel || 'Size'})
+                                    </span>
+                                  ))}
                             </div>
                           </td>
                         )}
@@ -2570,247 +2606,342 @@ const DynamicModuleView = () => {
                   </div>
 
                   {/* ─── PART 4: JEWELRY SIZING ENGINE CONFIGURATION CARD ─── */}
-                  <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-6 h-6 rounded-full bg-stone-100 text-stone-700 text-xs font-bold flex items-center justify-center border border-stone-300 shadow-2xs shrink-0">
-                          4
-                        </span>
-                        <div>
-                          <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                            Jewelry sizing engine configuration
-                          </h4>
-                          <p className="text-[11px] text-stone-500 font-normal mt-0.5">
-                            Configure whether size selection dynamically adjusts gold weight and final pricing
-                          </p>
-                        </div>
-                      </div>
+                  {(() => {
+                    const sizingRules = Array.isArray(formData.sizingConfig)
+                      ? formData.sizingConfig
+                      : formData.sizingConfig && typeof formData.sizingConfig === 'object'
+                        ? [formData.sizingConfig]
+                        : [];
 
-                      {/* Enable Sizing Scale Toggle */}
-                      <div className="flex items-center gap-3 bg-stone-50 px-3.5 py-1.5 rounded-xl border border-stone-200 shadow-2xs">
-                        <span className="text-xs font-bold text-stone-800">
-                          {formData.sizingConfig?.isScalable ? 'Size Scales Gold Weight' : 'Fixed Gold Weight (No Scaling)'}
-                        </span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={Boolean(formData.sizingConfig?.isScalable)}
-                          onClick={() => {
-                            const nextVal = !formData.sizingConfig?.isScalable;
-                            setFormData((prev) => ({
-                              ...prev,
-                              sizingConfig: {
-                                ...(prev.sizingConfig || {}),
-                                isScalable: nextVal,
-                              },
-                            }));
-                          }}
-                          style={formData.sizingConfig?.isScalable ? { backgroundColor: currentTheme?.primary || 'var(--theme-primary, #855836)' } : undefined}
-                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.sizingConfig?.isScalable ? 'bg-[var(--theme-primary,#855836)]' : 'bg-stone-300'}`}
-                        >
-                          <span
-                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.sizingConfig?.isScalable ? 'translate-x-4' : 'translate-x-0'
-                              }`}
-                          />
-                        </button>
-                      </div>
-                    </div>
+                    const updateSizingRule = (idx, updater) => {
+                      setFormData((prev) => {
+                        const list = Array.isArray(prev.sizingConfig)
+                          ? [...prev.sizingConfig]
+                          : prev.sizingConfig && typeof prev.sizingConfig === 'object'
+                            ? [prev.sizingConfig]
+                            : [];
+                        const current = list[idx] || {};
+                        list[idx] = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
+                        return { ...prev, sizingConfig: list };
+                      });
+                    };
 
-                    {formData.sizingConfig?.isScalable ? (
-                      <div className="space-y-3.5 pt-2 border-t border-stone-200/60">
-                        {/* 1-Click Presets */}
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-bold text-stone-600 uppercase tracking-wider block">
-                            Quick Presets:
-                          </label>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  sizingConfig: {
-                                    isScalable: true,
-                                    sizeLabel: 'Size (US)',
-                                    baseSize: 7.0,
-                                    stepSize: 1.0,
-                                    percentPerStep: 2.5,
-                                  },
-                                }));
-                              }}
-                              className="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
-                            >
-                              💍 Rings (US 7.0 · Step 1.0 · ±2.5%)
-                            </button>
+                    const addSizingRule = () => {
+                      setFormData((prev) => {
+                        const list = Array.isArray(prev.sizingConfig)
+                          ? [...prev.sizingConfig]
+                          : prev.sizingConfig && typeof prev.sizingConfig === 'object'
+                            ? [prev.sizingConfig]
+                            : [];
+                        list.push({
+                          _isNew: true,
+                          sizeType: '',
+                          isScalable: true,
+                          sizeLabel: 'Size',
+                          baseSize: 7.0,
+                          stepSize: 1.0,
+                          percentPerStep: 2.5,
+                        });
+                        return { ...prev, sizingConfig: list };
+                      });
+                    };
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  sizingConfig: {
-                                    isScalable: true,
-                                    sizeLabel: 'Bangle Size',
-                                    baseSize: 2.4,
-                                    stepSize: 0.2,
-                                    percentPerStep: 4.0,
-                                  },
-                                }));
-                              }}
-                              className="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
-                            >
-                              ⭕ Bangles (2.4 · Step 0.2 · ±4.0%)
-                            </button>
+                    const removeSizingRule = (idx) => {
+                      setFormData((prev) => {
+                        const list = Array.isArray(prev.sizingConfig) ? [...prev.sizingConfig] : [];
+                        if (list.length <= 1) return prev;
+                        list.splice(idx, 1);
+                        return { ...prev, sizingConfig: list };
+                      });
+                    };
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  sizingConfig: {
-                                    isScalable: true,
-                                    sizeLabel: 'Length (Inch)',
-                                    baseSize: 7.0,
-                                    stepSize: 0.5,
-                                    percentPerStep: 3.0,
-                                  },
-                                }));
-                              }}
-                              className="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
-                            >
-                              ✨ Bracelets (7.0&quot; · Step 0.5&quot; · ±3.0%)
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  sizingConfig: {
-                                    isScalable: true,
-                                    sizeLabel: 'Length (Inch)',
-                                    baseSize: 16.0,
-                                    stepSize: 2.0,
-                                    percentPerStep: 10.0,
-                                  },
-                                }));
-                              }}
-                              className="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
-                            >
-                              📿 Necklaces (16.0&quot; · Step 2.0&quot; · ±10.0%)
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Input Fields */}
-                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                          <div>
-                            <label className="text-[11px] font-bold text-stone-700 block mb-1">
-                              Storefront Size Label
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="e.g. Size (US), Bangle Size"
-                              value={formData.sizingConfig?.sizeLabel || ''}
-                              onChange={(e) =>
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  sizingConfig: {
-                                    ...(prev.sizingConfig || {}),
-                                    sizeLabel: e.target.value,
-                                  },
-                                }))
-                              }
-                              className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[11px] font-bold text-stone-700 block mb-1">
-                              CAD Base Size
-                            </label>
-                            <input
-                              type="number"
-                              step="0.1"
-                              placeholder="e.g. 7.0 or 2.4"
-                              value={formData.sizingConfig?.baseSize ?? 7.0}
-                              onChange={(e) =>
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  sizingConfig: {
-                                    ...(prev.sizingConfig || {}),
-                                    baseSize: parseFloat(e.target.value) || 0,
-                                  },
-                                }))
-                              }
-                              className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[11px] font-bold text-stone-700 block mb-1">
-                              Step Size Increment
-                            </label>
-                            <input
-                              type="number"
-                              step="0.1"
-                              placeholder="e.g. 1.0 or 0.2"
-                              value={formData.sizingConfig?.stepSize ?? 1.0}
-                              onChange={(e) =>
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  sizingConfig: {
-                                    ...(prev.sizingConfig || {}),
-                                    stepSize: parseFloat(e.target.value) || 0,
-                                  },
-                                }))
-                              }
-                              className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[11px] font-bold text-stone-700 block mb-1">
-                              Weight Change % / Step
-                            </label>
-                            <div className="relative">
-                              <input
-                                type="number"
-                                step="0.1"
-                                placeholder="e.g. 2.5"
-                                value={formData.sizingConfig?.percentPerStep ?? 2.5}
-                                onChange={(e) =>
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    sizingConfig: {
-                                      ...(prev.sizingConfig || {}),
-                                      percentPerStep: parseFloat(e.target.value) || 0,
-                                    },
-                                  }))
-                                }
-                                className="w-full h-9 pl-3 pr-7 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
-                              />
-                              <span className="absolute right-2.5 top-2 text-xs font-bold text-stone-400 pointer-events-none">
-                                %
-                              </span>
+                    return (
+                      <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-6 h-6 rounded-full bg-stone-100 text-stone-700 text-xs font-bold flex items-center justify-center border border-stone-300 shadow-2xs shrink-0">
+                              4
+                            </span>
+                            <div>
+                              <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                                Jewelry sizing engine configuration
+                              </h4>
+                              <p className="text-[11px] text-stone-500 font-normal mt-0.5">
+                                Configure one or more sizing rules per size type (e.g., Bangle &amp; Bracelet in the same category)
+                              </p>
                             </div>
                           </div>
+
+                          <button
+                            type="button"
+                            onClick={addSizingRule}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-800 shadow-2xs cursor-pointer transition-colors"
+                          >
+                            <HiOutlinePlus className="w-3.5 h-3.5" />
+                            Add Sizing Type
+                          </button>
                         </div>
 
-                        {/* Formula preview */}
-                        <div className="bg-stone-50 border border-stone-200/80 rounded-xl px-3.5 py-2.5 text-[11px] text-stone-700 flex items-center gap-2">
-                          <span className="text-sm">💡</span>
-                          <span>
-                            <strong>Formula:</strong> Every <strong>{formData.sizingConfig?.stepSize || 1.0}</strong> step difference from base <strong>{formData.sizingConfig?.baseSize || 7.0}</strong> will adjust metal weight by <strong>±{formData.sizingConfig?.percentPerStep || 2.5}%</strong>.
-                          </span>
+                        <datalist id="sizing-type-suggestions">
+                          <option value="Ring" />
+                          <option value="Bangle" />
+                          <option value="Bracelet" />
+                          <option value="Necklace" />
+                          <option value="Earring" />
+                          <option value="Collection" />
+                        </datalist>
+
+                        <div className="space-y-3.5">
+                          {sizingRules.map((rule, ruleIdx) => (
+                            <div
+                              key={rule._id || `sizing-rule-${ruleIdx}`}
+                              className="rounded-xl border border-stone-200/80 bg-stone-50/40 p-3.5 space-y-3"
+                            >
+                              <div className="flex items-center justify-between flex-wrap gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="px-2 py-0.5 rounded-md bg-stone-200/70 text-stone-800 text-[11px] font-bold">
+                                    Rule #{ruleIdx + 1}
+                                  </span>
+                                  {rule.sizeType ? (
+                                    <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-800 text-[11px] font-bold">
+                                      {rule.sizeType}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[11px] text-stone-400 font-medium">
+                                      Default / All Size Types
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2.5 bg-white px-3 py-1 rounded-xl border border-stone-200 shadow-2xs">
+                                    <span className="text-[11px] font-bold text-stone-800">
+                                      {rule.isScalable ? 'Size Scales Gold Weight' : 'Fixed Gold Weight'}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      role="switch"
+                                      aria-checked={Boolean(rule.isScalable)}
+                                      onClick={() => updateSizingRule(ruleIdx, { isScalable: !rule.isScalable })}
+                                      style={rule.isScalable ? { backgroundColor: currentTheme?.primary || 'var(--theme-primary, #855836)' } : undefined}
+                                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${rule.isScalable ? 'bg-[var(--theme-primary,#855836)]' : 'bg-stone-300'}`}
+                                    >
+                                      <span
+                                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${rule.isScalable ? 'translate-x-4' : 'translate-x-0'}`}
+                                      />
+                                    </button>
+                                  </div>
+
+                                  {sizingRules.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => removeSizingRule(ruleIdx)}
+                                      title="Remove sizing rule"
+                                      className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer transition-colors"
+                                    >
+                                      <HiOutlineTrash className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {rule.isScalable ? (
+                                <div className="space-y-3 pt-2 border-t border-stone-200/60">
+                                  {/* 1-Click Presets (shown only for newly added rules) */}
+                                  {rule._isNew && (
+                                    <div className="space-y-1.5">
+                                      <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">
+                                        Quick Fill Rule:
+                                      </label>
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateSizingRule(ruleIdx, {
+                                              sizeType: 'Ring',
+                                              isScalable: true,
+                                              sizeLabel: 'Size (US)',
+                                              baseSize: 7.0,
+                                              stepSize: 1.0,
+                                              percentPerStep: 2.5,
+                                            })
+                                          }
+                                          className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
+                                        >
+                                          💍 Rings (US 7.0 · Step 1.0 · ±2.5%)
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateSizingRule(ruleIdx, {
+                                              sizeType: 'Bangle',
+                                              isScalable: true,
+                                              sizeLabel: 'Bangle Size',
+                                              baseSize: 2.4,
+                                              stepSize: 0.2,
+                                              percentPerStep: 4.0,
+                                            })
+                                          }
+                                          className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
+                                        >
+                                          ⭕ Bangles (2.4 · Step 0.2 · ±4.0%)
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateSizingRule(ruleIdx, {
+                                              sizeType: 'Bracelet',
+                                              isScalable: true,
+                                              sizeLabel: 'Length (Inch)',
+                                              baseSize: 7.0,
+                                              stepSize: 0.5,
+                                              percentPerStep: 3.0,
+                                            })
+                                          }
+                                          className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
+                                        >
+                                          ✨ Bracelets (7.0&quot; · Step 0.5&quot; · ±3.0%)
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateSizingRule(ruleIdx, {
+                                              sizeType: 'Necklace',
+                                              isScalable: true,
+                                              sizeLabel: 'Chain Length (Inch)',
+                                              baseSize: 16.0,
+                                              stepSize: 2.0,
+                                              percentPerStep: 10.0,
+                                            })
+                                          }
+                                          className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold bg-white hover:bg-stone-50 border-stone-200 text-stone-700 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] cursor-pointer transition-colors"
+                                        >
+                                          📿 Necklaces (16.0&quot; · Step 2.0&quot; · ±10.0%)
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Input Fields */}
+                                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                                    <div>
+                                      <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                                        Size Type
+                                      </label>
+                                      <input
+                                        type="text"
+                                        list="sizing-type-suggestions"
+                                        placeholder="e.g. Bangle, Bracelet"
+                                        value={rule.sizeType || ''}
+                                        onChange={(e) => updateSizingRule(ruleIdx, { sizeType: e.target.value })}
+                                        className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                                        Storefront Size Label
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder="e.g. Size (US), Bangle Size"
+                                        value={rule.sizeLabel || ''}
+                                        onChange={(e) => updateSizingRule(ruleIdx, { sizeLabel: e.target.value })}
+                                        className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                                        CAD Base Size
+                                      </label>
+                                      <input
+                                        type="number"
+                                        step="0.1"
+                                        placeholder="e.g. 7.0 or 2.4"
+                                        value={rule.baseSize ?? 7.0}
+                                        onChange={(e) =>
+                                          updateSizingRule(ruleIdx, { baseSize: parseFloat(e.target.value) || 0 })
+                                        }
+                                        className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                                        Step Size Increment
+                                      </label>
+                                      <input
+                                        type="number"
+                                        step="0.1"
+                                        placeholder="e.g. 1.0 or 0.2"
+                                        value={rule.stepSize ?? 1.0}
+                                        onChange={(e) =>
+                                          updateSizingRule(ruleIdx, { stepSize: parseFloat(e.target.value) || 0 })
+                                        }
+                                        className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                                        Weight Change % / Step
+                                      </label>
+                                      <div className="relative">
+                                        <input
+                                          type="number"
+                                          step="0.1"
+                                          placeholder="e.g. 2.5"
+                                          value={rule.percentPerStep ?? 2.5}
+                                          onChange={(e) =>
+                                            updateSizingRule(ruleIdx, { percentPerStep: parseFloat(e.target.value) || 0 })
+                                          }
+                                          className="w-full h-9 pl-3 pr-7 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
+                                        />
+                                        <span className="absolute right-2.5 top-2 text-xs font-bold text-stone-400 pointer-events-none">
+                                          %
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Formula preview */}
+                                  <div className="bg-white border border-stone-200/80 rounded-xl px-3.5 py-2 text-[11px] text-stone-700 flex items-center gap-2">
+                                    <span className="text-sm">💡</span>
+                                    <span>
+                                      <strong>Formula ({rule.sizeType || 'Default'}):</strong> Every <strong>{rule.stepSize || 1.0}</strong> step difference from base <strong>{rule.baseSize ?? 7.0}</strong> will adjust metal weight by <strong>±{rule.percentPerStep ?? 0}%</strong>.
+                                    </span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="pt-2 border-t border-stone-200/60 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                                  <div>
+                                    <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                                      Size Type
+                                    </label>
+                                    <input
+                                      type="text"
+                                      list="sizing-type-suggestions"
+                                      placeholder="e.g. Earring, Collection"
+                                      value={rule.sizeType || ''}
+                                      onChange={(e) => updateSizingRule(ruleIdx, { sizeType: e.target.value })}
+                                      className="w-full h-9 px-3 text-xs font-semibold text-stone-900 bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs"
+                                    />
+                                  </div>
+                                  <div className="sm:col-span-2 text-xs text-stone-500 italic pt-4">
+                                    Fixed gold weight mode active: Sizes matching this type use the exact base metal weight entered on the product.
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       </div>
-                    ) : (
-                      <div className="pt-2 border-t border-stone-200/60 text-xs text-stone-500 italic">
-                        Fixed gold weight mode active: All sizes will use the exact base metal weight entered on the product (standard for Earrings, Pendants, Brooches, Nose Pins).
-                      </div>
-                    )}
-                  </div>
+                    );
+                  })()}
                 </div>
 
                 {/* ─── BOTTOM FOOTER BAR ─── */}

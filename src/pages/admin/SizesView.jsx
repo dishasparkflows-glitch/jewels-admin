@@ -37,6 +37,7 @@ export default function SizesView() {
   const [viewingSize, setViewingSize] = useState(null);
   const [sizeName, setSizeName] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [sizeType, setSizeType] = useState('');
   const [sizeStatus, setSizeStatus] = useState('active');
   const [submitting, setSubmitting] = useState(false);
 
@@ -237,20 +238,37 @@ export default function SizesView() {
     },
   ];
 
+  const getCategorySizeTypes = (catId) => {
+    const matched = categories.find((c) => String(c._id) === String(catId));
+    const configs = Array.isArray(matched?.sizingConfig)
+      ? matched.sizingConfig
+      : matched?.sizingConfig
+        ? [matched.sizingConfig]
+        : [];
+    return configs.map((c) => String(c?.sizeType || '').trim()).filter(Boolean);
+  };
+
   // Open modal to add new size
   const handleOpenAdd = () => {
+    const defaultCatId = categories[0]?._id || '';
+    const availableTypes = getCategorySizeTypes(defaultCatId);
     setEditingSize(null);
     setSizeName('');
-    setCategoryId(categories[0]?._id || '');
+    setCategoryId(defaultCatId);
+    setSizeType(availableTypes[0] || '');
     setSizeStatus('active');
     setIsModalOpen(true);
   };
 
   // Open modal to edit existing size
   const handleOpenEdit = (s) => {
+    const resolvedCatId =
+      s.categoryId?._id || s.categoryId || s.category?._id || s.category || categories[0]?._id || '';
+    const availableTypes = getCategorySizeTypes(resolvedCatId);
     setEditingSize(s);
     setSizeName(s.name || '');
-    setCategoryId(s.categoryId?._id || s.categoryId || s.category?._id || s.category || categories[0]?._id || '');
+    setCategoryId(resolvedCatId);
+    setSizeType(s.sizeType || availableTypes[0] || '');
     setSizeStatus(s.status || 'active');
     setIsModalOpen(true);
   };
@@ -350,6 +368,7 @@ export default function SizesView() {
       const payload = {
         name: sizeName.trim(),
         categoryId,
+        sizeType: sizeType.trim(),
         status: sizeStatus,
       };
 
@@ -577,6 +596,11 @@ export default function SizesView() {
                         >
                           {s.name}
                         </span>
+                        {s.sizeType && (
+                          <span className="ml-2 px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200 text-[10px] font-semibold">
+                            {s.sizeType}
+                          </span>
+                        )}
                       </td>
 
                       {/* Category Badge */}
@@ -693,7 +717,15 @@ export default function SizesView() {
                 </label>
                 <Dropdown
                   value={categoryId}
-                  onChange={(val) => setCategoryId(val)}
+                  onChange={(val) => {
+                    setCategoryId(val);
+                    const nextTypes = getCategorySizeTypes(val);
+                    if (nextTypes.length > 0 && !nextTypes.includes(sizeType)) {
+                      setSizeType(nextTypes[0]);
+                    } else if (nextTypes.length === 0) {
+                      setSizeType('');
+                    }
+                  }}
                   options={categories.map((cat) => ({
                     value: cat._id,
                     label: cat.name,
@@ -703,6 +735,36 @@ export default function SizesView() {
                   buttonClassName="w-full h-10 rounded-xl text-xs sm:text-[13px] font-medium border border-[#d6cfc2] hover:border-[#bdae99] bg-white text-stone-900"
                 />
               </div>
+
+              {/* Size Type (matched against category.sizingConfig[].sizeType) */}
+              {(() => {
+                const typeOptions = getCategorySizeTypes(categoryId);
+                return (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-stone-900 flex items-center gap-1">
+                      Size Type
+                    </label>
+                    {typeOptions.length > 0 ? (
+                      <Dropdown
+                        value={sizeType}
+                        onChange={(val) => setSizeType(val)}
+                        options={typeOptions.map((t) => ({ value: t, label: t }))}
+                        placeholder="Select Size Type"
+                        portal={true}
+                        buttonClassName="w-full h-10 rounded-xl text-xs sm:text-[13px] font-medium border border-[#d6cfc2] hover:border-[#bdae99] bg-white text-stone-900"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        value={sizeType}
+                        onChange={(e) => setSizeType(e.target.value)}
+                        placeholder="e.g. Ring, Bangle, Bracelet"
+                        className="w-full px-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-stone-900 bg-white border border-[#d6cfc2] hover:border-[#bdae99] rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20 transition-all shadow-2xs placeholder:text-stone-400"
+                      />
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Status Toggle */}
               <div className="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50/60">
