@@ -170,7 +170,7 @@ export default function StoresView() {
     try {
       const { data } = await api.get('/settings');
       const setting = data?.data || data;
-      setShowOnStorefront(setting?.store?.showOnStorefront !== false);
+      setShowOnStorefront(setting?.featureFlags?.showStoreLocator !== false);
     } catch {
       // ignore initial setting fetch error
     }
@@ -181,7 +181,7 @@ export default function StoresView() {
     const nextVal = !showOnStorefront;
     setTogglingStorefront(true);
     try {
-      await api.put('/settings', { store: { showOnStorefront: nextVal } });
+      await api.put('/settings', { featureFlags: { showStoreLocator: nextVal } });
       setShowOnStorefront(nextVal);
       toast.success(
         nextVal ? 'Store Locator is now visible on storefront' : 'Store Locator hidden from storefront'

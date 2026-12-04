@@ -10,7 +10,6 @@ import {
   HiOutlineEyeOff,
   HiOutlineX,
   HiOutlineOfficeBuilding,
-  HiOutlineCash,
   HiOutlineRefresh,
   HiOutlinePhotograph,
   HiOutlineSparkles,
@@ -25,7 +24,6 @@ import {
   HiOutlinePlus,
   HiOutlineArrowUp,
   HiOutlineArrowDown,
-  HiOutlineNewspaper,
 } from 'react-icons/hi';
 import {
   FaInstagram,
@@ -199,7 +197,7 @@ export default function SettingsView() {
   const [, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Active modal: null | 'logos' | 'compression' | 'trust' | 'business' | 'monetary' | 'theme'
+  // Active modal: null | 'logos' | 'compression' | 'trust' | 'business' | 'theme' | 'socialProof' | 'socialMedia' | 'otpSettings' | 'footerLinks' | 'seasonalEffect'
   const [activeModal, setActiveModal] = useState(null);
 
   // Storefront Theme state
@@ -221,7 +219,7 @@ export default function SettingsView() {
   const [imageCompression, setImageCompression] = useState(DEFAULT_UPLOAD_COMPRESSION_SETTINGS);
   const [savingCompression, setSavingCompression] = useState(false);
 
-  // Business & Identity Form
+  // Business & Identity Form (includes Monetary Settlement & Payment Gateway)
   const [businessForm, setBusinessForm] = useState({
     companyName: '',
     emailAddress: '',
@@ -234,10 +232,6 @@ export default function SettingsView() {
     manufacturer: '',
     countryOfOrigin: '',
     certificateImageUrl: '',
-  });
-
-  // Monetary Settlement Form
-  const [monetaryForm, setMonetaryForm] = useState({
     bankName: '',
     bankAccountNumber: '',
     ifscCode: '',
@@ -245,8 +239,8 @@ export default function SettingsView() {
   });
 
   const [showAccountRaw, setShowAccountRaw] = useState(false);
+  const [businessModalSize, setBusinessModalSize] = useState('wide');
   const [savingBusiness, setSavingBusiness] = useState(false);
-  const [savingMonetary, setSavingMonetary] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
   const fileInputRef = useRef(null);
@@ -311,12 +305,6 @@ export default function SettingsView() {
     color: '#8b77f2',
     scope: 'home',
   });
-
-  // Featured In Showcase visibility state
-  const [featuredInForm, setFeaturedInForm] = useState({
-    showOnStorefront: true,
-  });
-  const [savingFeaturedIn, setSavingFeaturedIn] = useState(false);
   const [seasonalEffectPresets, setSeasonalEffectPresets] = useState([]);
   const [loadingSeasonalPresets, setLoadingSeasonalPresets] = useState(false);
   const [savingSeasonalEffect, setSavingSeasonalEffect] = useState(false);
@@ -352,9 +340,6 @@ export default function SettingsView() {
       setUploadCompressionSettings(compressionSettings);
       setFooterLinksForm(normalizeFooterLinksState(data.footerLinks));
       setFooterConfigForm(normalizeFooterConfigState(data.footerConfig));
-      setFeaturedInForm({
-        showOnStorefront: data?.featuredIn?.showOnStorefront !== false,
-      });
       if (data.seasonalEffect) {
         setSeasonalEffectForm({
           enabled: data.seasonalEffect.enabled === true,
@@ -390,14 +375,15 @@ export default function SettingsView() {
           whatsapp: data.socialMedia.whatsapp ?? '',
         });
       }
-      if (data.otpSettings) {
+      if (data.featureFlags) {
         setOtpForm({
-          enableRegistrationOtp: data.otpSettings.enableRegistrationOtp !== false,
-          enableOrderOtp: data.otpSettings.enableOrderOtp !== false,
+          enableRegistrationOtp: data.featureFlags.enableRegistrationOtp !== false,
+          enableOrderOtp: data.featureFlags.enableOrderOtp !== false,
         });
       }
 
       const bDetails = data.businessDetails || {};
+      const legacyBank = data.bankDetails || {};
       setBusinessForm({
         companyName: bDetails.companyName ?? '',
         emailAddress: bDetails.emailAddress ?? '',
@@ -410,12 +396,9 @@ export default function SettingsView() {
         manufacturer: bDetails.manufacturer ?? '',
         countryOfOrigin: bDetails.countryOfOrigin ?? '',
         certificateImageUrl: data.certificateImage?.url ?? '',
-      });
-
-      setMonetaryForm({
-        bankName: data.bankDetails?.bankName ?? '',
-        bankAccountNumber: data.bankDetails?.bankAccountNumber ?? '',
-        ifscCode: data.bankDetails?.ifscCode ?? '',
+        bankName: bDetails.bankName ?? legacyBank.bankName ?? '',
+        bankAccountNumber: bDetails.bankAccountNumber ?? legacyBank.bankAccountNumber ?? '',
+        ifscCode: bDetails.ifscCode ?? legacyBank.ifscCode ?? '',
         paymentProvider: data.paymentProvider ?? 'razorpay',
       });
 
@@ -462,6 +445,7 @@ export default function SettingsView() {
     // Reset forms to saved settings on cancel
     if (settings) {
       const bDetails = settings.businessDetails || {};
+      const legacyBank = settings.bankDetails || {};
       setBusinessForm({
         companyName: bDetails.companyName ?? '',
         emailAddress: bDetails.emailAddress ?? '',
@@ -474,11 +458,9 @@ export default function SettingsView() {
         manufacturer: bDetails.manufacturer ?? '',
         countryOfOrigin: bDetails.countryOfOrigin ?? '',
         certificateImageUrl: settings.certificateImage?.url ?? '',
-      });
-      setMonetaryForm({
-        bankName: settings.bankDetails?.bankName ?? '',
-        bankAccountNumber: settings.bankDetails?.bankAccountNumber ?? '',
-        ifscCode: settings.bankDetails?.ifscCode ?? '',
+        bankName: bDetails.bankName ?? legacyBank.bankName ?? '',
+        bankAccountNumber: bDetails.bankAccountNumber ?? legacyBank.bankAccountNumber ?? '',
+        ifscCode: bDetails.ifscCode ?? legacyBank.ifscCode ?? '',
         paymentProvider: settings.paymentProvider ?? 'razorpay',
       });
       setTrustBadges(Array.isArray(settings.trustBadges) ? settings.trustBadges : []);
@@ -486,17 +468,14 @@ export default function SettingsView() {
       const initialThemeId = typeof settings.currentThemeId === 'object' ? settings.currentThemeId?._id : settings.currentThemeId;
       setSelectedThemeId(initialThemeId || '');
       setThemeColors(normalizeThemeColors(settings.themeColors));
-      if (settings.otpSettings) {
+      if (settings.featureFlags) {
         setOtpForm({
-          enableRegistrationOtp: settings.otpSettings.enableRegistrationOtp !== false,
-          enableOrderOtp: settings.otpSettings.enableOrderOtp !== false,
+          enableRegistrationOtp: settings.featureFlags.enableRegistrationOtp !== false,
+          enableOrderOtp: settings.featureFlags.enableOrderOtp !== false,
         });
       }
       setFooterLinksForm(normalizeFooterLinksState(settings.footerLinks));
       setFooterConfigForm(normalizeFooterConfigState(settings.footerConfig));
-      setFeaturedInForm({
-        showOnStorefront: settings?.featuredIn?.showOnStorefront !== false,
-      });
     }
     setActiveModal(null);
   };
@@ -653,7 +632,7 @@ export default function SettingsView() {
     }
   };
 
-  // Save Business & Identity
+  // Save Business & Identity (including Monetary Settlement & Payment Gateway)
   const handleSaveBusiness = async () => {
     try {
       setSavingBusiness(true);
@@ -669,9 +648,13 @@ export default function SettingsView() {
           appStoreUrl: businessForm.appStoreUrl,
           manufacturer: businessForm.manufacturer,
           countryOfOrigin: businessForm.countryOfOrigin,
+          bankName: businessForm.bankName,
+          bankAccountNumber: businessForm.bankAccountNumber,
+          ifscCode: businessForm.ifscCode,
         },
         playStoreUrl: businessForm.playStoreUrl,
         appStoreUrl: businessForm.appStoreUrl,
+        paymentProvider: businessForm.paymentProvider || 'razorpay',
         certificateImage: {
           url: businessForm.certificateImageUrl,
         },
@@ -681,39 +664,12 @@ export default function SettingsView() {
       const updated = res.data?.data || payload;
       setSettings(updated);
       applyStoreSettings(updated);
-      toast.success('Business configuration updated successfully');
+      toast.success('Business & settlement configuration updated successfully');
       setActiveModal(null);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Update failed');
     } finally {
       setSavingBusiness(false);
-    }
-  };
-
-  // Save Monetary Settlement
-  const handleSaveMonetary = async () => {
-    try {
-      setSavingMonetary(true);
-      const payload = {
-        bankDetails: {
-          bankName: monetaryForm.bankName,
-          bankAccountNumber: monetaryForm.bankAccountNumber,
-          ifscCode: monetaryForm.ifscCode,
-        },
-        bankName: monetaryForm.bankName,
-        bankAccountNumber: monetaryForm.bankAccountNumber,
-        ifscCode: monetaryForm.ifscCode,
-        paymentProvider: monetaryForm.paymentProvider || 'razorpay',
-      };
-
-      const res = await api.put('/settings', payload);
-      setSettings(res.data?.data || payload);
-      toast.success('Monetary settlement details updated');
-      setActiveModal(null);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Update failed');
-    } finally {
-      setSavingMonetary(false);
     }
   };
 
@@ -814,7 +770,7 @@ export default function SettingsView() {
     try {
       setSavingOtp(true);
       const res = await api.put('/settings', {
-        otpSettings: {
+        featureFlags: {
           enableRegistrationOtp: Boolean(otpForm.enableRegistrationOtp),
           enableOrderOtp: Boolean(otpForm.enableOrderOtp),
         },
@@ -1001,11 +957,19 @@ export default function SettingsView() {
     {
       id: 'business',
       title: 'Business & Identity',
-      subtitle: 'Store legal details, registered address, GST, and PAN numbers.',
+      subtitle: 'Store legal details, registered address, GST, PAN, and bank settlement details.',
       icon: HiOutlineOfficeBuilding,
-      badgeText: `${businessForm.companyName || companyName} · ${
-        businessForm.gstCode ? `GST: ${businessForm.gstCode}` : 'Identity active'
-      }`,
+      badgeText: [
+        businessForm.companyName || companyName,
+        businessForm.gstCode ? `GST: ${businessForm.gstCode}` : 'Identity active',
+        businessForm.bankName
+          ? `${businessForm.bankName}${
+              businessForm.bankAccountNumber ? ` · •••• ${businessForm.bankAccountNumber.slice(-4)}` : ''
+            }`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
       hasPreview: false,
     },
     {
@@ -1070,18 +1034,6 @@ export default function SettingsView() {
       hasPreview: false,
     },
     {
-      id: 'monetary',
-      title: 'Monetary Settlement',
-      subtitle: 'Bank accounts, settlement routing, and payout credentials.',
-      icon: HiOutlineCash,
-      badgeText: `${monetaryForm.bankName || 'HDFC Bank'} · ${
-        monetaryForm.bankAccountNumber
-          ? `•••• ${monetaryForm.bankAccountNumber.slice(-4)}`
-          : 'Bank details linked'
-      }`,
-      hasPreview: false,
-    },
-    {
       id: 'socialProof',
       title: 'Social Proof & Urgency (Reviews & Sold Counter)',
       subtitle: 'Configure dummy sold count, review rating badge, and dynamic sale hours.',
@@ -1111,14 +1063,6 @@ export default function SettingsView() {
       subtitle: 'Toggle falling snow, golden sparkles, rose petals, stars, or custom particle animations on the storefront.',
       icon: HiOutlineSparkles,
       badgeText: `${seasonalEffectForm.enabled ? 'Active: ON' : 'Turned OFF'} · ${seasonalEffectForm.type.toUpperCase()} (${seasonalEffectForm.intensity})`,
-      hasPreview: false,
-    },
-    {
-      id: 'featuredIn',
-      title: 'Featured In Press Logos',
-      subtitle: 'Choose whether publication logos show on the Home page & Product Details page, or open the Featured In table.',
-      icon: HiOutlineNewspaper,
-      badgeText: featuredInForm.showOnStorefront ? 'Visible: ON (Home & PDP)' : 'Hidden: OFF',
       hasPreview: false,
     },
   ];
@@ -1245,58 +1189,100 @@ export default function SettingsView() {
           <div
             className={`relative flex flex-col w-full my-auto rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden transition-all duration-200 ${
               activeModal === 'theme'
-              ? 'max-w-5xl lg:max-w-6xl h-[92vh] max-h-[920px]'
+                ? 'max-w-5xl lg:max-w-6xl h-[92vh] max-h-[920px]'
+                : activeModal === 'business'
+                ? businessModalSize === 'full'
+                  ? 'max-w-[96vw] sm:max-w-[92vw]'
+                  : businessModalSize === 'wide'
+                  ? 'max-w-5xl'
+                  : 'max-w-3xl'
                 : activeModal === 'compression'
                 ? 'max-w-4xl'
-                : activeModal === 'business' || activeModal === 'logos' || activeModal === 'footerLinks'
+                : activeModal === 'logos' || activeModal === 'footerLinks'
                 ? 'max-w-3xl'
                 : 'max-w-2xl'
             }`}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 bg-[#fdfcfb] shrink-0">
-              <div>
-                <h2 className="text-base font-bold text-stone-900 tracking-tight">
-                  {activeModal === 'logos' && 'Website Logos & Auth Banner'}
-                  {activeModal === 'compression' && 'Global Image Compression'}
-                  {activeModal === 'trust' && 'Trust Strip Configuration'}
-                  {activeModal === 'business' && 'Business & Identity'}
-                  {activeModal === 'monetary' && 'Monetary Settlement Details'}
-                  {activeModal === 'theme' && 'Storefront Theme'}
-                  {activeModal === 'socialProof' && 'Social Proof & Urgency (Reviews & Sold Counter)'}
-                  {activeModal === 'socialMedia' && 'Social Media & Brand Channels'}
-                  {activeModal === 'otpSettings' && 'OTP Verification & Security Settings'}
-                  {activeModal === 'footerLinks' && 'Footer Section & Links'}
-                  {activeModal === 'seasonalEffect' && 'Seasonal & Festive Storefront Effects'}
-                  {activeModal === 'featuredIn' && 'Featured In Publication Logos'}
-                </h2>
-                <p className="mt-0.5 text-xs text-stone-500">
-                  {activeModal === 'logos' && 'Manage your desktop & mobile logos, and the customer login modal banner.'}
-                  {activeModal === 'compression' && 'Set automatic image optimization and quality presets.'}
-                  {activeModal === 'trust' && 'Manage trust badges shown in the storefront assurance strip.'}
-                  {activeModal === 'business' && 'Store name, credentials, address, and policies.'}
-                  {activeModal === 'monetary' && 'Bank settlement details and payout credentials.'}
-                  {activeModal === 'theme' && 'Current storefront theme and styling colors for header, banners, buttons, and footer.'}
-                  {activeModal === 'socialProof' && 'Manage sold count urgency, review badges, and dynamic time window shown on the product page.'}
-                  {activeModal === 'socialMedia' && 'Manage official social profiles and chat channels shown in the storefront footer.'}
-                  {activeModal === 'otpSettings' && 'Enable or disable mobile OTP verification pop-up requirements for customer registration and order checkout.'}
-                  {activeModal === 'footerLinks' && 'Configure footer column headings, Category Lookup display, section visibility toggles, tagline, and navigation links.'}
-                  {activeModal === 'seasonalEffect' && 'Enable or disable falling snow, festival effects, petals, or custom animations on your Home page.'}
-                  {activeModal === 'featuredIn' && 'Control whether Featured In press & publication logos appear on Home and Product Detail pages.'}
-                </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-stone-100 bg-[#fdfcfb] shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                {activeModal === 'business' && (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 shadow-2xs">
+                    <HiOutlineOfficeBuilding className="h-4.5 w-4.5" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-stone-900 tracking-tight">
+                    {activeModal === 'logos' && 'Website Logos & Auth Banner'}
+                    {activeModal === 'compression' && 'Global Image Compression'}
+                    {activeModal === 'trust' && 'Trust Strip Configuration'}
+                    {activeModal === 'business' && 'Business & Identity'}
+                    {activeModal === 'theme' && 'Storefront Theme'}
+                    {activeModal === 'socialProof' && 'Social Proof & Urgency (Reviews & Sold Counter)'}
+                    {activeModal === 'socialMedia' && 'Social Media & Brand Channels'}
+                    {activeModal === 'otpSettings' && 'OTP Verification & Security Settings'}
+                    {activeModal === 'footerLinks' && 'Footer Section & Links'}
+                    {activeModal === 'seasonalEffect' && 'Seasonal & Festive Storefront Effects'}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-stone-500">
+                    {activeModal === 'logos' && 'Manage your desktop & mobile logos, and the customer login modal banner.'}
+                    {activeModal === 'compression' && 'Set automatic image optimization and quality presets.'}
+                    {activeModal === 'trust' && 'Manage trust badges shown in the storefront assurance strip.'}
+                    {activeModal === 'business' && 'Configure store identity, legal credentials, and bank settlement details.'}
+                    {activeModal === 'theme' && 'Current storefront theme and styling colors for header, banners, buttons, and footer.'}
+                    {activeModal === 'socialProof' && 'Manage sold count urgency, review badges, and dynamic time window shown on the product page.'}
+                    {activeModal === 'socialMedia' && 'Manage official social profiles and chat channels shown in the storefront footer.'}
+                    {activeModal === 'otpSettings' && 'Enable or disable mobile OTP verification pop-up requirements for customer registration and order checkout.'}
+                    {activeModal === 'footerLinks' && 'Configure footer column headings, Category Lookup display, section visibility toggles, tagline, and navigation links.'}
+                    {activeModal === 'seasonalEffect' && 'Enable or disable falling snow, festival effects, petals, or custom animations on your Home page.'}
+                  </p>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors"
-                title="Close modal"
-              >
-                <HiOutlineX className="h-5 w-5" />
-              </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {activeModal === 'business' && (
+                  <div className="hidden sm:inline-flex items-center rounded-xl border border-stone-200 bg-stone-50 p-0.5">
+                    {[
+                      { id: 'standard', label: 'Standard' },
+                      { id: 'wide', label: 'Wide' },
+                      { id: 'full', label: 'Full Stretch' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setBusinessModalSize(opt.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                          businessModalSize === opt.id
+                            ? 'bg-white text-stone-900 shadow-2xs border border-stone-200/70'
+                            : 'text-stone-500 hover:text-stone-700'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors cursor-pointer"
+                  title="Close modal"
+                >
+                  <HiOutlineX className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             {/* Modal Body */}
-            <div className={`${activeModal === 'theme' ? 'flex-1 min-h-0 overflow-hidden p-0' : 'p-5 sm:p-6 overflow-y-auto max-h-[calc(85vh-130px)]'} space-y-4`}>
+            <div
+              className={`${
+                activeModal === 'theme'
+                  ? 'flex-1 min-h-0 overflow-hidden p-0'
+                  : activeModal === 'business'
+                  ? 'p-4 sm:p-5 overflow-y-auto max-h-[calc(88vh-130px)] bg-stone-50/75'
+                  : 'p-5 sm:p-6 overflow-y-auto max-h-[calc(85vh-130px)]'
+              } space-y-4`}
+            >
               {/* 1. Website Logos Modal */}
               {activeModal === 'logos' && (
                 <div className="space-y-4">
@@ -1558,232 +1544,280 @@ export default function SettingsView() {
 
               {/* 4. Business & Identity Modal */}
               {activeModal === 'business' && (
-                <div className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">
-                        Company Name <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={businessForm.companyName}
-                        onChange={(e) => setBusinessForm({ ...businessForm, companyName: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">
-                        Email Address
-                      </label>
-                      <input
-                        type="email"
-                        value={businessForm.emailAddress}
-                        onChange={(e) => setBusinessForm({ ...businessForm, emailAddress: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">
-                        Mobile Number
-                      </label>
-                      <div className="relative flex items-center">
-                        <span className="absolute left-2.5 text-xs select-none pointer-events-none">
-                          🇮🇳
+                <div className="space-y-4">
+                  {/* Box 1: Business & Legal Details */}
+                  <div className="rounded-xl border border-stone-200/90 bg-white p-4 sm:p-5 shadow-2xs space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-100 text-[11px] font-bold text-stone-700">
+                          1
                         </span>
+                        <h3 className="text-xs font-bold text-stone-900 tracking-tight">
+                          Business &amp; Legal Details
+                        </h3>
+                      </div>
+                      <span className="text-[11px] text-stone-400 font-medium">
+                        Identity, tax IDs &amp; storefront links
+                      </span>
+                    </div>
+
+                    <div
+                      className={`grid grid-cols-1 gap-3.5 ${
+                        businessModalSize === 'standard'
+                          ? 'sm:grid-cols-2'
+                          : 'sm:grid-cols-2 lg:grid-cols-3'
+                      }`}
+                    >
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">
+                          Company Name <span className="text-rose-500">*</span>
+                        </label>
                         <input
                           type="text"
-                          value={businessForm.mobileNumber}
-                          onChange={(e) => setBusinessForm({ ...businessForm, mobileNumber: e.target.value })}
-                          className="w-full h-9 pl-8 pr-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                          value={businessForm.companyName}
+                          onChange={(e) => setBusinessForm({ ...businessForm, companyName: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">
+                          Email Address
+                        </label>
+                        <input
+                          type="email"
+                          value={businessForm.emailAddress}
+                          onChange={(e) => setBusinessForm({ ...businessForm, emailAddress: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">
+                          Mobile Number
+                        </label>
+                        <div className="relative flex items-center">
+                          <span className="absolute left-2.5 text-xs select-none pointer-events-none">
+                            🇮🇳
+                          </span>
+                          <input
+                            type="text"
+                            value={businessForm.mobileNumber}
+                            onChange={(e) => setBusinessForm({ ...businessForm, mobileNumber: e.target.value })}
+                            className="w-full h-9 pl-8 pr-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">GST Code</label>
+                        <input
+                          type="text"
+                          value={businessForm.gstCode}
+                          onChange={(e) => setBusinessForm({ ...businessForm, gstCode: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 uppercase focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">PAN Code</label>
+                        <input
+                          type="text"
+                          value={businessForm.panCode}
+                          onChange={(e) => setBusinessForm({ ...businessForm, panCode: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 uppercase focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">Country of Origin</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. India"
+                          value={businessForm.countryOfOrigin}
+                          onChange={(e) => setBusinessForm({ ...businessForm, countryOfOrigin: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">Manufacturer</label>
+                        <input
+                          type="text"
+                          placeholder={`e.g. ${companyName} E-Retail India Pvt. Ltd.`}
+                          value={businessForm.manufacturer}
+                          onChange={(e) => setBusinessForm({ ...businessForm, manufacturer: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">Google Play Store URL</label>
+                        <input
+                          type="url"
+                          placeholder="https://play.google.com/store/apps/details?id=..."
+                          value={businessForm.playStoreUrl}
+                          onChange={(e) => setBusinessForm({ ...businessForm, playStoreUrl: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">Apple App Store URL</label>
+                        <input
+                          type="url"
+                          placeholder="https://apps.apple.com/app/..."
+                          value={businessForm.appStoreUrl}
+                          onChange={(e) => setBusinessForm({ ...businessForm, appStoreUrl: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
                         />
                       </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">
-                        Store Address
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={businessForm.storeAddress}
-                        onChange={(e) => setBusinessForm({ ...businessForm, storeAddress: e.target.value })}
-                        placeholder="Enter full store address..."
-                        className="w-full p-2.5 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)] resize-y min-h-[72px]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">GST Code</label>
-                      <input
-                        type="text"
-                        value={businessForm.gstCode}
-                        onChange={(e) => setBusinessForm({ ...businessForm, gstCode: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 uppercase focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">PAN Code</label>
-                      <input
-                        type="text"
-                        value={businessForm.panCode}
-                        onChange={(e) => setBusinessForm({ ...businessForm, panCode: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 uppercase focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">Google Play Store URL</label>
-                      <input
-                        type="url"
-                        placeholder="https://play.google.com/store/apps/details?id=..."
-                        value={businessForm.playStoreUrl}
-                        onChange={(e) => setBusinessForm({ ...businessForm, playStoreUrl: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">Apple App Store URL</label>
-                      <input
-                        type="url"
-                        placeholder="https://apps.apple.com/app/..."
-                        value={businessForm.appStoreUrl}
-                        onChange={(e) => setBusinessForm({ ...businessForm, appStoreUrl: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">Manufacturer</label>
-                      <input
-                        type="text"
-                        placeholder={`e.g. ${companyName} E-Retail India Pvt. Ltd.`}
-                        value={businessForm.manufacturer}
-                        onChange={(e) => setBusinessForm({ ...businessForm, manufacturer: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-stone-900 mb-1">Country of Origin</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. India"
-                        value={businessForm.countryOfOrigin}
-                        onChange={(e) => setBusinessForm({ ...businessForm, countryOfOrigin: e.target.value })}
-                        className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                    </div>
 
+                    {/* Store Address + Authenticity Certificate */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 pt-1">
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">
+                          Store Address
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={businessForm.storeAddress}
+                          onChange={(e) => setBusinessForm({ ...businessForm, storeAddress: e.target.value })}
+                          placeholder="Enter full store address..."
+                          className="w-full h-16 p-2.5 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)] resize-y min-h-[64px]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">
+                          Certificate of Authenticity Image
+                        </label>
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handleImageUpload}
+                          accept="image/png, image/jpeg, image/webp"
+                          className="hidden"
+                        />
+                        <div
+                          {...getUploadTriggerProps(() => fileInputRef.current?.click())}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="h-16 rounded-xl border border-dashed border-stone-300 hover:border-[var(--theme-primary,#8b6f4e)] focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.25)] hover:bg-stone-50 bg-[#fafaf8] flex items-center justify-center px-3 cursor-pointer transition-all"
+                        >
+                          {businessForm.certificateImageUrl ? (
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={businessForm.certificateImageUrl}
+                                alt="Certificate"
+                                className="h-10 w-10 object-cover rounded-lg border border-stone-200 shrink-0"
+                              />
+                              <div className="text-left min-w-0">
+                                <p className="text-xs font-bold text-stone-800 truncate">Certificate attached</p>
+                                <p className="text-[10px] text-stone-400">Click to replace certificate image</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 text-stone-500">
+                              <HiOutlineUpload className="h-4 w-4 text-[var(--theme-primary,#8b6f4e)]" />
+                              <span className="text-xs font-medium">
+                                {uploadingImage ? 'Uploading…' : 'Upload authenticity stamp (PNG, JPG, WebP)'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
+                  {/* Box 2: Bank & Monetary Settlement Details */}
+                  <div className="rounded-xl border border-stone-200/90 bg-white p-4 sm:p-5 shadow-2xs space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-200 bg-stone-100 text-[11px] font-bold text-stone-700">
+                          2
+                        </span>
+                        <h3 className="text-xs font-bold text-stone-900 tracking-tight">
+                          Bank &amp; Monetary Settlement Details
+                        </h3>
+                      </div>
+                      <span className="text-[11px] text-stone-400 font-medium">
+                        Payout routing &amp; active payment gateway
+                      </span>
+                    </div>
 
-
-                  {/* Certificate of Authenticity */}
-                  <div>
-                    <label className="block text-xs font-bold text-stone-900 mb-1">
-                      Certificate of Authenticity Image
-                    </label>
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleImageUpload}
-                      accept="image/png, image/jpeg, image/webp"
-                      className="hidden"
-                    />
                     <div
-                      {...getUploadTriggerProps(() => fileInputRef.current?.click())}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="h-16 rounded-xl border border-dashed border-stone-300 hover:border-[var(--theme-primary,#8b6f4e)] focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.25)] hover:bg-stone-50 bg-[#fafaf8] flex items-center justify-center p-3 cursor-pointer transition-all"
+                      className={`grid grid-cols-1 gap-3.5 ${
+                        businessModalSize === 'standard'
+                          ? 'sm:grid-cols-2'
+                          : 'sm:grid-cols-2 lg:grid-cols-4'
+                      }`}
                     >
-                      {businessForm.certificateImageUrl ? (
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={businessForm.certificateImageUrl}
-                            alt="Certificate"
-                            className="h-10 w-10 object-cover rounded-lg border border-stone-200"
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">Bank Name</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. HDFC Bank"
+                          value={businessForm.bankName}
+                          onChange={(e) => setBusinessForm({ ...businessForm, bankName: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">
+                          Bank Account Number
+                        </label>
+                        <div className="relative flex items-center">
+                          <input
+                            type={showAccountRaw ? 'text' : 'password'}
+                            placeholder="Enter full account number"
+                            value={businessForm.bankAccountNumber}
+                            onChange={(e) =>
+                              setBusinessForm({ ...businessForm, bankAccountNumber: e.target.value })
+                            }
+                            className="w-full h-9 pl-3 pr-9 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
                           />
-                          <div className="text-left">
-                            <p className="text-xs font-bold text-stone-800">Certificate attached</p>
-                            <p className="text-[10px] text-stone-400">Click to replace certificate image</p>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowAccountRaw(!showAccountRaw)}
+                            className="absolute right-2.5 text-stone-400 hover:text-stone-600 cursor-pointer"
+                            title={showAccountRaw ? 'Hide account number' : 'Show account number'}
+                          >
+                            {showAccountRaw ? (
+                              <HiOutlineEyeOff className="w-4 h-4" />
+                            ) : (
+                              <HiOutlineEye className="w-4 h-4" />
+                            )}
+                          </button>
                         </div>
-                      ) : (
-                        <div className="flex items-center gap-2 text-stone-500">
-                          <HiOutlineUpload className="h-4 w-4 text-[var(--theme-primary,#8b6f4e)]" />
-                          <span className="text-xs font-medium">
-                            {uploadingImage ? 'Uploading…' : 'Upload authenticity stamp (PNG, JPG, WebP)'}
-                          </span>
-                        </div>
-                      )}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">IFSC Code</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. HDFC0001234"
+                          value={businessForm.ifscCode}
+                          onChange={(e) => setBusinessForm({ ...businessForm, ifscCode: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 uppercase focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-800 mb-1">
+                          Online Payment Provider
+                        </label>
+                        <select
+                          value={businessForm.paymentProvider || 'razorpay'}
+                          onChange={(e) => setBusinessForm({ ...businessForm, paymentProvider: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 font-medium focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        >
+                          <option value="razorpay">Razorpay (Cards, UPI, NetBanking)</option>
+                          <option value="ccavenue">CCAvenue (Cards, NetBanking, Wallets)</option>
+                        </select>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 5. Monetary Settlement Modal */}
-              {activeModal === 'monetary' && (
-                <div className="space-y-3.5">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-900 mb-1">Bank Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. HDFC Bank"
-                      value={monetaryForm.bankName}
-                      onChange={(e) => setMonetaryForm({ ...monetaryForm, bankName: e.target.value })}
-                      className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-900 mb-1">
-                      Bank Account Number
-                    </label>
-                    <div className="relative flex items-center">
-                      <input
-                        type={showAccountRaw ? 'text' : 'password'}
-                        placeholder="Enter full account number"
-                        value={monetaryForm.bankAccountNumber}
-                        onChange={(e) =>
-                          setMonetaryForm({ ...monetaryForm, bankAccountNumber: e.target.value })
-                        }
-                        className="w-full h-9 pl-3 pr-9 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowAccountRaw(!showAccountRaw)}
-                        className="absolute right-2.5 text-stone-400 hover:text-stone-600 cursor-pointer"
-                        title={showAccountRaw ? 'Hide account number' : 'Show account number'}
-                      >
-                        {showAccountRaw ? (
-                          <HiOutlineEyeOff className="w-4 h-4" />
-                        ) : (
-                          <HiOutlineEye className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-900 mb-1">
-                      Online Payment Provider (Active Gateway)
-                    </label>
-                    <select
-                      value={monetaryForm.paymentProvider || 'razorpay'}
-                      onChange={(e) => setMonetaryForm({ ...monetaryForm, paymentProvider: e.target.value })}
-                      className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 font-medium focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                    >
-                      <option value="razorpay">Razorpay (Cards, UPI, NetBanking)</option>
-                      <option value="ccavenue">CCAvenue (Cards, NetBanking, Wallets)</option>
-                    </select>
-                    <p className="mt-1 text-[11px] text-stone-500">
-                      Storefront orders will automatically process online checkout via this provider.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-900 mb-1">IFSC Code</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. HDFC0001234"
-                      value={monetaryForm.ifscCode}
-                      onChange={(e) => setMonetaryForm({ ...monetaryForm, ifscCode: e.target.value })}
-                      className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 uppercase focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-                    />
                   </div>
                 </div>
               )}
@@ -2834,49 +2868,6 @@ export default function SettingsView() {
                 </div>
               )}
 
-              {activeModal === 'featuredIn' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4 rounded-xl border border-stone-200 bg-[#fbfaf8] p-4">
-                    <div>
-                      <p className="text-sm font-bold text-stone-900">
-                        Display Featured In on Storefront
-                      </p>
-                      <p className="mt-0.5 text-xs text-stone-500">
-                        When enabled (Yes), active publication logos display on the Home page and Product Detail page.
-                      </p>
-                    </div>
-                    <ToggleSwitch
-                      checked={Boolean(featuredInForm.showOnStorefront)}
-                      onChange={(checked) =>
-                        setFeaturedInForm((prev) => ({ ...prev, showOnStorefront: checked }))
-                      }
-                      ariaLabel="Display Featured In on storefront"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
-                    <div>
-                      <p className="text-xs font-bold text-stone-800">
-                        Manage Press &amp; Publication Logos
-                      </p>
-                      <p className="text-[11px] text-stone-500">
-                        Add, edit, or activate Forbes, ELLE, HELLO!, or custom partner logos.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveModal(null);
-                        navigate('/featured-in');
-                      }}
-                      className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-100 cursor-pointer shrink-0"
-                    >
-                      Open Featured In →
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {activeModal === 'seasonalEffect' && (
                 <div className="space-y-4">
                   {/* Master Toggle */}
@@ -3175,18 +3166,6 @@ export default function SettingsView() {
                 </button>
               )}
 
-              {activeModal === 'monetary' && (
-                <button
-                  type="button"
-                  onClick={handleSaveMonetary}
-                  disabled={savingMonetary}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingMonetary ? 'Saving…' : 'Save Changes'}
-                </button>
-              )}
-
               {activeModal === 'theme' && (
                 <button
                   type="button"
@@ -3256,37 +3235,6 @@ export default function SettingsView() {
                   className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
                 >
                   {savingSeasonalEffect ? 'Saving…' : 'Save Effect Settings'}
-                </button>
-              )}
-
-              {activeModal === 'featuredIn' && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      setSavingFeaturedIn(true);
-                      const res = await api.put('/settings', {
-                        featuredIn: { showOnStorefront: Boolean(featuredInForm.showOnStorefront) },
-                      });
-                      const updated = res.data?.data;
-                      setSettings((prev) => ({
-                        ...(prev || {}),
-                        ...(updated && typeof updated === 'object' ? updated : {}),
-                        featuredIn: { showOnStorefront: Boolean(featuredInForm.showOnStorefront) },
-                      }));
-                      toast.success('Featured In visibility setting saved');
-                      setActiveModal(null);
-                    } catch (err) {
-                      toast.error(err.response?.data?.message || 'Failed to save Featured In settings');
-                    } finally {
-                      setSavingFeaturedIn(false);
-                    }
-                  }}
-                  disabled={savingFeaturedIn}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingFeaturedIn ? 'Saving…' : 'Save Setting'}
                 </button>
               )}
             </div>

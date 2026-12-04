@@ -27,6 +27,7 @@ import {
   HiOutlineBell,
   HiOutlineBriefcase,
   HiOutlineNewspaper,
+  HiOutlineSpeakerphone,
 } from 'react-icons/hi';
 
 import {
@@ -173,6 +174,7 @@ export const navSections = [
         children: [
           { id: 'home-sections', title: 'Home Sections', path: '/home-sections', icon: HiOutlineTemplate, apiEndpoint: '/home-sections' },
           { id: 'banners', title: 'Banners', path: '/banners', icon: HiOutlinePhotograph, apiEndpoint: '/banners' },
+          { id: 'top-announcements', title: 'Top Announcements', path: '/top-announcements', icon: HiOutlineSpeakerphone, apiEndpoint: '/top-announcements' },
           { id: 'celebrate-gifts', title: 'Celebrate & Gifts', path: '/celebrate-gifts', icon: HiOutlineGift, apiEndpoint: '/featured' },
           { id: 'offers', title: 'Offers', path: '/coupons', icon: HiOutlineTicket, apiEndpoint: '/coupons' },
           { id: 'birthstones', title: 'Birthstones', path: '/birthstones', icon: IoDiamondOutline, apiEndpoint: '/birthstones' },

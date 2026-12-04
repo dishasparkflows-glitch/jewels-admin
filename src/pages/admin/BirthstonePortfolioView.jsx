@@ -86,7 +86,7 @@ export default function BirthstonePortfolioView() {
       const res = await api.get('/settings');
       const s = res.data?.data || res.data;
       if (s) {
-        const isVisible = s.birthstones?.showOnStorefront !== false;
+        const isVisible = s.featureFlags?.showBirthstones !== false;
         setShowOnStorefront(isVisible);
       }
     } catch (err) {
@@ -98,7 +98,7 @@ export default function BirthstonePortfolioView() {
     const nextVal = !showOnStorefront;
     setTogglingStorefront(true);
     try {
-      await api.put('/settings', { birthstones: { showOnStorefront: nextVal } });
+      await api.put('/settings', { featureFlags: { showBirthstones: nextVal } });
       setShowOnStorefront(nextVal);
       toast.success(
         nextVal

@@ -52,7 +52,7 @@ export default function CurrenciesView() {
       const res = await api.get('/settings');
       const s = res.data?.data || res.data;
       if (s) {
-        setShowOnStorefront(s.currency?.showOnStorefront !== false);
+        setShowOnStorefront(s.featureFlags?.showCurrency !== false);
       }
     } catch (err) {
       console.warn('Failed to fetch currency storefront setting:', err);
@@ -63,7 +63,7 @@ export default function CurrenciesView() {
     const nextVal = !showOnStorefront;
     setTogglingStorefront(true);
     try {
-      await api.put('/settings', { currency: { showOnStorefront: nextVal } });
+      await api.put('/settings', { featureFlags: { showCurrency: nextVal } });
       setShowOnStorefront(nextVal);
       toast.success(
         nextVal
