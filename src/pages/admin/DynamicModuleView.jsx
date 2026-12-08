@@ -33,6 +33,7 @@ import usePagination from '../../hooks/usePagination';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
+import TableSrNo from '../../components/common/TableSrNo';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions, { EditActionButton, DeleteActionButton } from '../../components/common/RowActions';
@@ -43,6 +44,7 @@ import SecretRecomputeModal from '../../components/modals/SecretRecomputeModal';
 import { deleteUploadedFile, uploadWithPresignedUrl, formatBytes } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { openProductPreview } from '../../utils/productPreview';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 
 const routeMap = {
@@ -199,6 +201,7 @@ const DynamicModuleView = () => {
   // Promo Banner state for category modules
   const [uploadingBannerIndex, setUploadingBannerIndex] = useState(null);
   const bannerFileInputRefs = useRef({});
+  const nextOrderReqRef = useRef(0);
 
   const handleOpenAdd = () => {
     if (pathname === '/catalog/jewelry-products' || pathname.includes('jewelry-products')) {
@@ -251,10 +254,19 @@ const DynamicModuleView = () => {
       setFormData(defaults);
       setUploadingBannerIndex(null);
       setIsModalOpen(true);
+
+      if (isCategoryPage) {
+        const reqId = ++nextOrderReqRef.current;
+        fetchNextOrder('categories', {}, defaults.order).then((nextOrder) => {
+          if (nextOrderReqRef.current !== reqId) return;
+          setFormData((prev) => ({ ...prev, order: nextOrder }));
+        });
+      }
     }
   };
 
   const handleOpenEdit = (row) => {
+    nextOrderReqRef.current += 1;
     setEditingRecord(row);
     const initial = {};
     if (isCategoryPage) {
@@ -1631,9 +1643,7 @@ const DynamicModuleView = () => {
                             className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer"
                           />
                         </td>
-                        <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                          {(currentPage - 1) * pageSize + idx + 1}
-                        </td>
+                        <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                         {/* CREATED AT (for products) */}
                         {isProductCatalogPage && (
@@ -1875,15 +1885,28 @@ const DynamicModuleView = () => {
                             <input
                               type="number"
                               min="0"
+                              placeholder="0"
                               key={`${row._id || row.id}-${row.order ?? 0}`}
                               defaultValue={row.order !== undefined && row.order !== null ? row.order : 0}
+                              onFocus={(e) => {
+                                if (e.target.value === '0') {
+                                  e.target.value = '';
+                                }
+                              }}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (raw.length > 1 && raw.startsWith('0')) {
+                                  e.target.value = String(Math.max(0, Number(raw) || 0));
+                                }
+                              }}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
                                   e.target.blur();
                                 }
                               }}
                               onBlur={async (e) => {
-                                const val = e.target.value === '' ? 0 : Number(e.target.value);
+                                const val = e.target.value === '' ? 0 : Math.max(0, Number(e.target.value));
+                                e.target.value = String(val);
                                 if (val === (row.order ?? 0)) return;
                                 try {
                                   await api.put(`/categories/${row._id || row.id}`, { order: val });
@@ -1896,7 +1919,7 @@ const DynamicModuleView = () => {
                                   );
                                 } catch (err) {
                                   toast.error(err.response?.data?.message || 'Failed to update order');
-                                  e.target.value = row.order ?? 0;
+                                  e.target.value = String(row.order ?? 0);
                                 }
                               }}
                               className="w-16 h-7 text-center rounded-lg border border-stone-200 bg-stone-50 hover:bg-white focus:bg-white text-xs font-bold text-stone-800 focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20 outline-none transition-all shadow-2xs mx-auto block cursor-text"

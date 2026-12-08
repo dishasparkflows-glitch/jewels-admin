@@ -27,6 +27,7 @@ import {
 import { IoLogoWhatsapp } from 'react-icons/io5';
 import { ShiprocketDispatchModal, ShiprocketTrackingModal } from '../../components/common/ShiprocketModals';
 import Pagination from '../../components/common/Pagination';
+import TableSrNo from '../../components/common/TableSrNo';
 import usePagination from '../../hooks/usePagination';
 import useDebounce from '../../hooks/useDebounce';
 import { useAdminPageSize } from '../../utils/adminPagination';
@@ -147,16 +148,16 @@ function getOrderItemThumbnail(item) {
 
   return getMediaUrl(
     item?.image ||
-      item?.thumbnail ||
-      firstColorImage?.url ||
-      firstColorImage ||
-      ornateImage?.url ||
-      refDoc?.image?.url ||
-      (typeof refDoc?.image === 'string' ? refDoc.image : '') ||
-      refDoc?.media?.thumbnail?.url ||
-      refDoc?.media ||
-      refDoc?.basicInfo?.images?.[0] ||
-      ''
+    item?.thumbnail ||
+    firstColorImage?.url ||
+    firstColorImage ||
+    ornateImage?.url ||
+    refDoc?.image?.url ||
+    (typeof refDoc?.image === 'string' ? refDoc.image : '') ||
+    refDoc?.media?.thumbnail?.url ||
+    refDoc?.media ||
+    refDoc?.basicInfo?.images?.[0] ||
+    ''
   );
 }
 
@@ -207,6 +208,15 @@ export default function OrdersView() {
   const [invoiceMethods, setInvoiceMethods] = useState(['email', 'whatsapp']);
   const [sendingInvoice, setSendingInvoice] = useState(false);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+  const invoiceDispatchRef = useRef(null);
+
+  useEffect(() => {
+    if (showInvoiceDispatch) {
+      window.requestAnimationFrame(() => {
+        invoiceDispatchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+  }, [showInvoiceDispatch]);
 
   // Lock body scroll when viewingOrder modal is open
   useEffect(() => {
@@ -327,8 +337,8 @@ export default function OrdersView() {
         pagination?.totalDocs !== undefined
           ? pagination.totalDocs
           : pagination?.total !== undefined
-          ? pagination.total
-          : list.length;
+            ? pagination.total
+            : list.length;
       setServerTotal(resolvedTotal);
 
       let resolvedCounts = null;
@@ -462,7 +472,12 @@ export default function OrdersView() {
         prev.map((ord) => ((ord._id || ord.id) === orderId ? { ...ord, orderStatus: newStatus, status: newStatus } : ord))
       );
       if (viewingOrder && (viewingOrder._id || viewingOrder.id) === orderId) {
-        setViewingOrder((prev) => ({ ...prev, orderStatus: newStatus, status: newStatus }));
+        if (String(newStatus).toLowerCase() === 'delivered') {
+          setViewingOrder(null);
+          setShowInvoiceDispatch(false);
+        } else {
+          setViewingOrder((prev) => ({ ...prev, orderStatus: newStatus, status: newStatus }));
+        }
       }
       fetchOrders();
     } catch (err) {
@@ -614,7 +629,8 @@ export default function OrdersView() {
   return (
     <div className="space-y-4">
       {/* ─── Header ─── */}
-      <ModuleHeader        title="Orders Management"
+      <ModuleHeader
+        title="Orders Management"
         subtitle="View, track, and fulfill real-time customer storefront purchases"
         extraActions={
           <button
@@ -645,11 +661,10 @@ export default function OrdersView() {
             type="button"
             onClick={handleBulkDelete}
             disabled={selectedIds.size === 0}
-            className={`flex items-center gap-1.5 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs whitespace-nowrap shrink-0 ${
-              selectedIds.size > 0
+            className={`flex items-center gap-1.5 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs whitespace-nowrap shrink-0 ${selectedIds.size > 0
                 ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50 cursor-pointer'
                 : 'bg-white text-stone-400 border-stone-200/90 cursor-not-allowed opacity-70'
-            }`}
+              }`}
           >
             <HiOutlineTrash className={`w-4 h-4 shrink-0 ${selectedIds.size > 0 ? 'text-[#ef4444]' : 'text-stone-300'}`} />
             <span>{selectedIds.size > 0 ? `Delete (${selectedIds.size})` : 'Delete'}</span>
@@ -675,17 +690,15 @@ export default function OrdersView() {
                   ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', borderColor: 'var(--theme-primary, #8b6f4e)' }
                   : undefined
               }
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                isActive
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${isActive
                   ? 'text-white shadow-xs border'
                   : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/70 border border-transparent'
-              }`}
+                }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
-                }`}
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                  }`}
               >
                 {countVal}
               </span>
@@ -750,9 +763,8 @@ export default function OrdersView() {
                     <div
                       key={`m-${orderId}`}
                       onClick={() => setViewingOrder(ord)}
-                      className={`p-3.5 space-y-2.5 transition-colors cursor-pointer ${
-                        isSelected ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
-                      }`}
+                      className={`p-3.5 space-y-2.5 transition-colors cursor-pointer ${isSelected ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2 min-w-0">
@@ -960,328 +972,324 @@ export default function OrdersView() {
               </div>
 
               <table className="hidden md:table w-full text-left border-collapse min-w-[900px]">
-              <thead>
-                <tr className="border-b border-stone-200/90 bg-stone-50/90 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-                  <th className="py-3 pl-4 pr-1 w-9 text-center">
-                    <input
-                      type="checkbox"
-                      checked={isAllSelected}
-                      onChange={handleSelectAll}
-                      className="w-4 h-4 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e]"
-                      title="Select all on this page"
-                    />
-                  </th>
-                  <th className="py-3 px-2.5 text-center w-12 whitespace-nowrap">#</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Order</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Customer</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Items</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Amount &amp; Payment</th>
-                  <th className="py-3 px-3 whitespace-nowrap text-center">Status</th>
-                  <th className="py-3 pr-4 pl-2 whitespace-nowrap text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100 text-xs">
-                {paginatedItems.map((ord, idx) => {
-                  const orderId = ord._id || ord.id;
-                  const orderNo = ord.orderNumber || 'Order';
-                  const statusStr = String(ord.orderStatus || ord.status || 'pending').toLowerCase();
-                  const statusMeta = getOrderStatusMeta(statusStr);
-                  const paymentMeta = getPaymentStatusMeta(ord.payment?.status);
-                  const isSelected = selectedIds.has(orderId);
-                  const customerName = getOrderCustomerName(ord);
+                <thead>
+                  <tr className="border-b border-stone-200/90 bg-stone-50/90 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                    <th className="py-3 pl-4 pr-1 w-9 text-center">
+                      <input
+                        type="checkbox"
+                        checked={isAllSelected}
+                        onChange={handleSelectAll}
+                        className="w-4 h-4 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e]"
+                        title="Select all on this page"
+                      />
+                    </th>
+                    <th className="py-3 px-2.5 text-center w-12 whitespace-nowrap">#</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Order</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Customer</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Items</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Amount &amp; Payment</th>
+                    <th className="py-3 px-3 whitespace-nowrap text-center">Status</th>
+                    <th className="py-3 pr-4 pl-2 whitespace-nowrap text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100 text-xs">
+                  {paginatedItems.map((ord, idx) => {
+                    const orderId = ord._id || ord.id;
+                    const orderNo = ord.orderNumber || 'Order';
+                    const statusStr = String(ord.orderStatus || ord.status || 'pending').toLowerCase();
+                    const statusMeta = getOrderStatusMeta(statusStr);
+                    const paymentMeta = getPaymentStatusMeta(ord.payment?.status);
+                    const isSelected = selectedIds.has(orderId);
+                    const customerName = getOrderCustomerName(ord);
 
-                  return (
-                    <tr
-                      key={orderId}
-                      onClick={() => setViewingOrder(ord)}
-                      className={`hover:bg-stone-50/80 transition-colors cursor-pointer group ${
-                        isSelected ? 'bg-amber-50/40' : ''
-                      }`}
-                    >
-                      {/* Selection Checkbox */}
-                      <td className="py-3.5 pl-4 pr-1 w-9 text-center align-middle" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleToggleSelect(orderId)}
-                          className="w-4 h-4 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e]"
-                        />
-                      </td>
+                    return (
+                      <tr
+                        key={orderId}
+                        onClick={() => setViewingOrder(ord)}
+                        className={`hover:bg-stone-50/80 transition-colors cursor-pointer group ${isSelected ? 'bg-amber-50/40' : ''
+                          }`}
+                      >
+                        {/* Selection Checkbox */}
+                        <td className="py-3.5 pl-4 pr-1 w-9 text-center align-middle" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleToggleSelect(orderId)}
+                            className="w-4 h-4 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e]"
+                          />
+                        </td>
 
-                      {/* SR NO */}
-                      <td className="py-3.5 px-2.5 text-center align-middle text-xs font-semibold text-stone-400 whitespace-nowrap tabular-nums">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                        {/* SR NO */}
+                        <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-2.5 text-center align-middle whitespace-nowrap" />
 
-                      {/* 1. ORDER INFO */}
-                      <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
-                        <div className="space-y-1">
-                          <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded-md inline-block">
-                            {orderNo}
-                          </span>
-                          {(ord.meta?.createdAt || ord.createdAt) && (
-                            <div className="text-[11px] text-stone-500 font-medium flex items-center gap-1">
-                              <HiOutlineClock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                              <span>{formatOrderDate(ord.meta?.createdAt || ord.createdAt)}</span>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 2. CUSTOMER DETAILS */}
-                      <td className="py-3.5 px-3 text-stone-600 text-xs align-middle">
-                        <div className="min-w-[145px] max-w-[200px] space-y-0.5">
-                          <div className="font-semibold text-stone-900 text-xs truncate">
-                            {customerName}
+                        {/* 1. ORDER INFO */}
+                        <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
+                          <div className="space-y-1">
+                            <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded-md inline-block">
+                              {orderNo}
+                            </span>
+                            {(ord.meta?.createdAt || ord.createdAt) && (
+                              <div className="text-[11px] text-stone-500 font-medium flex items-center gap-1">
+                                <HiOutlineClock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                                <span>{formatOrderDate(ord.meta?.createdAt || ord.createdAt)}</span>
+                              </div>
+                            )}
                           </div>
-                          {(ord.customer?.phone || ord.shippingAddress?.phone) && (
-                            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate tabular-nums">
-                              <HiOutlinePhone className="w-3 h-3 text-stone-400 shrink-0" />
-                              <span>{ord.customer?.phone || ord.shippingAddress?.phone}</span>
-                            </div>
-                          )}
-                          {ord.shippingAddress?.city && (
-                            <div className="text-[10.5px] text-stone-500 flex items-center gap-1 truncate">
-                              <HiOutlineLocationMarker className="w-3 h-3 text-stone-400 shrink-0" />
-                              <span className="truncate">
-                                {ord.shippingAddress.city}
-                                {ord.shippingAddress.state ? `, ${ord.shippingAddress.state}` : ''}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* 3. PRODUCTS COLUMN */}
-                      <td className="py-3.5 px-3 text-stone-900 text-xs align-middle max-w-[280px] xl:max-w-[330px]">
-                        <div className="w-full space-y-1.5">
-                          {Array.isArray(ord.items) &&
-                            ord.items.slice(0, 2).map((item, i) => {
-                              const itemThumb = getOrderItemThumbnail(item);
-                              return (
-                                <div key={item._id || i} className="flex items-center gap-2.5">
-                                  <div className="w-10 h-10 rounded-xl bg-white border border-stone-200/80 overflow-hidden flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
-                                    {itemThumb ? (
-                                      <img
-                                        src={itemThumb}
-                                        alt={item.title || 'Product'}
-                                        className="w-full h-full object-contain"
-                                        onError={(e) => {
-                                          e.currentTarget.style.display = 'none';
-                                        }}
-                                      />
-                                    ) : (
-                                      <HiOutlineShoppingBag className="w-4 h-4 text-stone-300" />
-                                    )}
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <span
-                                      className="font-semibold text-stone-900 text-xs block leading-snug truncate group-hover:text-[#8b6f4e] transition-colors"
-                                      title={item.title || 'Jewellery Item'}
-                                    >
-                                      {item.title || 'Jewellery Item'}
-                                    </span>
-                                    <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-stone-500 mt-0.5">
-                                      {item.selectedMetal && (
-                                        <span className="px-1.5 py-0.2 rounded bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
-                                          {item.selectedMetal}
-                                        </span>
+                        {/* 2. CUSTOMER DETAILS */}
+                        <td className="py-3.5 px-3 text-stone-600 text-xs align-middle">
+                          <div className="min-w-[145px] max-w-[200px] space-y-0.5">
+                            <div className="font-semibold text-stone-900 text-xs truncate">
+                              {customerName}
+                            </div>
+                            {(ord.customer?.phone || ord.shippingAddress?.phone) && (
+                              <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate tabular-nums">
+                                <HiOutlinePhone className="w-3 h-3 text-stone-400 shrink-0" />
+                                <span>{ord.customer?.phone || ord.shippingAddress?.phone}</span>
+                              </div>
+                            )}
+                            {ord.shippingAddress?.city && (
+                              <div className="text-[10.5px] text-stone-500 flex items-center gap-1 truncate">
+                                <HiOutlineLocationMarker className="w-3 h-3 text-stone-400 shrink-0" />
+                                <span className="truncate">
+                                  {ord.shippingAddress.city}
+                                  {ord.shippingAddress.state ? `, ${ord.shippingAddress.state}` : ''}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 3. PRODUCTS COLUMN */}
+                        <td className="py-3.5 px-3 text-stone-900 text-xs align-middle max-w-[280px] xl:max-w-[330px]">
+                          <div className="w-full space-y-1.5">
+                            {Array.isArray(ord.items) &&
+                              ord.items.slice(0, 2).map((item, i) => {
+                                const itemThumb = getOrderItemThumbnail(item);
+                                return (
+                                  <div key={item._id || i} className="flex items-center gap-2.5">
+                                    <div className="w-10 h-10 rounded-xl bg-white border border-stone-200/80 overflow-hidden flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
+                                      {itemThumb ? (
+                                        <img
+                                          src={itemThumb}
+                                          alt={item.title || 'Product'}
+                                          className="w-full h-full object-contain"
+                                          onError={(e) => {
+                                            e.currentTarget.style.display = 'none';
+                                          }}
+                                        />
+                                      ) : (
+                                        <HiOutlineShoppingBag className="w-4 h-4 text-stone-300" />
                                       )}
-                                      {item.selectedSize && (
-                                        <span className="text-stone-500 font-medium">
-                                          Size: {item.selectedSize}
-                                        </span>
-                                      )}
-                                      <span className="font-medium text-stone-600">
-                                        Qty: {item.quantity || 1}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <span
+                                        className="font-semibold text-stone-900 text-xs block leading-snug truncate group-hover:text-[#8b6f4e] transition-colors"
+                                        title={item.title || 'Jewellery Item'}
+                                      >
+                                        {item.title || 'Jewellery Item'}
                                       </span>
+                                      <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-stone-500 mt-0.5">
+                                        {item.selectedMetal && (
+                                          <span className="px-1.5 py-0.2 rounded bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
+                                            {item.selectedMetal}
+                                          </span>
+                                        )}
+                                        {item.selectedSize && (
+                                          <span className="text-stone-500 font-medium">
+                                            Size: {item.selectedSize}
+                                          </span>
+                                        )}
+                                        <span className="font-medium text-stone-600">
+                                          Qty: {item.quantity || 1}
+                                        </span>
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
-                              );
-                            })}
-                          {Array.isArray(ord.items) && ord.items.length > 2 && (
-                            <span className="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-bold">
-                              +{ord.items.length - 2} more item{ord.items.length - 2 > 1 ? 's' : ''}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 4. PRICING & PAYMENT */}
-                      <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
-                        <div className="space-y-1">
-                          <div className="font-bold text-[13.5px] text-stone-900 tabular-nums">
-                            ₹{formatOrderAmount(ord.pricing?.total ?? ord.totalAmount ?? 0)}
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                                String(ord.payment?.method).toLowerCase() === 'cod'
-                                  ? 'bg-amber-50 text-amber-800 border-amber-200/80'
-                                  : 'bg-stone-100 text-stone-700 border-stone-200/80'
-                              }`}
-                            >
-                              {formatPaymentMethod(ord.payment?.method)}
-                            </span>
-                            {ord.payment?.status && (
-                              <span
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${paymentMeta.badgeClass}`}
-                              >
-                                {paymentMeta.label}
+                                );
+                              })}
+                            {Array.isArray(ord.items) && ord.items.length > 2 && (
+                              <span className="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-bold">
+                                +{ord.items.length - 2} more item{ord.items.length - 2 > 1 ? 's' : ''}
                               </span>
                             )}
                           </div>
-                          {ord.coupon?.code && (
-                            <div className="flex items-center gap-1 text-[10.5px] text-emerald-700 pt-0.5 flex-wrap">
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono font-bold text-[10px] border border-emerald-200">
-                                <HiOutlineTag className="w-2.5 h-2.5 text-emerald-600" />
-                                {ord.coupon.code}
-                              </span>
+                        </td>
+
+                        {/* 4. PRICING & PAYMENT */}
+                        <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
+                          <div className="space-y-1">
+                            <div className="font-bold text-[13.5px] text-stone-900 tabular-nums">
+                              ₹{formatOrderAmount(ord.pricing?.total ?? ord.totalAmount ?? 0)}
                             </div>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 5. STATUS BADGE */}
-                      <td className="py-3.5 px-3 text-center align-middle whitespace-nowrap">
-                        <div className="inline-flex flex-col items-center gap-1">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border ${statusMeta.pill}`}
-                          >
-                            <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
-                            <span>{statusMeta.label}</span>
-                          </span>
-                          {ord.shiprocketInfo?.awbCode && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setViewingOrder(ord);
-                                setShiprocketTrackingOrderId(orderId);
-                                setShiprocketTrackingOpen(true);
-                              }}
-                              title={`Track Shipment (${ord.shiprocketInfo.courierName || 'Courier'})`}
-                              className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-stone-500 hover:text-stone-900 cursor-pointer"
-                            >
-                              <HiOutlineTruck className="w-3 h-3" />
-                              <span>{ord.shiprocketInfo.awbCode}</span>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 6. ACTIONS */}
-                      <td className="py-3.5 pr-4 pl-2 whitespace-nowrap text-right align-middle" onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center justify-end gap-1.5">
-                          {statusStr === 'pending' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const isConfirmed = await confirm({
-                                    title: `Accept Order ${orderNo}`,
-                                    message: `Move order ${orderNo} to Processing status?`,
-                                    confirmText: 'Accept Order',
-                                    cancelText: 'Cancel',
-                                    type: 'success',
-                                  });
-                                  if (isConfirmed) handleUpdateOrderStatus(orderId, 'processing');
-                                }}
-                                disabled={updatingOrderStatus}
-                                title="Accept Order"
-                                className="h-7 px-2 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-emerald-200/90 text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer"
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${String(ord.payment?.method).toLowerCase() === 'cod'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+                                    : 'bg-stone-100 text-stone-700 border-stone-200/80'
+                                  }`}
                               >
-                                <HiOutlineCheck className="w-3.5 h-3.5 stroke-2" />
-                                <span>Accept</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const isConfirmed = await confirm({
-                                    title: `Cancel Order ${orderNo}`,
-                                    message: `Cancel order ${orderNo}?`,
-                                    confirmText: 'Yes, Cancel Order',
-                                    cancelText: 'Keep Order',
-                                    type: 'danger',
-                                  });
-                                  if (isConfirmed) handleUpdateOrderStatus(orderId, 'cancelled');
-                                }}
-                                disabled={updatingOrderStatus}
-                                title="Cancel Order"
-                                className="h-7 w-7 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200/90 inline-flex items-center justify-center transition-all cursor-pointer"
-                              >
-                                <HiOutlineX className="w-3.5 h-3.5 stroke-2" />
-                              </button>
-                            </>
-                          )}
-
-                          {['processing', 'accepted'].includes(statusStr) && !ord.shiprocketInfo?.awbCode && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setViewingOrder(ord);
-                                setShiprocketDispatchOpen(true);
-                              }}
-                              title="Create Shipment via Shiprocket"
-                              className="h-7 px-2.5 rounded-lg bg-[#8b6f4e] hover:bg-[#785e40] active:scale-95 text-white text-[11px] font-semibold shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1"
-                            >
-                              <HiOutlineTruck className="w-3.5 h-3.5" />
-                              <span>Ship</span>
-                            </button>
-                          )}
-
-                          {/* Compact Deliver Action */}
-                          {!['delivered', 'cancelled', 'returned', 'pending'].includes(statusStr) && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenMarkDelivered(ord)}
-                              disabled={updatingOrderStatus}
-                              title="Mark as Delivered"
-                              className="h-7 px-2.5 rounded-lg text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
-                            >
-                              <HiOutlineCheckCircle className="w-3.5 h-3.5 stroke-2" />
-                              <span>Deliver</span>
-                            </button>
-                          )}
-
-                          <div className="inline-flex items-center gap-1 pl-1 border-l border-stone-200/70">
-                            <button
-                              type="button"
-                              onClick={() => setViewingOrder(ord)}
-                              title="View Full Order Details"
-                              className="w-7 h-7 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-stone-100 border border-stone-200/90 inline-flex items-center justify-center transition-all cursor-pointer"
-                            >
-                              <HiOutlineEye className="w-3.5 h-3.5 stroke-2" />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDownloadInvoice(ord)}
-                              disabled={downloadingInvoice}
-                              title="Download Tax Invoice (PDF)"
-                              className="w-7 h-7 rounded-lg text-[#8b6f4e] hover:text-[#6d4a27] hover:bg-[#FAF7F2] border border-[#EFE8DD] inline-flex items-center justify-center transition-all cursor-pointer"
-                            >
-                              <HiOutlineDocumentDownload className="w-3.5 h-3.5 stroke-2" />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteOrder(orderId, orderNo)}
-                              title="Delete Order Record"
-                              className="w-7 h-7 rounded-lg border border-[#fadbd8] bg-[#fdeeed] text-[#d93025] hover:bg-[#fadbd8] hover:border-[#f5b7b1] active:scale-95 inline-flex items-center justify-center transition-all cursor-pointer"
-                            >
-                              <HiOutlineTrash className="w-3.5 h-3.5 stroke-2 text-[#d93025]" />
-                            </button>
+                                {formatPaymentMethod(ord.payment?.method)}
+                              </span>
+                              {ord.payment?.status && (
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${paymentMeta.badgeClass}`}
+                                >
+                                  {paymentMeta.label}
+                                </span>
+                              )}
+                            </div>
+                            {ord.coupon?.code && (
+                              <div className="flex items-center gap-1 text-[10.5px] text-emerald-700 pt-0.5 flex-wrap">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono font-bold text-[10px] border border-emerald-200">
+                                  <HiOutlineTag className="w-2.5 h-2.5 text-emerald-600" />
+                                  {ord.coupon.code}
+                                </span>
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+
+                        {/* 5. STATUS BADGE */}
+                        <td className="py-3.5 px-3 text-center align-middle whitespace-nowrap">
+                          <div className="inline-flex flex-col items-center gap-1">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border ${statusMeta.pill}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
+                              <span>{statusMeta.label}</span>
+                            </span>
+                            {ord.shiprocketInfo?.awbCode && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setViewingOrder(ord);
+                                  setShiprocketTrackingOrderId(orderId);
+                                  setShiprocketTrackingOpen(true);
+                                }}
+                                title={`Track Shipment (${ord.shiprocketInfo.courierName || 'Courier'})`}
+                                className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-stone-500 hover:text-stone-900 cursor-pointer"
+                              >
+                                <HiOutlineTruck className="w-3 h-3" />
+                                <span>{ord.shiprocketInfo.awbCode}</span>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 6. ACTIONS */}
+                        <td className="py-3.5 pr-4 pl-2 whitespace-nowrap text-right align-middle" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {statusStr === 'pending' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const isConfirmed = await confirm({
+                                      title: `Accept Order ${orderNo}`,
+                                      message: `Move order ${orderNo} to Processing status?`,
+                                      confirmText: 'Accept Order',
+                                      cancelText: 'Cancel',
+                                      type: 'success',
+                                    });
+                                    if (isConfirmed) handleUpdateOrderStatus(orderId, 'processing');
+                                  }}
+                                  disabled={updatingOrderStatus}
+                                  title="Accept Order"
+                                  className="h-7 px-2 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-emerald-200/90 text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer"
+                                >
+                                  <HiOutlineCheck className="w-3.5 h-3.5 stroke-2" />
+                                  <span>Accept</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const isConfirmed = await confirm({
+                                      title: `Cancel Order ${orderNo}`,
+                                      message: `Cancel order ${orderNo}?`,
+                                      confirmText: 'Yes, Cancel Order',
+                                      cancelText: 'Keep Order',
+                                      type: 'danger',
+                                    });
+                                    if (isConfirmed) handleUpdateOrderStatus(orderId, 'cancelled');
+                                  }}
+                                  disabled={updatingOrderStatus}
+                                  title="Cancel Order"
+                                  className="h-7 w-7 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200/90 inline-flex items-center justify-center transition-all cursor-pointer"
+                                >
+                                  <HiOutlineX className="w-3.5 h-3.5 stroke-2" />
+                                </button>
+                              </>
+                            )}
+
+                            {['processing', 'accepted'].includes(statusStr) && !ord.shiprocketInfo?.awbCode && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setViewingOrder(ord);
+                                  setShiprocketDispatchOpen(true);
+                                }}
+                                title="Create Shipment via Shiprocket"
+                                className="h-7 px-2.5 rounded-lg bg-[#8b6f4e] hover:bg-[#785e40] active:scale-95 text-white text-[11px] font-semibold shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1"
+                              >
+                                <HiOutlineTruck className="w-3.5 h-3.5" />
+                                <span>Ship</span>
+                              </button>
+                            )}
+
+                            {/* Compact Deliver Action */}
+                            {!['delivered', 'cancelled', 'returned', 'pending'].includes(statusStr) && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenMarkDelivered(ord)}
+                                disabled={updatingOrderStatus}
+                                title="Mark as Delivered"
+                                className="h-7 px-2.5 rounded-lg text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
+                              >
+                                <HiOutlineCheckCircle className="w-3.5 h-3.5 stroke-2" />
+                                <span>Deliver</span>
+                              </button>
+                            )}
+
+                            <div className="inline-flex items-center gap-1 pl-1 border-l border-stone-200/70">
+                              <button
+                                type="button"
+                                onClick={() => setViewingOrder(ord)}
+                                title="View Full Order Details"
+                                className="w-7 h-7 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-stone-100 border border-stone-200/90 inline-flex items-center justify-center transition-all cursor-pointer"
+                              >
+                                <HiOutlineEye className="w-3.5 h-3.5 stroke-2" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadInvoice(ord)}
+                                disabled={downloadingInvoice}
+                                title="Download Tax Invoice (PDF)"
+                                className="w-7 h-7 rounded-lg text-[#8b6f4e] hover:text-[#6d4a27] hover:bg-[#FAF7F2] border border-[#EFE8DD] inline-flex items-center justify-center transition-all cursor-pointer"
+                              >
+                                <HiOutlineDocumentDownload className="w-3.5 h-3.5 stroke-2" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteOrder(orderId, orderNo)}
+                                title="Delete Order Record"
+                                className="w-7 h-7 rounded-lg border border-[#fadbd8] bg-[#fdeeed] text-[#d93025] hover:bg-[#fadbd8] hover:border-[#f5b7b1] active:scale-95 inline-flex items-center justify-center transition-all cursor-pointer"
+                              >
+                                <HiOutlineTrash className="w-3.5 h-3.5 stroke-2 text-[#d93025]" />
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </>
           )}
         </div>
@@ -1317,20 +1325,20 @@ export default function OrdersView() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-stone-200/90 flex items-center justify-between bg-stone-50/80 shrink-0">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm font-bold text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2.5 py-0.5 rounded shadow-2xs">
+            <div className="px-4 sm:px-6 py-4 border-b border-stone-200/90 grid grid-cols-[2.25rem_1fr_2.25rem] items-center gap-2 bg-gradient-to-b from-[#fcfaf6] to-stone-50/80 shrink-0">
+              <span aria-hidden="true" />
+              <div className="space-y-1 flex flex-col items-center text-center min-w-0">
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <span className="font-mono text-sm font-bold text-[#8b6f4e] bg-white border border-[#e2d3bd] px-3 py-0.5 rounded-lg shadow-2xs">
                     {viewingOrder.orderNumber || 'Order'}
                   </span>
                   <span
-                    className={`capitalize px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                      String(viewingOrder.orderStatus || viewingOrder.status).toLowerCase() === 'delivered'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    className={`capitalize px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${String(viewingOrder.orderStatus || viewingOrder.status).toLowerCase() === 'delivered'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : String(viewingOrder.orderStatus || viewingOrder.status).toLowerCase() === 'cancelled'
-                        ? 'bg-rose-50 text-rose-800 border-rose-300'
-                        : 'bg-amber-50 text-amber-800 border-amber-300'
-                    }`}
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
                   >
                     {viewingOrder.orderStatus || viewingOrder.status || 'Pending'}
                   </span>
@@ -1340,11 +1348,12 @@ export default function OrdersView() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-end">
                 <button
                   type="button"
                   onClick={() => setViewingOrder(null)}
-                  className="w-8 h-8 rounded-full border border-stone-200 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-full border border-stone-200 bg-white flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer shadow-2xs"
+                  aria-label="Close modal"
                 >
                   <HiOutlineX className="w-4 h-4 stroke-[2]" />
                 </button>
@@ -1353,76 +1362,80 @@ export default function OrdersView() {
 
             {/* Modal Body Scroll */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 sm:space-y-5 luxury-scrollbar">
-              {/* Shiprocket Logistics Section - only for non-pending orders */}
-              {String(viewingOrder.orderStatus || viewingOrder.status || '').toLowerCase() !== 'pending' && (
-                <div className="p-4 rounded-xl bg-gradient-to-br from-stone-50 to-stone-100/80 border border-stone-200/90 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <HiOutlineTruck className="w-5 h-5 text-[#8b6f4e]" />
-                      <span className="text-xs font-bold text-stone-900">Shiprocket Logistics</span>
+              {/* Shiprocket Logistics Section - hidden for pending, cancelled, and delivered orders */}
+              {!['pending', 'cancelled', 'delivered'].includes(
+                String(viewingOrder.orderStatus || viewingOrder.status || '').toLowerCase()
+              ) && (
+                  <div className="p-4 rounded-xl bg-gradient-to-br from-stone-50 to-stone-100/80 border border-stone-200/90 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <HiOutlineTruck className="w-5 h-5 text-[#8b6f4e]" />
+                        <span className="text-xs font-bold text-stone-900">Shiprocket Logistics</span>
+                      </div>
+                      {viewingOrder.shiprocketInfo?.awbCode ? (
+                        <span className="px-2.5 py-1 rounded-lg bg-stone-900 text-white font-mono text-[11px] font-bold tracking-wider">
+                          AWB: {viewingOrder.shiprocketInfo.awbCode}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShiprocketDispatchOpen(true)}
+                          className="px-3 py-1.5 bg-[#8b6f4e] hover:bg-[#785e40] text-white text-xs font-semibold rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
+                        >
+                          <span>Dispatch via Shiprocket</span>
+                        </button>
+                      )}
                     </div>
-                    {viewingOrder.shiprocketInfo?.awbCode ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-stone-900 text-white font-mono text-[11px] font-bold tracking-wider">
-                        AWB: {viewingOrder.shiprocketInfo.awbCode}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setShiprocketDispatchOpen(true)}
-                        className="px-3 py-1.5 bg-[#8b6f4e] hover:bg-[#785e40] text-white text-xs font-semibold rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
-                      >
-                        <span>Dispatch via Shiprocket</span>
-                      </button>
+
+                    {viewingOrder.shiprocketInfo?.awbCode && (
+                      <div className="pt-2 border-t border-stone-200/70 space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                          <div className="bg-white p-2 rounded-lg border border-stone-200/80">
+                            <span className="text-stone-400 block text-[10px]">Courier</span>
+                            <span className="font-bold text-stone-800">{viewingOrder.shiprocketInfo.courierName || 'Shiprocket Partner'}</span>
+                          </div>
+                          <div className="bg-white p-2 rounded-lg border border-stone-200/80">
+                            <span className="text-stone-400 block text-[10px]">Status</span>
+                            <span className="font-bold text-emerald-700 capitalize">{viewingOrder.shiprocketInfo.status || 'Active'}</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShiprocketTrackingOrderId(viewingOrder._id || viewingOrder.id);
+                            setShiprocketTrackingOpen(true);
+                          }}
+                          className="w-full py-2 bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs"
+                        >
+                          <HiOutlineExternalLink className="w-3.5 h-3.5" />
+                          <span>Live Tracking</span>
+                        </button>
+                      </div>
                     )}
                   </div>
-
-                  {viewingOrder.shiprocketInfo?.awbCode && (
-                    <div className="pt-2 border-t border-stone-200/70 space-y-2">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                        <div className="bg-white p-2 rounded-lg border border-stone-200/80">
-                          <span className="text-stone-400 block text-[10px]">Courier</span>
-                          <span className="font-bold text-stone-800">{viewingOrder.shiprocketInfo.courierName || 'Shiprocket Partner'}</span>
-                        </div>
-                        <div className="bg-white p-2 rounded-lg border border-stone-200/80">
-                          <span className="text-stone-400 block text-[10px]">Status</span>
-                          <span className="font-bold text-emerald-700 capitalize">{viewingOrder.shiprocketInfo.status || 'Active'}</span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShiprocketTrackingOrderId(viewingOrder._id || viewingOrder.id);
-                          setShiprocketTrackingOpen(true);
-                        }}
-                        className="w-full py-2 bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs"
-                      >
-                        <HiOutlineExternalLink className="w-3.5 h-3.5" />
-                        <span>Live Tracking</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+                )}
 
               {/* Customer & Shipping Address */}
-              <div className="p-4 rounded-xl border border-stone-200/80 bg-white space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+              <div className="p-4 rounded-2xl border border-stone-200/80 bg-white shadow-2xs space-y-3">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <HiOutlineLocationMarker className="w-4 h-4 text-[#8b6f4e]" />
+                    <span className="w-7 h-7 rounded-lg bg-[#f6efe4] border border-[#e7dac6] flex items-center justify-center text-[#8b6f4e] shrink-0">
+                      <HiOutlineLocationMarker className="w-4 h-4" />
+                    </span>
                     <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
                       Delivery Details
                     </span>
                   </div>
                   {viewingOrder.shippingAddress?.country && (
-                    <span className="text-[11px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] font-semibold text-stone-600 bg-stone-100 border border-stone-200/70 px-2.5 py-0.5 rounded-full">
                       {viewingOrder.shippingAddress.country}
                     </span>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {/* Left Column: Customer Information */}
-                  <div className="space-y-1.5">
+                  <div className="rounded-xl bg-stone-50/70 border border-stone-200/60 p-3 space-y-1.5">
                     <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block">
                       Customer / Recipient
                     </span>
@@ -1445,12 +1458,12 @@ export default function OrdersView() {
                     </div>
                   </div>
 
-                  {/* Right Column: Order Address (Exact location of red box) */}
-                  <div className="space-y-1.5 sm:border-l sm:border-stone-100 sm:pl-4">
+                  {/* Right Column: Order Address */}
+                  <div className="rounded-xl bg-stone-50/70 border border-stone-200/60 p-3 space-y-1.5">
                     <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block">
                       Order Shipping Address
                     </span>
-                    <div className="space-y-1 text-stone-700 leading-relaxed">
+                    <div className="space-y-0.5 text-stone-700 leading-relaxed">
                       {(viewingOrder.shippingAddress?.addressLine || viewingOrder.shippingAddress?.addressLine1 || viewingOrder.shippingAddress?.address || viewingOrder.shippingAddress?.street) && (
                         <p className="font-semibold text-stone-900">
                           {viewingOrder.shippingAddress?.addressLine || viewingOrder.shippingAddress?.addressLine1 || viewingOrder.shippingAddress?.address || viewingOrder.shippingAddress?.street}
@@ -1471,7 +1484,7 @@ export default function OrdersView() {
                         </p>
                       )}
                       {viewingOrder.shippingAddress?.country && (
-                        <p className="text-[11px] text-stone-400 font-medium">
+                        <p className="text-[11px] text-stone-400 font-medium pt-0.5">
                           {viewingOrder.shippingAddress.country}
                         </p>
                       )}
@@ -1484,11 +1497,13 @@ export default function OrdersView() {
               </div>
 
               {/* Items List */}
-              <div className="space-y-3">
-                <span className="text-xs font-bold text-stone-900 block uppercase tracking-wider">
-                  Ordered Items ({viewingOrder.items?.length || 0})
-                </span>
-                <div className="divide-y divide-stone-100 border border-stone-200/80 rounded-xl overflow-hidden bg-white">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
+                    Ordered Items ({viewingOrder.items?.length || 0})
+                  </span>
+                </div>
+                <div className="divide-y divide-stone-100 border border-stone-200/80 rounded-2xl overflow-hidden bg-white shadow-2xs">
                   {(viewingOrder.items || []).map((item, i) => {
                     const refDoc = item.refId;
                     const itemThumb = getMediaUrl(
@@ -1502,32 +1517,34 @@ export default function OrdersView() {
                       refDoc?.basicInfo?.images?.[0]
                     );
                     return (
-                      <div key={item._id || i} className="p-3 flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-lg bg-[#faf6f0] border border-stone-200 overflow-hidden flex items-center justify-center shrink-0">
+                      <div key={item._id || i} className="p-3.5 flex items-center gap-3.5 hover:bg-stone-50/50 transition-colors">
+                        <div className="w-14 h-14 rounded-xl bg-[#faf6f0] border border-stone-200/80 p-1 overflow-hidden flex items-center justify-center shrink-0">
                           {itemThumb ? (
-                            <img src={itemThumb} alt={item.title} className="w-full h-full object-cover" />
+                            <img src={itemThumb} alt={item.title} className="w-full h-full object-contain rounded-lg" />
                           ) : (
                             <span>💍</span>
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-stone-900 text-xs truncate">{item.title || 'Jewellery Item'}</p>
-                          <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-stone-500 mt-0.5">
+                          <p className="font-bold text-stone-900 text-xs leading-snug line-clamp-2">{item.title || 'Jewellery Item'}</p>
+                          <div className="flex items-center gap-1.5 flex-wrap text-[10.5px] text-stone-600 mt-1.5">
                             {item.selectedMetal && (
-                              <span className="px-1.5 py-0.2 rounded bg-stone-100 text-stone-700 font-medium border border-stone-200/60">
+                              <span className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
                                 {item.selectedMetal}
                               </span>
                             )}
                             {item.selectedSize && (
-                              <span className="px-1.5 py-0.2 rounded bg-stone-100 text-stone-700 font-medium border border-stone-200/60">
+                              <span className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
                                 Size: {item.selectedSize}
                               </span>
                             )}
-                            <span className="font-medium">Qty: {item.quantity || 1}</span>
+                            <span className="px-2 py-0.5 rounded-md bg-[#faf5ed] text-[#8b6f4e] font-semibold border border-[#e7dac6]">
+                              Qty: {item.quantity || 1}
+                            </span>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <span className="font-bold text-xs text-[#8b6f4e]">
+                        <div className="text-right shrink-0">
+                          <span className="font-bold text-xs sm:text-sm text-[#8b6f4e] tabular-nums">
                             ₹{Number(item.totalItemPrice || item.price || 0).toLocaleString('en-IN')}
                           </span>
                         </div>
@@ -1538,20 +1555,31 @@ export default function OrdersView() {
               </div>
 
               {/* Price Breakdown */}
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200/80 space-y-2 text-xs">
+              <div className="p-4 rounded-2xl bg-stone-50/80 border border-stone-200/80 space-y-2.5 text-xs">
                 <div className="flex justify-between text-stone-600">
                   <span>Subtotal</span>
-                  <span>₹{Number(viewingOrder.pricing?.subtotal || viewingOrder.subtotal || 0).toLocaleString('en-IN')}</span>
+                  <span className="font-semibold text-stone-800 tabular-nums">
+                    ₹{Number(viewingOrder.pricing?.subtotal || viewingOrder.subtotal || 0).toLocaleString('en-IN')}
+                  </span>
                 </div>
                 {Number(viewingOrder.pricing?.discount || viewingOrder.discount || 0) > 0 && (
-                  <div className="flex justify-between text-emerald-600 font-semibold">
-                    <span>Discount</span>
-                    <span>-₹{Number(viewingOrder.pricing?.discount || viewingOrder.discount).toLocaleString('en-IN')}</span>
+                  <div className="flex items-center justify-between text-emerald-700 font-semibold">
+                    <span className="inline-flex items-center gap-1.5 flex-wrap">
+                      <span>Discount</span>
+                      {viewingOrder.coupon?.code && (
+                        <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+                          {viewingOrder.coupon.code}
+                        </span>
+                      )}
+                    </span>
+                    <span className="tabular-nums">-₹{Number(viewingOrder.pricing?.discount || viewingOrder.discount).toLocaleString('en-IN')}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-stone-600">
                   <span>Estimated Tax (GST 3%)</span>
-                  <span>₹{Number(viewingOrder.pricing?.tax || viewingOrder.tax || 0).toLocaleString('en-IN')}</span>
+                  <span className="font-semibold text-stone-800 tabular-nums">
+                    ₹{Number(viewingOrder.pricing?.tax || viewingOrder.tax || 0).toLocaleString('en-IN')}
+                  </span>
                 </div>
                 <div className="flex justify-between text-stone-600">
                   <span>Shipping</span>
@@ -1559,9 +1587,9 @@ export default function OrdersView() {
                     {Number(viewingOrder.pricing?.shipping || viewingOrder.shipping || 0) === 0 ? 'FREE' : `₹${viewingOrder.pricing?.shipping || viewingOrder.shipping}`}
                   </span>
                 </div>
-                <div className="pt-2 border-t border-stone-200 flex justify-between font-bold text-sm text-stone-900">
+                <div className="mt-1 rounded-xl border border-[#e5d8c5] bg-gradient-to-r from-[#f8f3eb] to-[#f3eadc] px-3.5 py-2.5 flex justify-between items-center font-bold text-sm text-stone-900">
                   <span>Total Paid</span>
-                  <span className="text-[#8b6f4e]">
+                  <span className="text-base text-[#8b6f4e] tabular-nums">
                     ₹{Number(viewingOrder.pricing?.total ?? viewingOrder.totalAmount ?? 0).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -1627,102 +1655,165 @@ export default function OrdersView() {
                   </div>
                 </div>
               )}
-            </div>
 
-            {/* Invoice Dispatch Inline Box */}
-            {showInvoiceDispatch && (
-              <div className="p-4 mx-4 sm:mx-5 mb-3 rounded-2xl bg-[#FAF7F2] border border-[#EFE8DD] space-y-3 animate-fadeIn shrink-0">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <HiOutlineDocumentText className="w-4 h-4 text-[#8b6f4e]" />
-                    <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
-                      Dispatch Tax Invoice
-                    </span>
+              {/* Invoice Dispatch Inline Box */}
+              {showInvoiceDispatch && (
+                <div
+                  ref={invoiceDispatchRef}
+                  className="rounded-2xl border border-[#e6dccd] bg-gradient-to-b from-[#fcfaf6] to-[#f7f2ea] p-4 shadow-sm space-y-3.5 animate-fadeIn"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-[#efe5d6] border border-[#e2d3bd] flex items-center justify-center text-[#8b6f4e] shrink-0">
+                        <HiOutlineDocumentText className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
+                            Dispatch Tax Invoice
+                          </span>
+                          <span className="font-mono text-[10px] font-bold text-[#8b6f4e] bg-white border border-[#e2d3bd] px-1.5 py-0.5 rounded">
+                            {viewingOrder.orderNumber}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-stone-500 mt-0.5">
+                          Choose one or more channels to send the official tax invoice.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowInvoiceDispatch(false)}
+                      className="w-7 h-7 rounded-full border border-stone-200/80 bg-white flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer shrink-0"
+                      title="Close"
+                    >
+                      <HiOutlineX className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowInvoiceDispatch(false)}
-                    className="w-6 h-6 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-200/50 cursor-pointer"
-                  >
-                    <HiOutlineX className="w-3.5 h-3.5" />
-                  </button>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {(() => {
+                      const emailSelected = invoiceMethods.includes('email');
+                      const emailAddr =
+                        viewingOrder.customer?.email || viewingOrder.shippingAddress?.email || 'N/A';
+                      const waSelected = invoiceMethods.includes('whatsapp');
+                      const waPhone =
+                        viewingOrder.customer?.phone || viewingOrder.shippingAddress?.phone || 'N/A';
+
+                      const toggleMethod = (method) => {
+                        setInvoiceMethods((prev) =>
+                          prev.includes(method) ? prev.filter((m) => m !== method) : [...prev, method]
+                        );
+                      };
+
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => toggleMethod('email')}
+                            aria-pressed={emailSelected}
+                            className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                              emailSelected
+                                ? 'border-[#8b6f4e] bg-white ring-2 ring-[#8b6f4e]/15 shadow-2xs'
+                                : 'border-stone-200/90 bg-white/75 hover:bg-white hover:border-stone-300'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                  emailSelected
+                                    ? 'bg-[#f6efe4] text-[#8b6f4e]'
+                                    : 'bg-stone-100 text-stone-500'
+                                }`}
+                              >
+                                <HiOutlineMail className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-stone-900">Email</p>
+                                <p className="text-[11px] text-stone-500 truncate">{emailAddr}</p>
+                              </div>
+                            </div>
+                            <span
+                              className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                                emailSelected
+                                  ? 'bg-[#8b6f4e] border-[#8b6f4e] text-white'
+                                  : 'border-stone-300 bg-white text-transparent'
+                              }`}
+                            >
+                              <HiOutlineCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleMethod('whatsapp')}
+                            aria-pressed={waSelected}
+                            className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                              waSelected
+                                ? 'border-emerald-600 bg-white ring-2 ring-emerald-500/15 shadow-2xs'
+                                : 'border-stone-200/90 bg-white/75 hover:bg-white hover:border-stone-300'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                  waSelected
+                                    ? 'bg-emerald-50 text-emerald-600'
+                                    : 'bg-stone-100 text-stone-500'
+                                }`}
+                              >
+                                <IoLogoWhatsapp className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-stone-900">WhatsApp</p>
+                                <p className="text-[11px] text-stone-500 truncate">{waPhone}</p>
+                              </div>
+                            </div>
+                            <span
+                              className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                                waSelected
+                                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                                  : 'border-stone-300 bg-white text-transparent'
+                              }`}
+                            >
+                              <HiOutlineCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+                            </span>
+                          </button>
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowInvoiceDispatch(false)}
+                      className="px-3.5 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-xs text-stone-700 font-semibold transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSendInvoice}
+                      disabled={sendingInvoice || invoiceMethods.length === 0}
+                      className="px-4 py-1.5 bg-[#8b6f4e] hover:bg-[#725a3f] text-white text-xs font-bold rounded-xl shadow-2xs transition-all disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      {sendingInvoice ? (
+                        <>
+                          <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Sending Invoice...</span>
+                        </>
+                      ) : (
+                        <>
+                          <HiOutlineCheck className="w-3.5 h-3.5 stroke-2" />
+                          <span>Confirm & Send</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-
-                <p className="text-[11px] text-stone-600">
-                  Select delivery channels to dispatch the official tax invoice for order <strong className="font-mono text-stone-900">{viewingOrder.orderNumber}</strong>:
-                </p>
-
-                <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-stone-700 bg-white p-3 rounded-xl border border-stone-200/80">
-                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={invoiceMethods.includes('email')}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setInvoiceMethods((prev) => [...prev, 'email']);
-                        } else {
-                          setInvoiceMethods((prev) => prev.filter((m) => m !== 'email'));
-                        }
-                      }}
-                      className="rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e] cursor-pointer"
-                    />
-                    <span className="inline-flex items-center gap-1.5">
-                      <HiOutlineMail className="w-4 h-4 text-[#8b6f4e]" />
-                      <span>Email</span>
-                      <span className="text-[10px] text-stone-400">({viewingOrder.customer?.email || viewingOrder.shippingAddress?.email || 'N/A'})</span>
-                    </span>
-                  </label>
-
-                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={invoiceMethods.includes('whatsapp')}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setInvoiceMethods((prev) => [...prev, 'whatsapp']);
-                        } else {
-                          setInvoiceMethods((prev) => prev.filter((m) => m !== 'whatsapp'));
-                        }
-                      }}
-                      className="rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e] cursor-pointer"
-                    />
-                    <span className="inline-flex items-center gap-1.5">
-                      <IoLogoWhatsapp className="w-4 h-4 text-emerald-600" />
-                      <span>WhatsApp</span>
-                      <span className="text-[10px] text-stone-400">({viewingOrder.customer?.phone || viewingOrder.shippingAddress?.phone || 'N/A'})</span>
-                    </span>
-                  </label>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowInvoiceDispatch(false)}
-                    className="px-3 py-1.5 text-xs text-stone-600 hover:text-stone-800 font-medium cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSendInvoice}
-                    disabled={sendingInvoice || invoiceMethods.length === 0}
-                    className="px-4 py-2 bg-[#8b6f4e] hover:bg-[#725a3f] text-white text-xs font-bold rounded-xl shadow-2xs transition-all disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    {sendingInvoice ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Sending Invoice...</span>
-                      </>
-                    ) : (
-                      <>
-                        <HiOutlineCheck className="w-3.5 h-3.5 stroke-2" />
-                        <span>Confirm & Send</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Modal Footer */}
             <div className="p-3.5 sm:p-4 border-t border-stone-200/90 bg-stone-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -1744,11 +1835,10 @@ export default function OrdersView() {
                   <button
                     type="button"
                     onClick={() => setShowInvoiceDispatch((prev) => !prev)}
-                    className={`px-3.5 py-2 text-xs font-bold tracking-wide rounded-xl transition-all cursor-pointer shadow-2xs inline-flex items-center gap-1.5 ${
-                      showInvoiceDispatch
+                    className={`px-3.5 py-2 text-xs font-bold tracking-wide rounded-xl transition-all cursor-pointer shadow-2xs inline-flex items-center gap-1.5 ${showInvoiceDispatch
                         ? 'bg-[#8b6f4e] text-white shadow-xs'
                         : 'bg-white hover:bg-[#faf5ed] border border-[#8b6f4e]/40 text-[#8b6f4e]'
-                    }`}
+                      }`}
                   >
                     <HiOutlinePaperAirplane className="w-3.5 h-3.5 rotate-90" />
                     <span>SEND INVOICE</span>
@@ -1757,8 +1847,8 @@ export default function OrdersView() {
               </div>
 
               <div className="flex items-center gap-2">
-                {/* Mark as Delivered in Modal */}
-                {!['delivered', 'cancelled'].includes(String(viewingOrder.orderStatus || viewingOrder.status || '').toLowerCase()) && (
+                {/* Mark as Delivered in Modal - only when order is processing */}
+                {String(viewingOrder.orderStatus || viewingOrder.status || '').toLowerCase() === 'processing' && (
                   <button
                     type="button"
                     onClick={() => handleOpenMarkDelivered(viewingOrder)}
@@ -1906,11 +1996,10 @@ export default function OrdersView() {
                 type="button"
                 onClick={handleConfirmMarkDelivered}
                 disabled={!isDeliveredTypedValid || updatingOrderStatus}
-                className={`h-10 px-4 text-xs font-bold rounded-xl transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-xs ${
-                  isDeliveredTypedValid && !updatingOrderStatus
+                className={`h-10 px-4 text-xs font-bold rounded-xl transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-xs ${isDeliveredTypedValid && !updatingOrderStatus
                     ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 cursor-pointer'
                     : 'bg-stone-200 text-stone-400 cursor-not-allowed opacity-60'
-                }`}
+                  }`}
               >
                 {updatingOrderStatus ? (
                   <>

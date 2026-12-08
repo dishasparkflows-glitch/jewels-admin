@@ -81,10 +81,10 @@ export default function MetalColorsView() {
       endpoint="/metal-colors"
       hasIcon={false}
       hasCode={false}
-      hasStatusColumn={false}
+      hasStatusColumn={true}
       hasCreatedDateColumn={false}
-      showStatusFilter={false}
-      showStatusToggleInModal={false}
+      showStatusFilter={true}
+      showStatusToggleInModal={true}
       openAddFromRoute={true}
       nameLabel="Color Name"
       nameColumnLabel="COLOR NAME"
@@ -117,7 +117,7 @@ export default function MetalColorsView() {
           </div>
         </div>
       )}
-      validateAndBuildPayload={({ name, extraValues }) => {
+      validateAndBuildPayload={({ name, status, extraValues }) => {
         if (!name.trim()) {
           toast.error('Please enter a color name');
           return null;
@@ -126,7 +126,7 @@ export default function MetalColorsView() {
           name: name.trim(),
           colorCode: (extraValues.colorCode || '#F9E498').trim(),
           colorCodeEnd: (extraValues.colorCodeEnd || '#B38B34').trim(),
-          status: 'active',
+          status: status || 'active',
         };
       }}
     />

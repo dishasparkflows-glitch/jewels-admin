@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   HiOutlineTag,
   HiOutlineRefresh,
@@ -6,11 +6,13 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { blogCategoriesAPI } from '../../api/services';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import Modal from '../../components/common/Modal';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
@@ -109,6 +111,8 @@ export default function BlogCategoriesView() {
     ];
   }, [serverFacets, serverTotal, categories]);
 
+  const nextOrderReqRef = useRef(0);
+
   // Open Add Modal
   const handleOpenAdd = () => {
     setEditingCategory(null);
@@ -117,13 +121,20 @@ export default function BlogCategoriesView() {
       slug: '',
       description: '',
       status: 'active',
-      order: 0,
+      order: 1,
     });
     setIsModalOpen(true);
+
+    const reqId = ++nextOrderReqRef.current;
+    fetchNextOrder('blog-categories', {}, 1).then((nextOrder) => {
+      if (nextOrderReqRef.current !== reqId) return;
+      setFormData((prev) => ({ ...prev, order: nextOrder }));
+    });
   };
 
   // Open Edit Modal
   const handleOpenEdit = (category) => {
+    nextOrderReqRef.current += 1;
     setEditingCategory(category);
     setFormData({
       name: category.name || '',
@@ -275,7 +286,8 @@ export default function BlogCategoriesView() {
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* ─── Module Header ─── */}
-      <ModuleHeader        title="Blog Categories"
+      <ModuleHeader
+        title="Blog Categories"
         subtitle="Manage and organize article categories, jewelry guides, and editorial topics"
         onAdd={handleOpenAdd}
         addLabel="+ Add Blog Category"
@@ -317,11 +329,10 @@ export default function BlogCategoriesView() {
                 setStatusFilter('all');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
-                statusFilter === 'all'
+              className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${statusFilter === 'all'
                   ? 'bg-white text-stone-900 shadow-2xs font-semibold'
                   : 'text-stone-600 hover:text-stone-900'
-              }`}
+                }`}
             >
               All
             </button>
@@ -331,11 +342,10 @@ export default function BlogCategoriesView() {
                 setStatusFilter('active');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
-                statusFilter === 'active'
+              className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${statusFilter === 'active'
                   ? 'bg-emerald-600 text-white shadow-2xs font-semibold'
                   : 'text-stone-600 hover:text-stone-900'
-              }`}
+                }`}
             >
               Active
             </button>
@@ -345,11 +355,10 @@ export default function BlogCategoriesView() {
                 setStatusFilter('inactive');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
-                statusFilter === 'inactive'
+              className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${statusFilter === 'inactive'
                   ? 'bg-amber-600 text-white shadow-2xs font-semibold'
                   : 'text-stone-600 hover:text-stone-900'
-              }`}
+                }`}
             >
               Inactive
             </button>
@@ -360,11 +369,10 @@ export default function BlogCategoriesView() {
             type="button"
             onClick={handleBulkDelete}
             disabled={selectedIds.size === 0}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border shadow-2xs whitespace-nowrap ${
-              selectedIds.size > 0
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border shadow-2xs whitespace-nowrap ${selectedIds.size > 0
                 ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50 cursor-pointer'
                 : 'bg-white text-stone-300 border-stone-200/90 cursor-not-allowed opacity-60'
-            }`}
+              }`}
           >
             <HiOutlineTrash className="w-3.5 h-3.5 shrink-0 text-[#ef4444]" />
             <span>Delete{selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}</span>
@@ -391,9 +399,8 @@ export default function BlogCategoriesView() {
               <div
                 key={category._id}
                 onClick={() => handleOpenEdit(category)}
-                className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${
-                  isSelected ? 'border-[#8b6f4e]/60 bg-amber-50/40' : 'border-stone-200/90 hover:border-stone-300'
-                }`}
+                className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${isSelected ? 'border-[#8b6f4e]/60 bg-amber-50/40' : 'border-stone-200/90 hover:border-stone-300'
+                  }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -484,9 +491,8 @@ export default function BlogCategoriesView() {
                     <tr
                       key={category._id}
                       onClick={() => handleOpenEdit(category)}
-                      className={`hover:bg-stone-50/70 transition-colors cursor-pointer ${
-                        isSelected ? 'bg-amber-50/40' : ''
-                      }`}
+                      className={`hover:bg-stone-50/70 transition-colors cursor-pointer ${isSelected ? 'bg-amber-50/40' : ''
+                        }`}
                     >
                       {/* Checkbox */}
                       <td className="py-2.5 pl-4 pr-1" onClick={(e) => e.stopPropagation()}>
@@ -499,43 +505,41 @@ export default function BlogCategoriesView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-3.5 px-3 text-center align-middle text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center align-middle whitespace-nowrap" />
 
-                    <td className="py-3.5 px-4 font-semibold text-stone-900">
-                      <span>{category.name}</span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-stone-500">
-                      /{category.slug}
-                    </td>
-                    <td className="py-3.5 px-4 text-stone-600 max-w-xs truncate">
-                      {category.description || <span className="text-stone-300 italic">No description</span>}
-                    </td>
-                    <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-center">
-                        <ToggleSwitch
-                          checked={category.status === 'active'}
-                          onChange={() => handleToggleStatus(category)}
-                          size="sm"
-                          ariaLabel={`Set ${category.name} ${category.status === 'active' ? 'Inactive' : 'Active'}`}
+                      <td className="py-3.5 px-4 font-semibold text-stone-900">
+                        <span>{category.name}</span>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-xs text-stone-500">
+                        /{category.slug}
+                      </td>
+                      <td className="py-3.5 px-4 text-stone-600 max-w-xs truncate">
+                        {category.description || <span className="text-stone-300 italic">No description</span>}
+                      </td>
+                      <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center">
+                          <ToggleSwitch
+                            checked={category.status === 'active'}
+                            onChange={() => handleToggleStatus(category)}
+                            size="sm"
+                            ariaLabel={`Set ${category.name} ${category.status === 'active' ? 'Inactive' : 'Active'}`}
+                          />
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-center text-xs font-mono text-stone-600">
+                        {category.order ?? 0}
+                      </td>
+                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <RowActions
+                          onEdit={() => handleOpenEdit(category)}
+                          onDelete={() => handleDelete(category)}
                         />
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-center text-xs font-mono text-stone-600">
-                      {category.order ?? 0}
-                    </td>
-                    <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                      <RowActions
-                        onEdit={() => handleOpenEdit(category)}
-                        onDelete={() => handleDelete(category)}
-                      />
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
           </table>
         </div>
 

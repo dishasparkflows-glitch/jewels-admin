@@ -23,6 +23,7 @@ import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import Dropdown from '../../components/common/Dropdown';
 import { openProductPreview } from '../../utils/productPreview';
@@ -560,9 +561,7 @@ export default function ReviewsView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                       {/* Reviewer */}
                       <td className="py-2.5 px-3 whitespace-nowrap">
@@ -875,7 +874,7 @@ export default function ReviewsView() {
                 </div>
 
                 {imagePreview ? (
-                  <div className="relative flex items-center gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70">
+                  <div className="relative flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70">
                     <div
                       onClick={() =>
                         openImagePreview(imagePreview, {
@@ -894,19 +893,7 @@ export default function ReviewsView() {
                         <HiOutlineEye className="w-4 h-4" />
                       </div>
                     </div>
-                    <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openImagePreview(imagePreview, {
-                            title: formData.name ? `${formData.name} — Review Photo` : 'Review Image Preview',
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 hover:text-stone-900 shadow-2xs transition-colors cursor-pointer"
-                      >
-                        <HiOutlineEye className="w-3.5 h-3.5" />
-                        <span>Preview</span>
-                      </button>
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
@@ -915,15 +902,15 @@ export default function ReviewsView() {
                       >
                         Change Photo
                       </button>
+                      <button
+                        type="button"
+                        onClick={handleRemoveImage}
+                        className="p-1.5 rounded-lg text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200/60 transition-colors cursor-pointer"
+                        title="Remove image"
+                      >
+                        <HiOutlineTrash className="w-4 h-4 text-red-600" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleRemoveImage}
-                      className="p-1.5 rounded-lg text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200/60 transition-colors cursor-pointer"
-                      title="Remove image"
-                    >
-                      <HiOutlineTrash className="w-4 h-4 text-red-600" />
-                    </button>
                   </div>
                 ) : (
                   <div

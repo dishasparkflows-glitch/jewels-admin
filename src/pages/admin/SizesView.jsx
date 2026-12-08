@@ -17,6 +17,7 @@ import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import CuteLoader from '../../components/common/CuteLoader';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
 import { useAdminPageSize } from '../../utils/adminPagination';
@@ -584,9 +585,7 @@ export default function SizesView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                       {/* Size Name */}
                       <td className="py-2.5 px-3 whitespace-nowrap text-xs">

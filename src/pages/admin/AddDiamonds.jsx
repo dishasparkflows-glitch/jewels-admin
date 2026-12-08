@@ -22,6 +22,7 @@ import { clearRequestCache } from '../../utils/requestCache';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import Dropdown from '../../components/common/Dropdown';
 import { DeleteActionButton } from '../../components/common/RowActions';
+import { SrNoBadge } from '../../components/common/TableSrNo';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -1280,9 +1281,7 @@ export default function AddDiamonds() {
                     >
                       {/* # */}
                       <td className="text-center align-middle">
-                        <span className="w-7 h-7 rounded-lg bg-stone-50 border border-stone-200/80 inline-flex items-center justify-center text-xs font-semibold text-stone-600">
-                          {index + 1}
-                        </span>
+                        <SrNoBadge value={index + 1} />
                       </td>
 
                       {/* Image */}

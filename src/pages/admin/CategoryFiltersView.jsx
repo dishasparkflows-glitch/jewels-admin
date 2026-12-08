@@ -1,7 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import {
-  HiDotsVertical,
   HiOutlineChevronDown,
   HiOutlineCheck,
   HiOutlineChevronUp,
@@ -16,6 +15,7 @@ import api from '../../api/axios';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import { DeleteActionButton } from '../../components/common/RowActions';
+import { SrNoBadge } from '../../components/common/TableSrNo';
 
 const isPriceRangeFilter = (flt) =>
   flt?.type === 'range' || flt?.filterId === 'price-range' || flt?.key === 'price';
@@ -27,61 +27,65 @@ const formatPriceRangePreview = (min, max) => {
   if (!hasMin && hasMax) return `Below ${fmt(max)}`;
   if (hasMin && !hasMax) return `Above ${fmt(min)}`;
   if (hasMin && hasMax) return `${fmt(min)} - ${fmt(max)}`;
-  return 'Enter min or max price';
+  return 'Enter min or max';
 };
 
 export default function CategoryFiltersView() {
   const [filters, setFilters] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState(null);
   const [filterSearch, setFilterSearch] = useState('');
+  const [categorySearch, setCategorySearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [openActionId, setOpenActionId] = useState(null);
+
+  // Master filter title inline editing
+  const [editingFilterTitle, setEditingFilterTitle] = useState(false);
+  const [tempFilterTitle, setTempFilterTitle] = useState('');
+  const [savingFilterTitle, setSavingFilterTitle] = useState(false);
+
+  // Category custom title inline editing
   const [editTitleId, setEditTitleId] = useState(null);
   const [tempTitle, setTempTitle] = useState('');
+
+  // Price range presets state + quick-add bar
   const [priceRangesDraft, setPriceRangesDraft] = useState([]);
+  const [savedPriceRangesSnapshot, setSavedPriceRangesSnapshot] = useState('[]');
+  const [quickRange, setQuickRange] = useState({ label: '', min: '', max: '' });
   const [savingPriceRanges, setSavingPriceRanges] = useState(false);
+  const [activeRangeTab, setActiveRangeTab] = useState('ranges'); // 'ranges' | 'categories'
 
   // Sync draft price ranges whenever selectedFilter changes
   useEffect(() => {
     if (isPriceRangeFilter(selectedFilter)) {
       const list = Array.isArray(selectedFilter.priceRanges) ? selectedFilter.priceRanges : [];
-      setPriceRangesDraft(
-        list.map((r) => ({
-          _id: r._id,
-          label: r.label || '',
-          min: r.min === null || r.min === undefined ? '' : String(r.min),
-          max: r.max === null || r.max === undefined ? '' : String(r.max),
-        }))
-      );
+      const normalized = list.map((r) => ({
+        _id: r._id,
+        label: r.label || '',
+        min: r.min === null || r.min === undefined ? '' : String(r.min),
+        max: r.max === null || r.max === undefined ? '' : String(r.max),
+      }));
+      setPriceRangesDraft(normalized);
+      setSavedPriceRangesSnapshot(JSON.stringify(normalized));
     } else {
       setPriceRangesDraft([]);
+      setSavedPriceRangesSnapshot('[]');
     }
+    setEditingFilterTitle(false);
+    setEditTitleId(null);
+    setCategorySearch('');
   }, [selectedFilter]);
 
-  // Close menus when clicking outside or pressing Escape
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (!e.target.closest('[data-dropdown-container]')) {
-        setOpenActionId(null);
-      }
-    };
-
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setOpenActionId(null);
         setEditTitleId(null);
+        setEditingFilterTitle(false);
       }
     };
-
-    document.addEventListener('mousedown', handleClickOutside);
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // 1. Load All Filters along with complete Category configurations
+  // Load All Filters along with Category configurations
   const loadFiltersData = async () => {
     try {
       setLoading(true);
@@ -127,7 +131,6 @@ export default function CategoryFiltersView() {
       await api.put(`/filters/${selectedFilter.filterId}/categories`, payload);
       toast.success(successMsg, { id: 'category-filter-save', duration: 1500 });
 
-      // Update in local state
       setFilters((prev) =>
         prev.map((f) =>
           f.filterId === selectedFilter.filterId ? { ...f, categories: updatedCategories } : f
@@ -149,15 +152,56 @@ export default function CategoryFiltersView() {
     saveCategoryChanges(nextCategories, 'Category visibility updated');
   };
 
+  // Bulk enable / disable all categories for selected filter
+  const handleBulkToggleCategories = (enabledVal) => {
+    if (!selectedFilter?.categories?.length) return;
+    const nextCategories = selectedFilter.categories.map((c) => ({
+      ...c,
+      enabled: enabledVal,
+    }));
+    saveCategoryChanges(
+      nextCategories,
+      enabledVal ? 'Enabled across all categories' : 'Hidden across all categories'
+    );
+  };
+
+  // Save master filter title
+  const handleSaveMasterFilterTitle = async () => {
+    if (!selectedFilter) return;
+    const trimmed = tempFilterTitle.trim();
+    if (!trimmed) {
+      toast.error('Filter title cannot be empty');
+      return;
+    }
+    if (trimmed === selectedFilter.title) {
+      setEditingFilterTitle(false);
+      return;
+    }
+    try {
+      setSavingFilterTitle(true);
+      await api.put(`/filters/${selectedFilter.filterId}`, { title: trimmed });
+      setFilters((prev) =>
+        prev.map((f) => (f.filterId === selectedFilter.filterId ? { ...f, title: trimmed } : f))
+      );
+      setSelectedFilter((prev) => ({ ...prev, title: trimmed }));
+      setEditingFilterTitle(false);
+      toast.success('Filter title updated');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update filter title');
+    } finally {
+      setSavingFilterTitle(false);
+    }
+  };
+
   // Toggle master filter status (active / inactive)
   const handleToggleFilterStatus = async (e, flt) => {
     if (e && typeof e.stopPropagation === 'function') {
       e.stopPropagation();
     }
-    const isCurrentlyActive = flt.status === 'active' || (flt.status !== 'inactive' && flt.enabled !== false);
+    const isCurrentlyActive =
+      flt.status === 'active' || (flt.status !== 'inactive' && flt.enabled !== false);
     const nextStatus = isCurrentlyActive ? 'inactive' : 'active';
 
-    // Optimistic UI update
     setFilters((prev) =>
       prev.map((f) =>
         f.filterId === flt.filterId
@@ -174,13 +218,11 @@ export default function CategoryFiltersView() {
     }
 
     try {
-      await api.put(`/filters/${flt.filterId}`, {
-        status: nextStatus,
+      await api.put(`/filters/${flt.filterId}`, { status: nextStatus });
+      toast.success(`Filter "${flt.title}" set to ${nextStatus}`, {
+        id: `filter-status-${flt.filterId}`,
+        duration: 1500,
       });
-      toast.success(
-        `Filter "${flt.title}" set to ${nextStatus}`,
-        { id: `filter-status-${flt.filterId}`, duration: 1500 }
-      );
     } catch (err) {
       console.error('Failed to update filter status:', err);
       toast.error('Failed to update filter status');
@@ -214,7 +256,7 @@ export default function CategoryFiltersView() {
     }
   };
 
-  // Move via 3-dots menu
+  // Reorder categories
   const handleMoveOrder = (index, direction) => {
     if (!selectedFilter?.categories) return;
     const newIndex = direction === 'up' ? index - 1 : index + 1;
@@ -226,7 +268,6 @@ export default function CategoryFiltersView() {
     next[newIndex] = temp;
     const reindexed = next.map((c, i) => ({ ...c, order: i + 1 }));
     saveCategoryChanges(reindexed, 'Category display order updated');
-    setOpenActionId(null);
   };
 
   // Save custom title for a category
@@ -240,9 +281,39 @@ export default function CategoryFiltersView() {
     setTempTitle('');
   };
 
-  // Price Range Preset Array handlers
+  // Price Range Preset handlers
   const handleAddPriceRange = () => {
     setPriceRangesDraft((prev) => [...prev, { label: '', min: '', max: '' }]);
+  };
+
+  const handleQuickAddRange = (e) => {
+    e.preventDefault();
+    const hasMin = quickRange.min !== '' && quickRange.min !== null && quickRange.min !== undefined;
+    const hasMax = quickRange.max !== '' && quickRange.max !== null && quickRange.max !== undefined;
+    if (!hasMin && !hasMax) {
+      toast.error('Enter at least a Min or Max price');
+      return;
+    }
+    const minVal = hasMin ? Number(quickRange.min) : null;
+    const maxVal = hasMax ? Number(quickRange.max) : null;
+    if ((minVal !== null && minVal < 0) || (maxVal !== null && maxVal < 0)) {
+      toast.error('Price cannot be negative');
+      return;
+    }
+    if (minVal !== null && maxVal !== null && minVal > maxVal) {
+      toast.error('Max price must be greater than or equal to Min price');
+      return;
+    }
+
+    setPriceRangesDraft((prev) => [
+      ...prev,
+      {
+        label: quickRange.label.trim(),
+        min: hasMin ? String(minVal) : '',
+        max: hasMax ? String(maxVal) : '',
+      },
+    ]);
+    setQuickRange({ label: '', min: '', max: '' });
   };
 
   const handleUpdatePriceRangeField = (index, field, value) => {
@@ -323,38 +394,60 @@ export default function CategoryFiltersView() {
     }
   };
 
-  // Filtered filters for left sidebar search
-  const filteredFilters = filters.filter((f) =>
-    (f.title || '').toLowerCase().includes(filterSearch.toLowerCase().trim()) ||
-    (f.key || '').toLowerCase().includes(filterSearch.toLowerCase().trim())
-  );
+  // Derived collections
+  const filteredFilters = useMemo(() => {
+    const q = filterSearch.toLowerCase().trim();
+    if (!q) return filters;
+    return filters.filter(
+      (f) =>
+        (f.title || '').toLowerCase().includes(q) ||
+        (f.key || '').toLowerCase().includes(q)
+    );
+  }, [filters, filterSearch]);
 
   const categoriesForSelectedFilter = selectedFilter?.categories || [];
+  const filteredCategoriesForSelected = useMemo(() => {
+    const q = categorySearch.toLowerCase().trim();
+    if (!q) return categoriesForSelectedFilter;
+    return categoriesForSelectedFilter.filter(
+      (c) =>
+        (c.customTitle || '').toLowerCase().includes(q) ||
+        (c.categoryName || '').toLowerCase().includes(q) ||
+        (c.categorySlug || '').toLowerCase().includes(q)
+    );
+  }, [categoriesForSelectedFilter, categorySearch]);
+
   const enabledCategoryCount = categoriesForSelectedFilter.filter((c) => c.enabled).length;
+  const isRangeSelected = isPriceRangeFilter(selectedFilter);
+  const isSelectedActive =
+    selectedFilter?.status === 'active' ||
+    (selectedFilter?.status !== 'inactive' && selectedFilter?.enabled !== false);
+  const hasUnsavedRanges =
+    isRangeSelected && JSON.stringify(priceRangesDraft) !== savedPriceRangesSnapshot;
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      {/* ── 2. Page Header & Actions ── */}
+    <div className="space-y-5 animate-fadeIn pb-12">
       <ModuleHeader
         title="Category Filters"
-        subtitle="Manage the order, visibility, and default settings for filters that appear on the storefront category pages."
+        subtitle="Control filter order, category visibility, custom headings, and price brackets across storefront shop pages."
       />
 
-      {/* ── 3. Main Workspace: Filters Sidebar (Left) + Categories Table (Right) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* ── Left Sidebar: Filters Name List (3 of 12) ── */}
-        <aside className="lg:col-span-4 xl:col-span-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs space-y-3.5">
-          <div className="flex items-center justify-between pb-1 border-b border-stone-100">
+        {/* ── Left Sidebar: Filters List ── */}
+        <aside className="lg:col-span-4 xl:col-span-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between pb-1.5 border-b border-stone-100">
             <div className="flex items-center gap-2">
-              <HiOutlineFilter className="w-4 h-4 text-[#8c6b45]" />
-              <h2 className="text-sm font-bold tracking-tight text-stone-900">Filters</h2>
+              <HiOutlineFilter
+                style={{ color: 'var(--theme-primary, #8c6b45)' }}
+                className="w-4 h-4"
+              />
+              <h2 className="text-sm font-bold tracking-tight text-stone-900">Storefront Filters</h2>
             </div>
-            <span className="text-[11px] font-semibold text-stone-500 bg-stone-100 px-2.5 py-0.5 rounded-full font-mono">
+            <span className="text-[11px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full font-mono">
               {filters.length}
             </span>
           </div>
 
-          {/* Filter Search Input */}
           <div className="relative">
             <HiOutlineSearch className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -362,12 +455,20 @@ export default function CategoryFiltersView() {
               placeholder="Search filters..."
               value={filterSearch}
               onChange={(e) => setFilterSearch(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50/60 pl-9 pr-3 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#8c6b45] focus:bg-white transition-all"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50/60 pl-9 pr-8 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)] focus:bg-white transition-all"
             />
+            {filterSearch && (
+              <button
+                type="button"
+                onClick={() => setFilterSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
+              >
+                <HiOutlineX className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          {/* Filters List */}
-          <div className="space-y-1.5 max-h-[640px] overflow-y-auto pr-0.5">
+          <div className="space-y-1.5 max-h-[660px] overflow-y-auto pr-0.5">
             {loading ? (
               <div className="py-10 text-center text-xs text-stone-400">Loading filters…</div>
             ) : filteredFilters.length === 0 ? (
@@ -376,20 +477,43 @@ export default function CategoryFiltersView() {
               filteredFilters.map((flt, idx) => {
                 const isSelected = selectedFilter?.filterId === flt.filterId;
                 const activeCatsCount = (flt.categories || []).filter((c) => c.enabled).length;
+                const isFltActive =
+                  flt.status === 'active' || (flt.status !== 'inactive' && flt.enabled !== false);
 
                 return (
                   <div
                     key={flt.filterId}
                     onClick={() => setSelectedFilter(flt)}
-                    className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs transition-all cursor-pointer ${
+                    style={
                       isSelected
-                        ? 'border border-[#eadbcc] bg-[#faf6f1] text-stone-900 font-bold shadow-2xs'
-                        : 'border border-stone-150 hover:border-stone-200 hover:bg-stone-50/80 text-stone-700 font-medium'
-                    }`}
+                        ? {
+                            borderColor: 'color-mix(in srgb, var(--theme-primary, #8c6b45) 35%, white)',
+                            backgroundColor: 'color-mix(in srgb, var(--theme-primary, #8c6b45) 7%, white)',
+                          }
+                        : undefined
+                    }
+                    className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs transition-all cursor-pointer border ${
+                      isSelected
+                        ? 'text-stone-900 shadow-2xs'
+                        : 'border-stone-100 hover:border-stone-200 hover:bg-stone-50/80 text-stone-700'
+                    } ${!isFltActive ? 'opacity-65' : ''}`}
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      {/* Serial Number (1, 2, 3, 4, 5, 6, 7, 8) */}
-                      <span className="w-6 h-6 rounded-lg bg-stone-100 border border-stone-200/90 flex items-center justify-center text-[11px] font-mono font-bold text-stone-700 shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <span
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: 'var(--theme-primary, #8c6b45)',
+                                borderColor: 'var(--theme-primary, #8c6b45)',
+                              }
+                            : undefined
+                        }
+                        className={`w-6 h-6 rounded-lg border flex items-center justify-center text-[11px] font-mono font-bold shrink-0 ${
+                          isSelected
+                            ? 'text-white'
+                            : 'bg-stone-100 border-stone-200/90 text-stone-700'
+                        }`}
+                      >
                         {idx + 1}
                       </span>
 
@@ -402,53 +526,53 @@ export default function CategoryFiltersView() {
                             className={`text-[9.5px] font-mono font-bold px-1.5 py-0.2 rounded uppercase ${
                               flt.type === 'range'
                                 ? 'bg-[#EBF3FB] text-[#2F73B8]'
-                                : 'bg-[#F7EFE6] text-[#8c6b45]'
+                                : 'bg-stone-100 text-stone-600'
                             }`}
                           >
                             {flt.type}
                           </span>
-                          <span className="text-[10.5px] font-mono text-stone-400 truncate">
-                            {activeCatsCount} cats
+                          <span className="text-[10.5px] text-stone-400 truncate">
+                            {activeCatsCount}/{(flt.categories || []).length} cats
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Active/Inactive Toggle + Up & Down Order Reorder Arrows + Chevron Indicator */}
-                    <div className="flex items-center gap-2 shrink-0 ml-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0 ml-1">
                       <ToggleSwitch
-                        checked={flt.status === 'active' || (flt.status !== 'inactive' && flt.enabled !== false)}
+                        checked={isFltActive}
                         onChange={() => handleToggleFilterStatus(null, flt)}
-                        size="sm"
+                        size="xs"
                         stopPropagation={true}
                         ariaLabel={`Toggle status for ${flt.title}`}
                       />
 
-                      <div className="flex flex-col items-center">
-                        <button
-                          type="button"
-                          disabled={idx === 0}
-                          onClick={(e) => handleMoveFilterOrder(e, idx, 'up')}
-                          title="Move order up"
-                          className="p-0.5 text-stone-400 hover:text-[#8c6b45] hover:bg-stone-200/60 rounded disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-stone-300 transition cursor-pointer"
-                        >
-                          <HiOutlineChevronUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx === filters.length - 1}
-                          onClick={(e) => handleMoveFilterOrder(e, idx, 'down')}
-                          title="Move order down"
-                          className="p-0.5 text-stone-400 hover:text-[#8c6b45] hover:bg-stone-200/60 rounded disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-stone-300 transition cursor-pointer"
-                        >
-                          <HiOutlineChevronDown className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      {!filterSearch && (
+                        <div className="flex flex-col items-center">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={(e) => handleMoveFilterOrder(e, idx, 'up')}
+                            title="Move order up"
+                            className="p-0.5 text-stone-400 hover:text-[var(--theme-primary,#8c6b45)] rounded disabled:opacity-20 transition cursor-pointer"
+                          >
+                            <HiOutlineChevronUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === filters.length - 1}
+                            onClick={(e) => handleMoveFilterOrder(e, idx, 'down')}
+                            title="Move order down"
+                            className="p-0.5 text-stone-400 hover:text-[var(--theme-primary,#8c6b45)] rounded disabled:opacity-20 transition cursor-pointer"
+                          >
+                            <HiOutlineChevronDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
 
                       <HiOutlineChevronRight
-                        className={`w-4 h-4 shrink-0 ${
-                          isSelected ? 'text-[#8c6b45]' : 'text-stone-300'
-                        }`}
+                        style={isSelected ? { color: 'var(--theme-primary, #8c6b45)' } : undefined}
+                        className={`w-4 h-4 shrink-0 ${isSelected ? '' : 'text-stone-300'}`}
                       />
                     </div>
                   </div>
@@ -458,323 +582,498 @@ export default function CategoryFiltersView() {
           </div>
         </aside>
 
-        {/* ── Right Workspace: Category Name List for Selected Filter (9 of 12) ── */}
+        {/* ── Right Workspace ── */}
         <div className="lg:col-span-8 xl:col-span-9 space-y-4">
-          {isPriceRangeFilter(selectedFilter) && (
-            <div className="bg-white rounded-2xl shadow-sm border border-stone-200/90 overflow-hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 sm:px-6 border-b border-stone-150 bg-[#FCFBF9]">
-                <div className="flex items-center gap-3.5">
-                  <div className="h-10 w-10 rounded-xl bg-[#EBF3FB] border border-[#cde0f5] flex items-center justify-center text-[#2F73B8] font-bold text-sm shrink-0">
-                    ₹
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-semibold text-stone-900 tracking-tight">
-                        Price Range Presets
-                      </h2>
-                      <span className="text-[11px] font-mono font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">
-                        {priceRangesDraft.length} {priceRangesDraft.length === 1 ? 'Range' : 'Ranges'}
+          {selectedFilter && (
+            <>
+              {/* Active Filter Summary Header Card */}
+              <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:px-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {editingFilterTitle ? (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={tempFilterTitle}
+                          onChange={(e) => setTempFilterTitle(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleSaveMasterFilterTitle()}
+                          autoFocus
+                          className="h-8 px-2.5 text-sm font-bold text-stone-900 rounded-lg border border-[var(--theme-primary,#8c6b45)] outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingFilterTitle}
+                          onClick={handleSaveMasterFilterTitle}
+                          style={{ backgroundColor: 'var(--theme-primary, #8c6b45)' }}
+                          className="p-1.5 rounded-lg text-white hover:brightness-95 cursor-pointer"
+                          title="Save title"
+                        >
+                          <HiOutlineCheck className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingFilterTitle(false)}
+                          className="p-1.5 rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200 cursor-pointer"
+                          title="Cancel"
+                        >
+                          <HiOutlineX className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <h2 className="text-base sm:text-lg font-bold text-stone-900 tracking-tight truncate">
+                          {selectedFilter.title}
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTempFilterTitle(selectedFilter.title || '');
+                            setEditingFilterTitle(true);
+                          }}
+                          className="p-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+                          title="Rename filter heading"
+                        >
+                          <HiOutlinePencilAlt className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase bg-stone-100 text-stone-600 border border-stone-200/70">
+                      {selectedFilter.type}
+                    </span>
+                    <span className="text-[11px] font-semibold text-stone-600 bg-stone-50 border border-stone-200/70 px-2.5 py-0.5 rounded-full">
+                      {enabledCategoryCount} of {categoriesForSelectedFilter.length} Categories Enabled
+                    </span>
+                    {isRangeSelected && (
+                      <span className="text-[11px] font-semibold text-[#2F73B8] bg-[#EBF3FB] border border-[#cde0f5] px-2.5 py-0.5 rounded-full">
+                        {priceRangesDraft.length} Price {priceRangesDraft.length === 1 ? 'Bracket' : 'Brackets'}
                       </span>
-                    </div>
-                    <p className="text-xs text-stone-400 mt-0.5">
-                      Manage selectable price brackets shown alongside custom Min &amp; Max inputs on the storefront.
-                    </p>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
-                  <button
-                    type="button"
-                    onClick={handleAddPriceRange}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#8c6b45]/30 bg-[#faf6f1] hover:bg-[#f3ebe0] text-xs font-semibold text-[#8c6b45] transition-colors cursor-pointer"
-                  >
-                    <HiOutlinePlus className="w-3.5 h-3.5" />
-                    <span>Add Price Range</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSavePriceRanges}
-                    disabled={savingPriceRanges}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#8c6b45] hover:bg-[#785936] disabled:opacity-50 text-xs font-bold text-white shadow-2xs transition-colors cursor-pointer"
-                  >
-                    <HiOutlineCheck className="w-3.5 h-3.5" />
-                    <span>{savingPriceRanges ? 'Saving...' : 'Save Ranges'}</span>
-                  </button>
+                <div className="flex items-center gap-2.5 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3 py-1.5 shrink-0">
+                  <ToggleSwitch
+                    checked={isSelectedActive}
+                    onChange={() => handleToggleFilterStatus(null, selectedFilter)}
+                    size="md"
+                    ariaLabel="Toggle selected filter visibility"
+                  />
+                  <span className={`text-xs font-semibold ${isSelectedActive ? 'text-emerald-700' : 'text-stone-500'}`}>
+                    {isSelectedActive ? 'Active on Storefront' : 'Hidden Globally'}
+                  </span>
                 </div>
               </div>
 
-              <div className="p-5 sm:px-6 space-y-3">
-                {priceRangesDraft.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-stone-200 bg-stone-50/50 py-8 px-4 text-center space-y-2">
-                    <p className="text-xs font-medium text-stone-500">
-                      No price brackets configured yet. Storefront will show custom Min &amp; Max inputs.
-                    </p>
+              {/* Tab Switcher when Price Range filter is selected so Categories are never buried off-screen */}
+              {isRangeSelected && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-stone-200/90 p-1 shadow-2xs">
                     <button
                       type="button"
-                      onClick={handleAddPriceRange}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#8c6b45]/30 bg-[#faf6f1] hover:bg-[#f3ebe0] text-xs font-semibold text-[#8c6b45] transition-colors cursor-pointer"
+                      onClick={() => setActiveRangeTab('ranges')}
+                      style={
+                        activeRangeTab === 'ranges'
+                          ? { backgroundColor: 'var(--theme-primary, #8c6b45)', color: '#ffffff' }
+                          : undefined
+                      }
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        activeRangeTab === 'ranges'
+                          ? 'shadow-2xs'
+                          : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'
+                      }`}
                     >
-                      <HiOutlinePlus className="w-3.5 h-3.5" />
-                      <span>Add Price Range</span>
+                      <span>Price Range Presets ({priceRangesDraft.length})</span>
+                      {hasUnsavedRanges && (
+                        <span className="w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveRangeTab('categories')}
+                      style={
+                        activeRangeTab === 'categories'
+                          ? { backgroundColor: 'var(--theme-primary, #8c6b45)', color: '#ffffff' }
+                          : undefined
+                      }
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        activeRangeTab === 'categories'
+                          ? 'shadow-2xs'
+                          : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'
+                      }`}
+                    >
+                      Category Availability ({enabledCategoryCount}/{categoriesForSelectedFilter.length})
                     </button>
                   </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {priceRangesDraft.map((row, idx) => (
-                      <div
-                        key={row._id || `range-${idx}`}
-                        className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center rounded-xl border border-stone-200/80 bg-[#FCFBF9] p-3"
-                      >
-                        <div className="md:col-span-5 flex items-center gap-2.5">
-                          <span className="w-6 h-6 rounded-lg bg-white border border-stone-200 flex items-center justify-center text-[11px] font-mono font-bold text-stone-600 shrink-0">
-                            {idx + 1}
+                </div>
+              )}
+
+              {/* ── Price Range Presets Panel (Compact Table + Quick Add Bar) ── */}
+              {isRangeSelected && activeRangeTab === 'ranges' && (
+                <div className="bg-white rounded-2xl shadow-xs border border-stone-200/90 overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5 border-b border-stone-100 bg-[#FCFBF9]">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-bold text-stone-900">Price Range Brackets</h3>
+                        {hasUnsavedRanges && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            Unsaved Changes
                           </span>
-                          <div className="flex-1 min-w-0">
-                            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-400 mb-0.5">
-                              Display Label (Optional)
-                            </label>
+                        )}
+                      </div>
+                      <p className="text-xs text-stone-400 mt-0.5">
+                        Leave Min blank for &quot;Below Max&quot; or Max blank for &quot;Above Min&quot;. Click Save Ranges when done.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleAddPriceRange}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors cursor-pointer"
+                      >
+                        <HiOutlinePlus className="w-3.5 h-3.5" />
+                        <span>Add Empty Row</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSavePriceRanges}
+                        disabled={savingPriceRanges}
+                        style={{ backgroundColor: 'var(--theme-primary, #8c6b45)' }}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl hover:brightness-95 disabled:opacity-50 text-xs font-bold text-white shadow-2xs transition-all cursor-pointer"
+                      >
+                        <HiOutlineCheck className="w-3.5 h-3.5" />
+                        <span>{savingPriceRanges ? 'Saving...' : 'Save Ranges'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Quick-Add Bar for adding a bracket in one step */}
+                  <form
+                    onSubmit={handleQuickAddRange}
+                    className="p-3.5 sm:px-5 bg-stone-50/60 border-b border-stone-100 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+                  >
+                    <div className="sm:col-span-4">
+                      <input
+                        type="text"
+                        value={quickRange.label}
+                        onChange={(e) => setQuickRange((prev) => ({ ...prev, label: e.target.value }))}
+                        placeholder="Quick label (optional, auto-formats)"
+                        className="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)]"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={quickRange.min}
+                        onChange={(e) => setQuickRange((prev) => ({ ...prev, min: e.target.value }))}
+                        placeholder="Min Price ₹ (empty = Below)"
+                        className="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)]"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={quickRange.max}
+                        onChange={(e) => setQuickRange((prev) => ({ ...prev, max: e.target.value }))}
+                        placeholder="Max Price ₹ (empty = Above)"
+                        className="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        style={{ backgroundColor: 'var(--theme-primary, #8c6b45)' }}
+                        className="w-full h-9 px-3 rounded-lg text-xs font-semibold text-white hover:brightness-95 transition-all cursor-pointer inline-flex items-center justify-center gap-1"
+                      >
+                        <HiOutlinePlus className="w-3.5 h-3.5" />
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* Compact Table Header + Rows */}
+                  {priceRangesDraft.length === 0 ? (
+                    <div className="py-10 px-4 text-center text-xs text-stone-400">
+                      No price brackets added yet. Use the quick-add bar above to create brackets.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
+                            <th className="py-2.5 px-3 text-center w-12">#</th>
+                            <th className="py-2.5 px-3 whitespace-nowrap">Storefront Preview</th>
+                            <th className="py-2.5 px-3 whitespace-nowrap">Display Label (Optional)</th>
+                            <th className="py-2.5 px-3 whitespace-nowrap">Min Price (₹)</th>
+                            <th className="py-2.5 px-3 whitespace-nowrap">Max Price (₹)</th>
+                            <th className="py-2.5 px-3 text-right w-24">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100 text-xs">
+                          {priceRangesDraft.map((row, idx) => {
+                            const previewText =
+                              row.label?.trim() || formatPriceRangePreview(row.min, row.max);
+                            return (
+                              <tr key={row._id || `range-${idx}`} className="hover:bg-stone-50/60">
+                                <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                  <SrNoBadge value={idx + 1} />
+                                </td>
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-stone-100 text-stone-800 text-[11px] font-semibold">
+                                    {previewText}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3 min-w-[170px]">
+                                  <input
+                                    type="text"
+                                    value={row.label}
+                                    onChange={(e) => handleUpdatePriceRangeField(idx, 'label', e.target.value)}
+                                    placeholder={formatPriceRangePreview(row.min, row.max)}
+                                    className="w-full h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)]"
+                                  />
+                                </td>
+                                <td className="py-2.5 px-3 w-36">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={row.min}
+                                    onChange={(e) => handleUpdatePriceRangeField(idx, 'min', e.target.value)}
+                                    placeholder="Below"
+                                    className="w-full h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)]"
+                                  />
+                                </td>
+                                <td className="py-2.5 px-3 w-36">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={row.max}
+                                    onChange={(e) => handleUpdatePriceRangeField(idx, 'max', e.target.value)}
+                                    placeholder="Above"
+                                    className="w-full h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)]"
+                                  />
+                                </td>
+                                <td className="py-2.5 px-3 text-right">
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => handleMovePriceRange(idx, 'up')}
+                                      title="Move up"
+                                      className="p-1 text-stone-400 hover:text-[var(--theme-primary,#8c6b45)] disabled:opacity-25 cursor-pointer"
+                                    >
+                                      <HiOutlineChevronUp className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === priceRangesDraft.length - 1}
+                                      onClick={() => handleMovePriceRange(idx, 'down')}
+                                      title="Move down"
+                                      className="p-1 text-stone-400 hover:text-[var(--theme-primary,#8c6b45)] disabled:opacity-25 cursor-pointer"
+                                    >
+                                      <HiOutlineChevronDown className="w-3.5 h-3.5" />
+                                    </button>
+                                    <DeleteActionButton
+                                      onClick={() => handleRemovePriceRange(idx)}
+                                      title="Remove range"
+                                    />
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ── Category Availability Panel (Shown directly for checkbox filters, or via tab for Price Range) ── */}
+              {(!isRangeSelected || activeRangeTab === 'categories') && (
+                <div className="bg-white rounded-2xl shadow-xs border border-stone-200/90 overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5 border-b border-stone-100 bg-[#FCFBF9]">
+                    <div>
+                      <h3 className="text-sm font-bold text-stone-900">
+                        Category Availability &amp; Custom Headings
+                      </h3>
+                      <p className="text-xs text-stone-400 mt-0.5">
+                        Toggle visibility, reorder priority, or customize how &quot;{selectedFilter.title}&quot; displays per category.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {categoriesForSelectedFilter.length > 0 && (
+                        <>
+                          <div className="relative">
+                            <HiOutlineSearch className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <input
                               type="text"
-                              value={row.label}
-                              onChange={(e) => handleUpdatePriceRangeField(idx, 'label', e.target.value)}
-                              placeholder={formatPriceRangePreview(row.min, row.max)}
-                              className="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8c6b45]"
+                              value={categorySearch}
+                              onChange={(e) => setCategorySearch(e.target.value)}
+                              placeholder="Filter categories..."
+                              className="h-8 w-40 rounded-lg border border-stone-200 bg-white pl-8 pr-2 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#8c6b45)]"
                             />
                           </div>
-                        </div>
-
-                        <div className="md:col-span-3">
-                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-400 mb-0.5">
-                            Min Price (₹)
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={row.min}
-                            onChange={(e) => handleUpdatePriceRangeField(idx, 'min', e.target.value)}
-                            placeholder="Empty = Below"
-                            className="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8c6b45]"
-                          />
-                        </div>
-
-                        <div className="md:col-span-3">
-                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-400 mb-0.5">
-                            Max Price (₹)
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={row.max}
-                            onChange={(e) => handleUpdatePriceRangeField(idx, 'max', e.target.value)}
-                            placeholder="Empty = Above"
-                            className="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8c6b45]"
-                          />
-                        </div>
-
-                        <div className="md:col-span-1 flex items-center justify-end gap-1 pt-3 md:pt-4">
-                          <div className="flex flex-col">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => handleMovePriceRange(idx, 'up')}
-                              title="Move up"
-                              className="p-0.5 text-stone-400 hover:text-[#8c6b45] disabled:opacity-25 cursor-pointer"
-                            >
-                              <HiOutlineChevronUp className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === priceRangesDraft.length - 1}
-                              onClick={() => handleMovePriceRange(idx, 'down')}
-                              title="Move down"
-                              className="p-0.5 text-stone-400 hover:text-[#8c6b45] disabled:opacity-25 cursor-pointer"
-                            >
-                              <HiOutlineChevronDown className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                          <DeleteActionButton
-                            onClick={() => handleRemovePriceRange(idx)}
-                            title="Remove range"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <p className="text-[11px] text-stone-400">
-                  Tip: Leave Min blank for &quot;Below Max&quot; (e.g. Below ₹10,000), or leave Max blank for &quot;Above Min&quot; (e.g. Above ₹2,00,001). Click <strong>Save Ranges</strong> to apply.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="bg-white rounded-2xl shadow-sm border border-stone-200/90 overflow-hidden">
-            {/* Card Header: Category Availability + Status Badge */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 sm:px-6 border-b border-stone-150 bg-[#FCFBF9]">
-              <div className="flex items-center gap-3.5">
-                {/* Filter Icon in Rounded Beige Container */}
-                <div className="h-10 w-10 rounded-xl bg-[#F6F1EA] border border-[#EBDDCB] flex items-center justify-center text-[#8c6b45] shrink-0">
-                  <HiOutlineFilter className="w-5 h-5" />
-                </div>
-
-                <div>
-                  <h2 className="text-sm font-semibold text-stone-900 tracking-tight">
-                    Category Availability & Settings
-                  </h2>
-                  <p className="text-xs text-stone-400 mt-0.5">
-                    Configure filter settings for <span className="font-semibold text-stone-700 font-serif">&quot;{selectedFilter?.title || 'Filter'}&quot;</span> across categories.
-                  </p>
-                </div>
-              </div>
-
-              {/* Right Status Indicator: Filter Status & Enabled Categories Count */}
-              <div className="flex items-center gap-2.5 self-start sm:self-center">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                    (selectedFilter?.status === 'active' || (selectedFilter?.status !== 'inactive' && selectedFilter?.enabled !== false))
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-stone-100 text-stone-500 border border-stone-200'
-                  }`}
-                >
-                  {(selectedFilter?.status === 'active' || (selectedFilter?.status !== 'inactive' && selectedFilter?.enabled !== false)) ? 'Active' : 'Inactive'}
-                </span>
-                <span className="text-xs font-semibold text-stone-800">
-                  {enabledCategoryCount} of {categoriesForSelectedFilter.length} Categories Enabled
-                </span>
-              </div>
-            </div>
-
-            {/* ── Category Rows List (Right Side) ── */}
-            {loading ? (
-              <div className="py-16 text-center text-xs text-stone-400 space-y-2">
-                <div className="w-6 h-6 border-2 border-[#8c6b45] border-t-transparent rounded-full animate-spin mx-auto" />
-                <span>Loading category configurations…</span>
-              </div>
-            ) : categoriesForSelectedFilter.length === 0 ? (
-              <div className="py-16 text-center text-xs text-stone-400">
-                No categories available.
-              </div>
-            ) : (
-              <div className="divide-y divide-stone-100">
-                {categoriesForSelectedFilter.map((cat, index) => {
-                  const isFirst = index === 0;
-                  const isLast = index === categoriesForSelectedFilter.length - 1;
-
-                  return (
-                    <div
-                      key={cat.categoryId}
-                      className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 px-5 sm:px-6 transition-all bg-white hover:bg-[#FAF9F6]/60"
-                    >
-                      {/* Left: Order Pill + Category Details */}
-                      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-                        {/* Order Badge (1, 2, 3...) */}
-                        <span className="w-7 h-7 rounded-lg bg-[#FAF8F5] border border-stone-200/80 flex items-center justify-center text-xs font-mono font-bold text-stone-700 shrink-0">
-                          {index + 1}
-                        </span>
-
-                        {/* Category Name & Slug */}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2.5 flex-wrap">
-                            {editTitleId === cat.categoryId ? (
-                              <div className="flex items-center gap-1.5">
-                                <input
-                                  type="text"
-                                  value={tempTitle}
-                                  onChange={(e) => setTempTitle(e.target.value)}
-                                  onKeyDown={(e) => e.key === 'Enter' && handleSaveTitle(cat.categoryId)}
-                                  className="h-7 px-2 text-xs font-bold rounded border border-[#8c6b45] outline-none"
-                                  autoFocus
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => handleSaveTitle(cat.categoryId)}
-                                  className="p-1 rounded bg-[#8c6b45] text-white hover:bg-[#785936]"
-                                >
-                                  <HiOutlineCheck className="w-3 h-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditTitleId(null)}
-                                  className="p-1 rounded bg-stone-100 text-stone-600 hover:bg-stone-200"
-                                >
-                                  <HiOutlineX className="w-3 h-3" />
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="font-bold text-[13.5px] text-stone-900 tracking-tight">
-                                {cat.customTitle || cat.categoryName}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Middle & Right: Switch + 3-Dots */}
-                      <div className="flex items-center gap-4 sm:shrink-0 self-end sm:self-center">
-                        {/* Toggle Switch */}
-                        <ToggleSwitch
-                          checked={cat.enabled}
-                          onChange={() => handleToggleCategory(cat.categoryId)}
-                          size="md"
-                          ariaLabel="Toggle category filter"
-                        />
-
-                        {/* Three-dots Action Menu (⋮) */}
-                        <div className="relative" data-dropdown-container>
                           <button
                             type="button"
-                            onClick={() => setOpenActionId(openActionId === cat.categoryId ? null : cat.categoryId)}
-                            className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition cursor-pointer"
-                            aria-label="Category Options"
+                            onClick={() => handleBulkToggleCategories(true)}
+                            className="h-8 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-[11px] font-semibold text-emerald-700 transition-colors cursor-pointer"
                           >
-                            <HiDotsVertical className="w-4 h-4" />
+                            Enable All
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => handleBulkToggleCategories(false)}
+                            className="h-8 px-2.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-[11px] font-semibold text-stone-600 transition-colors cursor-pointer"
+                          >
+                            Disable All
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
 
-                          {openActionId === cat.categoryId && (
-                            <div className="absolute right-0 mt-1 w-44 rounded-xl border border-stone-200 bg-white shadow-lg py-1.5 z-30 animate-in fade-in zoom-in-95 duration-100 text-xs">
+                  {loading ? (
+                    <div className="py-16 text-center text-xs text-stone-400 space-y-2">
+                      <div className="w-6 h-6 border-2 border-[var(--theme-primary,#8c6b45)] border-t-transparent rounded-full animate-spin mx-auto" />
+                      <span>Loading category configurations…</span>
+                    </div>
+                  ) : filteredCategoriesForSelected.length === 0 ? (
+                    <div className="py-12 text-center text-xs text-stone-400">
+                      {categorySearch ? 'No matching categories found.' : 'No categories available.'}
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-stone-100">
+                      {filteredCategoriesForSelected.map((cat, index) => {
+                        const actualIndex = categoriesForSelectedFilter.findIndex(
+                          (item) => item.categoryId === cat.categoryId
+                        );
+                        const isFirst = actualIndex === 0;
+                        const isLast = actualIndex === categoriesForSelectedFilter.length - 1;
+
+                        return (
+                          <div
+                            key={cat.categoryId}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 px-4 sm:px-5 transition-colors bg-white hover:bg-stone-50/60"
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <span className="w-7 h-7 rounded-lg bg-stone-50 border border-stone-200/80 flex items-center justify-center text-xs font-mono font-bold text-stone-700 shrink-0">
+                                {actualIndex >= 0 ? actualIndex + 1 : index + 1}
+                              </span>
+
+                              <div className="min-w-0 flex-1">
+                                {editTitleId === cat.categoryId ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      value={tempTitle}
+                                      onChange={(e) => setTempTitle(e.target.value)}
+                                      onKeyDown={(e) => e.key === 'Enter' && handleSaveTitle(cat.categoryId)}
+                                      className="h-8 px-2.5 text-xs font-bold rounded-lg border border-[var(--theme-primary,#8c6b45)] outline-none"
+                                      autoFocus
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveTitle(cat.categoryId)}
+                                      style={{ backgroundColor: 'var(--theme-primary, #8c6b45)' }}
+                                      className="p-1.5 rounded-lg text-white hover:brightness-95 cursor-pointer"
+                                    >
+                                      <HiOutlineCheck className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditTitleId(null)}
+                                      className="p-1.5 rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200 cursor-pointer"
+                                    >
+                                      <HiOutlineX className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-bold text-xs sm:text-[13.5px] text-stone-900 tracking-tight truncate">
+                                        {cat.customTitle || cat.categoryName}
+                                      </span>
+                                      {cat.customTitle && cat.customTitle !== cat.categoryName && (
+                                        <span className="text-[10.5px] text-stone-400">
+                                          (Original: {cat.categoryName})
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2.5 sm:shrink-0">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                  cat.enabled
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-stone-100 text-stone-500'
+                                }`}
+                              >
+                                {cat.enabled ? 'Visible' : 'Hidden'}
+                              </span>
+
+                              <ToggleSwitch
+                                checked={cat.enabled}
+                                onChange={() => handleToggleCategory(cat.categoryId)}
+                                size="sm"
+                                ariaLabel={`Toggle ${cat.categoryName} filter`}
+                              />
+
                               <button
                                 type="button"
                                 onClick={() => {
                                   setEditTitleId(cat.categoryId);
                                   setTempTitle(cat.customTitle || cat.categoryName);
-                                  setOpenActionId(null);
                                 }}
-                                className="w-full text-left px-3.5 py-1.5 text-stone-700 hover:bg-[#FAF8F5] flex items-center gap-2 cursor-pointer"
+                                title="Customize heading for this category"
+                                className="p-1.5 rounded-lg border border-stone-200/80 text-stone-500 hover:text-stone-900 hover:bg-stone-50 transition-colors cursor-pointer"
                               >
-                                <HiOutlinePencilAlt className="w-3.5 h-3.5 text-stone-400" />
-                                <span>Rename Title</span>
+                                <HiOutlinePencilAlt className="w-3.5 h-3.5" />
                               </button>
-                              <button
-                                type="button"
-                                disabled={isFirst}
-                                onClick={() => handleMoveOrder(index, 'up')}
-                                className="w-full text-left px-3.5 py-1.5 text-stone-700 hover:bg-[#FAF8F5] disabled:opacity-30 flex items-center gap-2 cursor-pointer"
-                              >
-                                <HiOutlineChevronUp className="w-3.5 h-3.5 text-stone-400" />
-                                <span>Move Up</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isLast}
-                                onClick={() => handleMoveOrder(index, 'down')}
-                                className="w-full text-left px-3.5 py-1.5 text-stone-700 hover:bg-[#FAF8F5] disabled:opacity-30 flex items-center gap-2 cursor-pointer"
-                              >
-                                <HiOutlineChevronDown className="w-3.5 h-3.5 text-stone-400" />
-                                <span>Move Down</span>
-                              </button>
+
+                              {!categorySearch && (
+                                <div className="inline-flex items-center gap-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={isFirst}
+                                    onClick={() => handleMoveOrder(actualIndex, 'up')}
+                                    title="Move Up"
+                                    className="p-1 rounded-lg text-stone-400 hover:text-[var(--theme-primary,#8c6b45)] hover:bg-stone-100 disabled:opacity-25 cursor-pointer"
+                                  >
+                                    <HiOutlineChevronUp className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isLast}
+                                    onClick={() => handleMoveOrder(actualIndex, 'down')}
+                                    title="Move Down"
+                                    className="p-1 rounded-lg text-stone-400 hover:text-[var(--theme-primary,#8c6b45)] hover:bg-stone-100 disabled:opacity-25 cursor-pointer"
+                                  >
+                                    <HiOutlineChevronDown className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                      </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

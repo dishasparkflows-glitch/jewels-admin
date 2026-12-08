@@ -16,6 +16,7 @@ import Modal from '../../components/common/Modal';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import DatePicker from '../../components/common/DatePicker';
 import RowActions from '../../components/common/RowActions';
+import { SrNoBadge } from '../../components/common/TableSrNo';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import MobileGridList from '../../components/common/MobileGridList';
 import { VITE_FRONT_URL } from '../../config/env';
@@ -570,9 +571,7 @@ export default function TopAnnouncementView() {
 
                       {/* Number # */}
                       <td className="text-center align-middle">
-                        <div className="w-8 h-8 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-center text-xs font-semibold text-stone-700 mx-auto">
-                          {index + 1}
-                        </div>
+                        <SrNoBadge value={index + 1} />
                       </td>
 
                       {/* Message Field */}

@@ -24,6 +24,7 @@ import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import useDebounce from '../../hooks/useDebounce';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import Dropdown from '../../components/common/Dropdown';
 import StoreTimingsPicker from '../../components/common/StoreTimingsPicker';
@@ -770,9 +771,7 @@ export default function StoresView() {
                           className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] cursor-pointer accent-[#8b6f4e]"
                         />
                       </td>
-                      <td className="py-3.5 px-3 text-center text-xs text-stone-500 font-mono font-medium whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center whitespace-nowrap" />
                       <td className="py-3.5 px-4 max-w-xs">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-stone-100 border border-stone-200/70 flex items-center justify-center shrink-0 overflow-hidden">

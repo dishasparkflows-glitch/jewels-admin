@@ -18,6 +18,7 @@ import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import RichTextEditor from '../../components/common/RichTextEditor';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import { VITE_FRONT_URL } from '../../config/env';
 import useSelection from '../../hooks/useSelection';
@@ -687,9 +688,7 @@ export default function StaticPagesView() {
                       </td>
 
                       {/* Col 0.5: SR NO */}
-                      <td className="py-3.5 px-3 text-center text-xs text-stone-500 font-mono font-medium whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center whitespace-nowrap" />
 
                       {/* Col 1: Page Title & Slug */}
                       <td className="py-3.5 px-4">

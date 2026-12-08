@@ -8,7 +8,6 @@ import {
   HiOutlinePhone,
   HiOutlineX,
   HiOutlineCheck,
-  HiOutlineRefresh,
   HiOutlineSearch,
   HiOutlineBan,
   HiOutlineTrash,
@@ -28,11 +27,11 @@ import Pagination from '../../components/common/Pagination';
 import MobileGridList from '../../components/common/MobileGridList';
 
 const STATUS_TABS = [
-  { value: 'all', label: 'ALL' },
-  { value: 'pending', label: 'PENDING' },
-  { value: 'confirmed', label: 'CONFIRMED' },
-  { value: 'completed', label: 'COMPLETED' },
-  { value: 'cancelled', label: 'CANCELLED' },
+  { value: 'all', label: 'All' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
 ];
 
 const STATUS_ACTION_CONFIG = {
@@ -198,6 +197,7 @@ export default function CustomInquiriesView() {
   // Metrics
   const totalInquiries = inquiries.length;
   const totalPending = inquiries.filter((i) => (i.status || '').toLowerCase() === 'pending').length;
+  const totalConfirmed = inquiries.filter((i) => (i.status || '').toLowerCase() === 'confirmed').length;
   const totalCompleted = inquiries.filter((i) => (i.status || '').toLowerCase() === 'completed').length;
   const totalCancelled = inquiries.filter((i) => (i.status || '').toLowerCase() === 'cancelled').length;
 
@@ -296,19 +296,6 @@ export default function CustomInquiriesView() {
       <ModuleHeader
         title="Custom Design Inquiries"
         subtitle="Manage and view custom jewelry design request submissions from your storefront."
-        extraActions={
-          <button
-            type="button"
-            onClick={() => {
-              fetchInquiries();
-              toast.success('Inquiries list refreshed');
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 h-9 sm:h-[42px] rounded-xl border border-stone-200/90 bg-white text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-stone-900 hover:bg-stone-50 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
-          >
-            <HiOutlineRefresh className="w-3.5 h-3.5 text-stone-400" />
-            <span>REFRESH LIST</span>
-          </button>
-        }
       />
 
       {/* ─── 4 Stat Cards Row ─── */}
@@ -367,6 +354,28 @@ export default function CustomInquiriesView() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none shrink-0 flex-wrap">
           {STATUS_TABS.map((tab) => {
             const isActive = statusFilter === tab.value;
+            const count =
+              tab.value === 'all'
+                ? totalInquiries
+                : tab.value === 'pending'
+                ? totalPending
+                : tab.value === 'confirmed'
+                ? totalConfirmed
+                : tab.value === 'completed'
+                ? totalCompleted
+                : totalCancelled;
+
+            const badgeColor =
+              tab.value === 'pending'
+                ? 'text-amber-600 bg-amber-50'
+                : tab.value === 'confirmed'
+                ? 'text-emerald-600 bg-emerald-50'
+                : tab.value === 'completed'
+                ? 'text-blue-600 bg-blue-50'
+                : tab.value === 'cancelled'
+                ? 'text-rose-600 bg-rose-50'
+                : 'text-stone-500 bg-stone-100';
+
             return (
               <button
                 key={tab.value}
@@ -380,13 +389,20 @@ export default function CustomInquiriesView() {
                     ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', color: '#ffffff' }
                     : undefined
                 }
-                className={`px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
                   isActive
-                    ? 'shadow-xs hover:brightness-95'
-                    : 'bg-white hover:bg-stone-100 text-stone-500 border border-stone-200/70'
+                    ? 'shadow-2xs hover:brightness-95'
+                    : 'bg-white border border-stone-200/90 text-stone-700 hover:bg-stone-50'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                <span
+                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[18px] text-center ${
+                    isActive ? 'bg-white/20 text-white' : badgeColor
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}

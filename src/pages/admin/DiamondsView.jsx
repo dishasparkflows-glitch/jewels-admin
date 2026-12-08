@@ -22,6 +22,7 @@ import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import Dropdown from '../../components/common/Dropdown';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import {
@@ -888,9 +889,7 @@ export default function DiamondsView() {
                       </td>
 
                       {/* SR NO */}
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(page - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={page} pageSize={pageSize} index={idx} />
 
                       {/* PRODUCT (Thumbnail + Title + SKU) */}
                       <td className="py-2.5 px-3 text-stone-900 text-xs">

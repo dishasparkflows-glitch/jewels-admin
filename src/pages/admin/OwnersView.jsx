@@ -25,6 +25,7 @@ import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import Pagination from '../../components/common/Pagination';
 import Modal from '../../components/common/Modal';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
@@ -773,9 +774,7 @@ export default function OwnersView() {
                         />
                       </td>
 
-                      <td className="py-3 px-2 text-center font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3 px-2 text-center whitespace-nowrap" />
 
                       {/* Client / Owner Name & Website URL */}
                       <td className="py-3 px-3 whitespace-nowrap">

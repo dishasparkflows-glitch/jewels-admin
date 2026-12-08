@@ -17,6 +17,7 @@ import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import Dropdown from '../../components/common/Dropdown';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
@@ -241,10 +242,12 @@ export default function CodSequencesView() {
   return (
     <div className="space-y-2">
       {/* ─── Breadcrumb & Header Row ─── */}
-      <ModuleHeader        title="COD Sequences"
+      <ModuleHeader
+        title="COD Sequences"
         subtitle="Configure Cash on Delivery advance payment tiers and balance collection rules."
         onAdd={handleOpenAdd}
-        addLabel="Add COD Tier"      />
+        addLabel="Add COD Tier"
+      />
 
       {/* ─── 4 Stat Cards Row ─── */}
       <StatCards cards={statCardsData} />
@@ -260,11 +263,10 @@ export default function CodSequencesView() {
           <button
             type="button"
             onClick={handleBulkDelete}
-            className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${
-              selectedIds.size > 0
+            className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${selectedIds.size > 0
                 ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50'
                 : 'bg-white text-stone-400 border-stone-200/90 hover:text-stone-600 hover:bg-stone-50'
-            }`}
+              }`}
             title={
               selectedIds.size > 0
                 ? `Delete ${selectedIds.size} selected tier${selectedIds.size > 1 ? 's' : ''}`
@@ -301,9 +303,8 @@ export default function CodSequencesView() {
               <div
                 key={id}
                 onClick={() => handleOpenEdit(row)}
-                className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${
-                  isSelected ? 'border-[#8b6f4e]/60 bg-[#faf6f0]/40' : 'border-stone-200/90 hover:border-stone-300'
-                }`}
+                className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${isSelected ? 'border-[#8b6f4e]/60 bg-[#faf6f0]/40' : 'border-stone-200/90 hover:border-stone-300'
+                  }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -386,9 +387,8 @@ export default function CodSequencesView() {
                     <tr
                       key={id}
                       onClick={() => handleOpenEdit(row)}
-                      className={`hover:bg-[#faf7f2] transition-colors cursor-pointer group ${
-                        isSelected ? 'bg-[#faf6f0]/40' : ''
-                      }`}
+                      className={`hover:bg-[#faf7f2] transition-colors cursor-pointer group ${isSelected ? 'bg-[#faf6f0]/40' : ''
+                        }`}
                     >
                       {/* Checkbox */}
                       <td className="py-2.5 pl-4 pr-1" onClick={(e) => e.stopPropagation()}>
@@ -401,9 +401,7 @@ export default function CodSequencesView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                       {/* Order Value Bracket */}
                       <td className="py-2.5 px-3 whitespace-nowrap">
@@ -422,11 +420,10 @@ export default function CodSequencesView() {
                       {/* Advance Type */}
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase border ${
-                            isPercent
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase border ${isPercent
                               ? 'bg-amber-50 text-amber-800 border-amber-200/70'
                               : 'bg-emerald-50 text-emerald-800 border-emerald-200/70'
-                          }`}
+                            }`}
                         >
                           {row.chargeType || 'Percentage'}
                         </span>

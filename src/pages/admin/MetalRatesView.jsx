@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { useState, useEffect, useMemo } from 'react';
 import {
   HiOutlineCheck,
+  HiOutlineSearch,
   HiOutlineX,
 } from 'react-icons/hi';
 import { TbCoins } from 'react-icons/tb';
@@ -12,13 +13,21 @@ import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import Pagination from '../../components/common/Pagination';
 import RowActions from '../../components/common/RowActions';
+import { SrNoBadge } from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import usePagination from '../../hooks/usePagination';
+
+const METAL_DOT_STYLES = {
+  Gold: 'bg-gradient-to-br from-[#f3d078] to-[#b8862d] ring-amber-200/80',
+  Platinum: 'bg-gradient-to-br from-slate-200 to-slate-400 ring-slate-300/80',
+  Silver: 'bg-gradient-to-br from-stone-100 to-stone-300 ring-stone-300/80',
+};
 
 export default function MetalRatesView() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
 
   // Base Rates State matching GoldPrice Model
   const [base24KRate, setBase24KRate] = useState('');
@@ -27,7 +36,6 @@ export default function MetalRatesView() {
 
   // Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [viewingRecord, setViewingRecord] = useState(null);
 
   // Form state for modal
   const [form24K, setForm24K] = useState('');
@@ -73,7 +81,7 @@ export default function MetalRatesView() {
     });
   };
 
-  // Build 8 standardized metal rate records matching screenshot styling
+  // Build 8 standardized metal rate records
   const metalRecords = useMemo(() => {
     const b24 = Number(base24KRate) || 0;
     const pt = Number(platinumRate) || 0;
@@ -88,8 +96,9 @@ export default function MetalRatesView() {
         purity: '99.9%',
         ratePerGram: b24,
         formula: null,
+        badgeLabel: 'Base',
+        formulaNote: 'Base Reference',
         status: 'active',
-        isBase: true,
       },
       {
         id: '22k-gold',
@@ -100,7 +109,6 @@ export default function MetalRatesView() {
         ratePerGram: (22 / 24) * b24,
         formula: `(22/24) × ₹${formatINR(b24)}`,
         status: 'active',
-        isBase: false,
       },
       {
         id: '18k-gold',
@@ -111,7 +119,6 @@ export default function MetalRatesView() {
         ratePerGram: (18 / 24) * b24,
         formula: `(18/24) × ₹${formatINR(b24)}`,
         status: 'active',
-        isBase: false,
       },
       {
         id: '14k-gold',
@@ -122,7 +129,6 @@ export default function MetalRatesView() {
         ratePerGram: (14 / 24) * b24,
         formula: `(14/24) × ₹${formatINR(b24)}`,
         status: 'active',
-        isBase: false,
       },
       {
         id: '10k-gold',
@@ -133,7 +139,6 @@ export default function MetalRatesView() {
         ratePerGram: (10 / 24) * b24,
         formula: `(10/24) × ₹${formatINR(b24)}`,
         status: 'active',
-        isBase: false,
       },
       {
         id: '9k-gold',
@@ -144,7 +149,6 @@ export default function MetalRatesView() {
         ratePerGram: (9 / 24) * b24,
         formula: `(9/24) × ₹${formatINR(b24)}`,
         status: 'active',
-        isBase: false,
       },
       {
         id: 'platinum-950',
@@ -154,8 +158,9 @@ export default function MetalRatesView() {
         purity: '95.0%',
         ratePerGram: pt,
         formula: null,
+        badgeLabel: 'Direct',
+        formulaNote: 'Manual Rate',
         status: 'active',
-        isBase: true,
       },
       {
         id: 'silver-925',
@@ -165,11 +170,29 @@ export default function MetalRatesView() {
         purity: '92.5%',
         ratePerGram: ag,
         formula: null,
+        badgeLabel: 'Direct',
+        formulaNote: 'Manual Rate',
         status: 'active',
-        isBase: true,
       },
     ];
   }, [base24KRate, platinumRate, silverRate]);
+
+  const filteredRecords = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return metalRecords.filter((item) => {
+      const matchesCat =
+        categoryFilter === 'all' ||
+        (categoryFilter === 'gold' && item.category === 'Gold') ||
+        (categoryFilter === 'other' && item.category !== 'Gold');
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.purity.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+      );
+    });
+  }, [metalRecords, search, categoryFilter]);
 
   const {
     currentPage,
@@ -178,22 +201,7 @@ export default function MetalRatesView() {
     setPageSize,
     totalItems,
     paginatedItems,
-  } = usePagination(metalRecords, 10);
-
-  // Selection handlers
-  const handleSelectAll = (e) => {
-    if (e.target.checked) {
-      setSelectedIds(paginatedItems.map((m) => m.id));
-    } else {
-      setSelectedIds([]);
-    }
-  };
-
-  const handleSelectItem = (id) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
-  };
+  } = usePagination(filteredRecords, 10);
 
   // Open Edit Modal
   const openEditModal = () => {
@@ -236,7 +244,6 @@ export default function MetalRatesView() {
     }
   };
 
-  // Stat cards matching Diamond rates exact proportions
   const statCardsData = [
     {
       label: '24K Gold Base',
@@ -266,72 +273,120 @@ export default function MetalRatesView() {
 
   // Modal live calculations
   const temp24 = Number(form24K) || 0;
+  const temp22K = (22 / 24) * temp24;
   const temp18KT = (18 / 24) * temp24;
   const temp14KT = (14 / 24) * temp24;
   const temp10KT = (10 / 24) * temp24;
   const temp9KT = (9 / 24) * temp24;
 
   return (
-    <div className="space-y-2">
-      {/* ─── Breadcrumb & Header Row (Matches Diamond rates exactly) ─── */}
-      <ModuleHeader        title="Metal rates"
+    <div className="space-y-4">
+      {/* ─── Breadcrumb & Header Row ─── */}
+      <ModuleHeader
+        title="Metal Rates"
         subtitle="Formula-based pricing and real-time metal rates for all jewelry variants."
         onAdd={openEditModal}
-        addLabel="Update Metal rates"
+        addLabel="Update Metal Rates"
       />
 
-      {/* ─── 4 Stat Cards Row (Exact Match to Diamond rates) ─── */}
+      {/* ─── 4 Stat Cards Row ─── */}
       <StatCards cards={statCardsData} />
 
+      {/* ─── Search & Filter Bar ─── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[220px] max-w-xs">
+          <HiOutlineSearch className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search metal or purity..."
+            className="w-full h-9 pl-9 pr-8 rounded-xl border border-stone-200/90 bg-white text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e] shadow-2xs"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setCurrentPage(1);
+              }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
+            >
+              <HiOutlineX className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-stone-200/80 shadow-2xs">
+          {[
+            { key: 'all', label: 'All (8)' },
+            { key: 'gold', label: 'Gold (6)' },
+            { key: 'other', label: 'Platinum & Silver (2)' },
+          ].map((tab) => {
+            const active = categoryFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setCategoryFilter(tab.key);
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#8b6f4e] text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* ─── Table Container (Mobile Grid + Desktop Table) ─── */}
-      <div className="bg-white rounded-lg border border-stone-200/90 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs overflow-hidden">
         <MobileGridList
           loading={loading}
           loadingText="Loading metal rates..."
           isEmpty={paginatedItems.length === 0}
           emptyText="No matching metal rates found."
           items={paginatedItems}
-          showSelectAll
-          allSelected={
-            paginatedItems.length > 0 &&
-            paginatedItems.every((m) => selectedIds.includes(m.id))
-          }
-          onSelectAll={handleSelectAll}
           renderCard={(item, idx) => {
-            const isSelected = selectedIds.includes(item.id);
             const srNo = (currentPage - 1) * pageSize + idx + 1;
+            const dotClass = METAL_DOT_STYLES[item.category] || METAL_DOT_STYLES.Gold;
 
             return (
               <div
                 key={item.id}
-                onClick={() => openEditModal()}
-                className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${
-                  isSelected ? 'border-[#8b6f4e]/60 bg-[#faf6f0]/40' : 'border-stone-200/90 hover:border-stone-300'
-                }`}
+                onClick={openEditModal}
+                className="rounded-xl border border-stone-200/90 hover:border-stone-300 p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={() => handleSelectItem(item.id)}
-                      className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer shrink-0"
-                    />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className={`w-3 h-3 rounded-full ring-2 shrink-0 ${dotClass}`} />
                     <div className="min-w-0">
-                      <p className="font-bold text-stone-900 text-xs truncate">{item.label}</p>
-                      <p className="text-[10px] text-stone-400 truncate">#{srNo} · {item.purity}</p>
+                      <p className="font-bold text-stone-900 text-xs truncate">{item.name}</p>
+                      <p className="text-[10.5px] text-stone-400 truncate">#{srNo} · Purity {item.purity}</p>
                     </div>
                   </div>
-                  <span className="font-bold text-stone-900 text-xs shrink-0">
-                    ₹ {Number(item.rate || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}/g
+                  <span className="font-bold text-stone-900 text-xs tabular-nums shrink-0">
+                    ₹{formatINR(item.ratePerGram)}
+                    <span className="text-[10px] text-stone-400 font-normal">/g</span>
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 text-[11px]">
-                  <span className="text-stone-500 truncate">{item.formula || 'Live Rate'}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 shrink-0">
-                    {item.status || 'Active'}
+                  <span className="text-stone-500 font-mono truncate">
+                    {item.formula || item.formulaNote}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Active
                   </span>
                 </div>
               </div>
@@ -342,31 +397,20 @@ export default function MetalRatesView() {
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
-                <th className="py-3 pl-4 pr-1 w-8 text-center">
-                  <input
-                    type="checkbox"
-                    checked={
-                      paginatedItems.length > 0 &&
-                      paginatedItems.every((m) => selectedIds.includes(m.id))
-                    }
-                    onChange={handleSelectAll}
-                    className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer"
-                  />
-                </th>
-                <th className="py-3 px-2 text-center w-12 whitespace-nowrap">SR NO</th>
-                <th className="py-3 px-3 whitespace-nowrap">ITEM / RECORD</th>
-                <th className="py-3 px-3 whitespace-nowrap">PURITY</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">RATE (₹/g)</th>
-                <th className="py-3 px-5 whitespace-nowrap">CALCULATION / FORMULA</th>
-                <th className="py-3 px-3 text-center whitespace-nowrap">STATUS</th>
-                <th className="py-3 pr-4 pl-2 text-right whitespace-nowrap">ACTIONS</th>
+              <tr className="border-b border-stone-200/80 bg-[#f4f5f7] text-[11px] font-bold text-stone-600 uppercase tracking-wider">
+                <th className="py-3 pl-5 pr-2 text-center w-14 whitespace-nowrap">SR NO</th>
+                <th className="py-3 px-4 whitespace-nowrap">METAL / VARIANT</th>
+                <th className="py-3 px-4 whitespace-nowrap">PURITY</th>
+                <th className="py-3 px-4 whitespace-nowrap">RATE (₹/G)</th>
+                <th className="py-3 px-4 whitespace-nowrap">CALCULATION / FORMULA</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">STATUS</th>
+                <th className="py-3 pr-5 pl-2 text-right whitespace-nowrap">ACTIONS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-stone-400">
+                  <td colSpan={7} className="py-12 text-center text-stone-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <div className="w-5 h-5 border-2 border-stone-300 border-t-[#8b6f4e] rounded-full animate-spin" />
                       <span className="text-[11px] font-bold tracking-wider uppercase text-stone-400">
@@ -377,94 +421,81 @@ export default function MetalRatesView() {
                 </tr>
               ) : paginatedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-stone-400 text-xs">
+                  <td colSpan={7} className="py-10 text-center text-stone-400 text-xs">
                     No matching metal rates found
                   </td>
                 </tr>
               ) : (
                 paginatedItems.map((item, idx) => {
-                  const isSelected = selectedIds.includes(item.id);
                   const srNo = (currentPage - 1) * pageSize + idx + 1;
+                  const dotClass = METAL_DOT_STYLES[item.category] || METAL_DOT_STYLES.Gold;
 
                   return (
                     <tr
                       key={item.id}
-                      onClick={() => openEditModal()}
-                      className={`hover:bg-[#faf7f2] transition-colors cursor-pointer group ${
-                        isSelected ? 'bg-[#faf6f0]' : ''
-                      }`}
+                      onClick={openEditModal}
+                      className="hover:bg-[#faf7f2] transition-colors cursor-pointer group"
                     >
-                      {/* Checkbox */}
-                      <td
-                        className="py-2.5 pl-3 pr-1 text-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleSelectItem(item.id)}
-                          className="rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e] cursor-pointer"
-                        />
-                      </td>
-
                       {/* Sr No */}
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {srNo}
+                      <td className="py-3 pl-5 pr-2 text-center whitespace-nowrap">
+                        <SrNoBadge value={srNo} />
                       </td>
 
                       {/* Item / Record */}
-                      <td className="py-2.5 px-3 font-semibold text-stone-900 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3 px-4 font-semibold text-stone-900 whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                          <span className={`w-2.5 h-2.5 rounded-full ring-2 shrink-0 ${dotClass}`} />
                           <span>{item.name}</span>
-                          {item.isBase && (
-                            <span className="text-[9px] font-bold tracking-widest uppercase bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d9c2] px-1.5 py-0.5 rounded">
-                              Base
+                          {item.badgeLabel && (
+                            <span className="text-[9.5px] font-bold tracking-wider uppercase bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d9c2] px-1.5 py-0.5 rounded">
+                              {item.badgeLabel}
                             </span>
                           )}
                         </div>
                       </td>
 
                       {/* Purity */}
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium font-mono bg-stone-100 text-stone-700 border border-stone-200/60">
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold font-mono bg-stone-100 text-stone-700 border border-stone-200/70">
                           {item.purity}
                         </span>
                       </td>
 
                       {/* Rate (₹/g) */}
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono text-xs font-bold text-stone-900">
+                      <td className="py-3 px-4 whitespace-nowrap font-mono text-xs font-bold text-stone-900 tabular-nums">
                         ₹{formatINR(item.ratePerGram)}
                         <span className="text-[10px] text-stone-400 font-normal ml-0.5 font-sans">/g</span>
                       </td>
 
                       {/* Calculation / Formula */}
-                      <td className="py-2.5 px-5 font-mono text-xs text-stone-600 whitespace-nowrap">
+                      <td className="py-3 px-4 text-xs whitespace-nowrap">
                         {item.formula ? (
-                          <span className="bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d9c2] px-2 py-0.5 rounded-md text-[11px] font-semibold">
+                          <span className="inline-flex items-center font-mono bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d9c2] px-2.5 py-0.5 rounded-md text-[11px] font-semibold">
                             {item.formula}
                           </span>
                         ) : (
-                          <span className="text-stone-300 font-sans text-xs pl-2">—</span>
+                          <span className="inline-flex items-center bg-stone-100 text-stone-500 border border-stone-200/70 px-2.5 py-0.5 rounded-md text-[10.5px] font-medium">
+                            {item.formulaNote}
+                          </span>
                         )}
                       </td>
 
                       {/* Status */}
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/50">
-                          active
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          Active
                         </span>
                       </td>
 
                       {/* Actions */}
                       <td
-                        className="py-2.5 pr-3 pl-2 text-right whitespace-nowrap"
+                        className="py-3 pr-5 pl-2 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <RowActions
                           record={item}
-                          onPreview={openEditModal}
                           onEdit={openEditModal}
-                          previewTitle="View Rate Details"
                           editTitle="Edit Rates"
                         />
                       </td>
@@ -476,7 +507,7 @@ export default function MetalRatesView() {
           </table>
         </div>
 
-        {/* ─── Compact Pagination (Exact Match to Diamond rates) ─── */}
+        {/* ─── Compact Pagination ─── */}
         <Pagination
           currentPage={currentPage}
           totalItems={totalItems}
@@ -487,7 +518,7 @@ export default function MetalRatesView() {
         />
       </div>
 
-      {/* ─── Modal: Update Metal Rates (Compact Luxury Modal) ─── */}
+      {/* ─── Modal: Update Metal Rates ─── */}
       {isEditModalOpen && (
         createPortal(<div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn cursor-pointer"
@@ -507,7 +538,7 @@ export default function MetalRatesView() {
                   <h3 className="font-bold text-stone-900 text-base leading-tight">
                     Update Metal Rates
                   </h3>
-                  <p className="text-[10px] text-stone-500 mt-0.5">
+                  <p className="text-[10.5px] text-stone-500 mt-0.5">
                     Synchronize real-time base rates and derived karat pricing.
                   </p>
                 </div>
@@ -515,7 +546,7 @@ export default function MetalRatesView() {
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="w-7 h-7 rounded-lg text-stone-400 hover:text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-full border border-stone-200 bg-white text-stone-400 hover:text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <HiOutlineX className="w-4 h-4" />
               </button>
@@ -561,7 +592,7 @@ export default function MetalRatesView() {
                       required
                       value={formPlatinum}
                       onChange={(e) => setFormPlatinum(e.target.value)}
-                        className="w-full pl-7 pr-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-stone-900 bg-white border border-[#d6cfc2] hover:border-[#bdae99] rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20 transition-all placeholder:text-stone-400 shadow-2xs"
+                      className="w-full pl-7 pr-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-stone-900 bg-white border border-[#d6cfc2] hover:border-[#bdae99] rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20 transition-all placeholder:text-stone-400 shadow-2xs"
                     />
                   </div>
                 </div>
@@ -581,33 +612,37 @@ export default function MetalRatesView() {
                       required
                       value={formSilver}
                       onChange={(e) => setFormSilver(e.target.value)}
-                        className="w-full pl-7 pr-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-stone-900 bg-white border border-[#d6cfc2] hover:border-[#bdae99] rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20 transition-all placeholder:text-stone-400 shadow-2xs"
+                      className="w-full pl-7 pr-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-stone-900 bg-white border border-[#d6cfc2] hover:border-[#bdae99] rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20 transition-all placeholder:text-stone-400 shadow-2xs"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Real-time Formula Calculation Preview in Modal */}
-              <div className="p-3 bg-[#faf7f2]/90 border border-[#ebdccb]/70 rounded-xl space-y-1.5">
+              <div className="p-3.5 bg-[#faf7f2]/90 border border-[#ebdccb]/80 rounded-xl space-y-2">
                 <span className="text-[10px] font-bold tracking-wider text-stone-500 uppercase block">
                   Calculated Formula Preview
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-                  <div className="bg-white p-2 rounded-lg border border-stone-200/60 shadow-2xs">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+                  <div className="bg-white p-2 rounded-lg border border-stone-200/70 shadow-2xs">
+                    <span className="text-[10px] text-stone-400 font-bold block">22K</span>
+                    <span className="font-bold text-stone-900 text-xs tabular-nums">₹{formatINR(temp22K)}</span>
+                  </div>
+                  <div className="bg-white p-2 rounded-lg border border-stone-200/70 shadow-2xs">
                     <span className="text-[10px] text-stone-400 font-bold block">18KT</span>
-                    <span className="font-bold text-stone-900 text-xs">₹{formatINR(temp18KT)}</span>
+                    <span className="font-bold text-stone-900 text-xs tabular-nums">₹{formatINR(temp18KT)}</span>
                   </div>
-                  <div className="bg-white p-2 rounded-lg border border-stone-200/60 shadow-2xs">
+                  <div className="bg-white p-2 rounded-lg border border-stone-200/70 shadow-2xs">
                     <span className="text-[10px] text-stone-400 font-bold block">14KT</span>
-                    <span className="font-bold text-stone-900 text-xs">₹{formatINR(temp14KT)}</span>
+                    <span className="font-bold text-stone-900 text-xs tabular-nums">₹{formatINR(temp14KT)}</span>
                   </div>
-                  <div className="bg-white p-2 rounded-lg border border-stone-200/60 shadow-2xs">
+                  <div className="bg-white p-2 rounded-lg border border-stone-200/70 shadow-2xs">
                     <span className="text-[10px] text-stone-400 font-bold block">10KT</span>
-                    <span className="font-bold text-stone-900 text-xs">₹{formatINR(temp10KT)}</span>
+                    <span className="font-bold text-stone-900 text-xs tabular-nums">₹{formatINR(temp10KT)}</span>
                   </div>
-                  <div className="bg-white p-2 rounded-lg border border-stone-200/60 shadow-2xs">
+                  <div className="bg-white p-2 rounded-lg border border-stone-200/70 shadow-2xs col-span-2 sm:col-span-1">
                     <span className="text-[10px] text-stone-400 font-bold block">9KT</span>
-                    <span className="font-bold text-stone-900 text-xs">₹{formatINR(temp9KT)}</span>
+                    <span className="font-bold text-stone-900 text-xs tabular-nums">₹{formatINR(temp9KT)}</span>
                   </div>
                 </div>
               </div>
@@ -617,83 +652,19 @@ export default function MetalRatesView() {
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 border border-stone-200 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50 cursor-pointer"
+                  className="px-4 py-2 border border-stone-200 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-[#8b6f4e] hover:bg-[#785e40] text-white rounded-lg text-xs font-bold tracking-wider uppercase transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 bg-[#8b6f4e] hover:bg-[#785e40] text-white rounded-xl text-xs font-bold tracking-wider uppercase transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : 'Save & Sync Rates'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>, document.body)
-      )}
-
-      {/* ─── Modal: View Rate Details ─── */}
-      {viewingRecord && (
-        createPortal(<div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn cursor-pointer"
-          onClick={() => setViewingRecord(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-sm w-full border border-stone-200 shadow-2xl overflow-hidden animate-scaleUp cursor-default"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between bg-[#faf8f5]">
-              <span className="font-bold text-stone-900 text-sm">
-                {viewingRecord.name} Details
-              </span>
-              <button
-                type="button"
-                onClick={() => setViewingRecord(null)}
-                className="w-7 h-7 rounded-lg text-stone-400 hover:text-stone-700 flex items-center justify-center"
-              >
-                <HiOutlineX className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-3 text-xs">
-              <div className="flex justify-between py-1 border-b border-stone-100">
-                <span className="text-stone-400 font-medium">Metal:</span>
-                <span className="font-semibold text-stone-800">{viewingRecord.category}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-stone-100">
-                <span className="text-stone-400 font-medium">Purity:</span>
-                <span className="font-semibold text-stone-800">{viewingRecord.purity}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-stone-100">
-                <span className="text-stone-400 font-medium">Rate per gram:</span>
-                <span className="font-bold text-[#8b6f4e] text-sm">
-                  ₹{formatINR(viewingRecord.ratePerGram)}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-stone-100">
-                <span className="text-stone-400 font-medium">Formula:</span>
-                <span className="font-mono text-stone-700">{viewingRecord.formula || '— (Base Rate)'}</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-stone-400 font-medium">Status:</span>
-                <span className="text-emerald-700 font-semibold uppercase">{viewingRecord.status}</span>
-              </div>
-
-              <div className="pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewingRecord(null);
-                    openEditModal();
-                  }}
-                  className="w-full py-2 bg-[#8b6f4e] hover:bg-[#785e40] text-white rounded-lg text-xs font-bold tracking-wider uppercase transition-colors"
-                >
-                  Edit Rates
-                </button>
-              </div>
-            </div>
           </div>
         </div>, document.body)
       )}

@@ -6,6 +6,8 @@ import {
   HiOutlineUpload,
   HiOutlineX,
   HiOutlineSparkles,
+  HiOutlineTrash,
+  HiOutlineEye,
 } from 'react-icons/hi';
 import { IoDiamondOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
@@ -15,10 +17,12 @@ import { downloadCsv, downloadJson } from '../../utils/fileDownload';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import Dropdown from '../../components/common/Dropdown';
 import MobileGridList from '../../components/common/MobileGridList';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
@@ -55,9 +59,11 @@ const GEM_GRADIENTS = {
 
 export default function BirthstonePortfolioView() {
   const confirm = useConfirm();
+  const { openImagePreview } = useImagePreview();
   const [birthstonesMap, setBirthstonesMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [selectedIds, setSelectedIds] = useState([]);
 
   // Modal State
@@ -148,7 +154,7 @@ export default function BirthstonePortfolioView() {
       const stoneName = existing?.stoneName ? existing.stoneName.toUpperCase() : m.defaultStone;
       const status = existing?.status || 'active';
       const imageUrl = existing?.image?.url || '';
-      const order = existing?.order !== undefined && existing?.order !== null ? Number(existing.order) : m.num;
+      const order = Number(existing?.order) > 0 ? Number(existing.order) : m.num;
 
       return {
         _id: existing?._id || `month-${m.num}`,
@@ -171,18 +177,24 @@ export default function BirthstonePortfolioView() {
     }).sort((a, b) => (a.order ?? a.num) - (b.order ?? b.num));
   }, [birthstonesMap]);
 
-  // Filtered list (search query only - no active/inactive filter)
+  // Filtered list (status + search query)
   const filteredMonths = useMemo(() => {
-    if (!search.trim()) return allMonthsData;
+    let list = allMonthsData;
+    if (statusFilter === 'active') {
+      list = list.filter((m) => m.isActive);
+    } else if (statusFilter === 'inactive') {
+      list = list.filter((m) => !m.isActive);
+    }
+    if (!search.trim()) return list;
     const q = search.toLowerCase();
-    return allMonthsData.filter(
+    return list.filter(
       (m) =>
         m.month.toLowerCase().includes(q) ||
         m.stoneName.toLowerCase().includes(q) ||
         m.defaultStone.toLowerCase().includes(q) ||
         m.short.toLowerCase().includes(q)
     );
-  }, [allMonthsData, search]);
+  }, [allMonthsData, statusFilter, search]);
 
   const {
     currentPage,
@@ -191,7 +203,7 @@ export default function BirthstonePortfolioView() {
     setPageSize,
     totalItems,
     paginatedItems,
-  } = usePagination(filteredMonths, 10);
+  } = usePagination(filteredMonths, 20);
 
   // Selection handlers
   const handleSelectAll = (e) => {
@@ -366,6 +378,37 @@ export default function BirthstonePortfolioView() {
     }
   };
 
+  // Bulk Delete
+  const handleBulkDelete = async () => {
+    const deletableIds = allMonthsData
+      .filter((m) => selectedIds.includes(m._id) && m.dbRecord?._id)
+      .map((m) => m.dbRecord._id);
+
+    if (!deletableIds.length) {
+      toast.error('No custom birthstone records selected to delete');
+      return;
+    }
+
+    const isConfirmed = await confirm({
+      title: 'Delete Selected Birthstones',
+      message: `Are you sure you want to delete ${deletableIds.length} selected birthstone configuration(s)? This action cannot be undone.`,
+      confirmText: `Delete ${deletableIds.length} Items`,
+      cancelText: 'Cancel',
+      type: 'danger',
+    });
+    if (!isConfirmed) return;
+
+    try {
+      await Promise.all(deletableIds.map((id) => api.delete(`/birthstones/${id}`)));
+      toast.success(`${deletableIds.length} birthstone(s) deleted successfully`);
+      setSelectedIds([]);
+      fetchBirthstones();
+    } catch (err) {
+      console.error('Bulk delete birthstones failed:', err);
+      toast.error(err.response?.data?.message || 'Failed to delete selected birthstones');
+    }
+  };
+
   // Export handlers
   const handleExport = (format) => {
     const dataToExport = filteredMonths.map((m) => ({
@@ -393,19 +436,29 @@ export default function BirthstonePortfolioView() {
   // Metric stat cards
   const customCount = allMonthsData.filter((m) => m.isCustomImage).length;
   const activeCount = allMonthsData.filter((m) => m.isActive).length;
+  const inactiveCount = allMonthsData.length - activeCount;
 
   const statCardsData = [
     {
       label: 'Total Months',
-      value: 12,
+      value: allMonthsData.length,
       icon: HiOutlineCalendar,
       color: 'bronze',
+      active: statusFilter === 'all',
+      onClick: () => {
+        setStatusFilter('all');
+        setCurrentPage(1);
+      },
     },
     {
       label: 'Configured Stones',
       value: allMonthsData.length,
       icon: IoDiamondOutline,
       color: 'green',
+      onClick: () => {
+        setStatusFilter('all');
+        setCurrentPage(1);
+      },
     },
     {
       label: 'Custom Portraits',
@@ -418,6 +471,11 @@ export default function BirthstonePortfolioView() {
       value: activeCount,
       icon: HiOutlineSparkles,
       color: 'gold',
+      active: statusFilter === 'active',
+      onClick: () => {
+        setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active'));
+        setCurrentPage(1);
+      },
     },
   ];
 
@@ -468,12 +526,66 @@ export default function BirthstonePortfolioView() {
       {/* ─── 4 Stat Cards ─── */}
       <StatCards cards={statCardsData} />
 
-      {/* ─── Search & Filter Bar (NO active/deactive filter) ─── */}
-      <SearchFilterBar
-        searchPlaceholder="Search by month or gemstone name..."
-        searchValue={search}
-        onSearchChange={setSearch}
-      />
+      {/* ─── Status Filter Pills, Bulk Delete & Search Bar ─── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 flex-wrap">
+          {[
+            { id: 'all', label: 'All', count: allMonthsData.length, badge: 'text-stone-500 bg-stone-100' },
+            { id: 'active', label: 'Active', count: activeCount, badge: 'text-emerald-600 bg-emerald-50' },
+            { id: 'inactive', label: 'Inactive', count: inactiveCount, badge: 'text-rose-600 bg-rose-50' },
+          ].map((tab) => {
+            const isActive = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.id);
+                  setCurrentPage(1);
+                }}
+                style={isActive ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+                  isActive
+                    ? 'text-white shadow-2xs'
+                    : 'bg-white border border-stone-200/90 text-stone-700 hover:bg-stone-50'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[18px] text-center ${
+                    isActive ? 'bg-white/20 text-white' : tab.badge
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={handleBulkDelete}
+            disabled={selectedIds.length === 0}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border shadow-2xs whitespace-nowrap ${
+              selectedIds.length > 0
+                ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50 cursor-pointer'
+                : 'bg-white text-stone-300 border-stone-200/90 cursor-not-allowed opacity-60'
+            }`}
+            title={selectedIds.length > 0 ? `Delete ${selectedIds.length} selected birthstones` : 'Select birthstones to delete'}
+          >
+            <HiOutlineTrash className="w-3.5 h-3.5 shrink-0 text-[#ef4444]" />
+            <span>Delete{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}</span>
+          </button>
+        </div>
+
+        <div className="w-full sm:w-72">
+          <SearchFilterBar
+            searchPlaceholder="Search by month or gemstone name..."
+            searchValue={search}
+            onSearchChange={setSearch}
+          />
+        </div>
+      </div>
 
       {/* ─── Table Container (Mobile Grid + Desktop Table) ─── */}
       <div className="bg-white rounded-lg border border-stone-200/90 shadow-2xs overflow-hidden">
@@ -525,7 +637,7 @@ export default function BirthstonePortfolioView() {
                   <div onClick={(e) => e.stopPropagation()} className="shrink-0">
                     <RowActions
                       onEdit={() => handleOpenConfigure(item)}
-                      onDelete={() => handleDelete(item._id, item.month)}
+                      onDelete={() => handleDelete(item)}
                     />
                   </div>
                 </div>
@@ -603,9 +715,7 @@ export default function BirthstonePortfolioView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                       {/* Display Order */}
                       <td className="py-2.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -615,28 +725,47 @@ export default function BirthstonePortfolioView() {
                       </td>
 
                       {/* Month */}
-                      <td className="py-2.5 px-3">
-                        <span className="font-semibold text-stone-900 text-xs">
-                          {item.month}
-                        </span>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-stone-900 text-xs">
+                            {item.month}
+                          </span>
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-500 uppercase tracking-wider">
+                            {item.short} · {item.quarter}
+                          </span>
+                        </div>
                       </td>
 
                       {/* Gem Portrait Preview */}
                       <td className="py-2.5 px-3">
                         <div
-                          onClick={() => handleOpenConfigure(item)}
-                          className="w-7 h-7 rounded-md border border-stone-200/90 bg-[#faf8f5] flex items-center justify-center p-0.5 cursor-pointer hover:border-[#8b6f4e] transition-colors shadow-2xs group relative"
-                          title="Click to edit birthstone"
+                          onClick={(e) => {
+                            if (item.imageUrl) {
+                              e.stopPropagation();
+                              openImagePreview(item.imageUrl, {
+                                title: `${item.month} — ${item.stoneName}`,
+                              });
+                            } else {
+                              handleOpenConfigure(item);
+                            }
+                          }}
+                          className="w-10 h-10 rounded-xl border border-stone-200/90 bg-[#faf8f5] flex items-center justify-center p-1 cursor-pointer hover:border-[#8b6f4e] transition-colors shadow-2xs group/img relative overflow-hidden"
+                          title={item.imageUrl ? 'Click to preview gemstone portrait' : 'Click to edit birthstone'}
                         >
                           {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.stoneName}
-                              className="w-full h-full object-contain rounded transition-transform group-hover:scale-105"
-                            />
+                            <>
+                              <img
+                                src={item.imageUrl}
+                                alt={item.stoneName}
+                                className="w-full h-full object-contain rounded-lg transition-transform duration-200 group-hover/img:scale-105"
+                              />
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center text-white pointer-events-none">
+                                <HiOutlineEye className="w-4 h-4" />
+                              </div>
+                            </>
                           ) : (
                             <div
-                              className="w-5 h-5 rounded-full shadow-inner transition-transform group-hover:scale-110"
+                              className="w-6 h-6 rounded-full shadow-inner transition-transform group-hover/img:scale-110"
                               style={{
                                 background: item.gradient,
                                 boxShadow:
@@ -650,15 +779,15 @@ export default function BirthstonePortfolioView() {
                       {/* Assigned Gemstone */}
                       <td className="py-2.5 px-3">
                         <div className="leading-tight">
-                          <div className="font-bold text-stone-900 tracking-wide text-xs uppercase flex items-center gap-1 leading-none">
+                          <div className="font-bold text-stone-900 tracking-wide text-xs uppercase flex items-center gap-1.5 leading-none">
                             <span>{item.stoneName}</span>
                             {item.stoneName !== item.defaultStone && (
-                              <span className="text-[8px] px-1 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200 uppercase font-bold">
+                              <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 uppercase font-bold tracking-wider">
                                 Customized
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-stone-400 mt-1 leading-none">
+                          <div className="text-[11px] text-stone-400 mt-1 leading-none">
                             Default: {item.defaultStone}
                           </div>
                         </div>

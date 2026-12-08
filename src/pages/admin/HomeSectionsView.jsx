@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   HiOutlinePlus,
   HiOutlineX,
@@ -15,6 +15,7 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -143,15 +144,18 @@ export default function HomeSectionsView() {
     }));
   };
 
+  const nextOrderReqRef = useRef(0);
+
   // Open Add Modal
   const handleOpenAdd = () => {
     setEditingSection(null);
     setIsSlugEdited(false);
+    const fallbackOrder = sections.length + 1;
     setFormData({
       title: '',
       subtitle: '',
       slug: '',
-      order: sections.length + 1,
+      order: fallbackOrder,
       status: 'active',
       visibility: {
         website: true,
@@ -160,10 +164,17 @@ export default function HomeSectionsView() {
       selectedProducts: [],
     });
     setIsModalOpen(true);
+
+    const reqId = ++nextOrderReqRef.current;
+    fetchNextOrder('home-sections', {}, fallbackOrder).then((nextOrder) => {
+      if (nextOrderReqRef.current !== reqId) return;
+      setFormData((prev) => ({ ...prev, order: nextOrder }));
+    });
   };
 
   // Open Edit Modal
   const handleOpenEdit = (sec) => {
+    nextOrderReqRef.current += 1;
     setEditingSection(sec);
     setIsSlugEdited(Boolean(sec.slug));
     const rawList = Array.isArray(sec.productIds) ? sec.productIds : [];

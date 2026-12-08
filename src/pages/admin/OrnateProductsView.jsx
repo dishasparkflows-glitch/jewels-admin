@@ -20,6 +20,7 @@ import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import OrnateSyncModal from '../../components/common/OrnateSyncModal';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import {
   GroupCard,
@@ -648,11 +649,11 @@ export default function OrnateProductsView() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {[
-            { key: 'all', label: 'All Products', count: tabCounts.all },
-            { key: 'draft', label: 'Draft', count: tabCounts.draft },
-            { key: 'approved', label: 'Approved', count: tabCounts.approved },
-            { key: 'sold', label: 'Sold', count: tabCounts.sold },
-            { key: 'ungrouped', label: 'Ungrouped', count: tabCounts.ungrouped },
+            { key: 'all', label: 'All Products', count: tabCounts.all, badge: 'text-stone-500 bg-stone-100' },
+            { key: 'draft', label: 'Draft', count: tabCounts.draft, badge: 'text-amber-600 bg-amber-50' },
+            { key: 'approved', label: 'Approved', count: tabCounts.approved, badge: 'text-emerald-600 bg-emerald-50' },
+            { key: 'sold', label: 'Sold', count: tabCounts.sold, badge: 'text-blue-600 bg-blue-50' },
+            { key: 'ungrouped', label: 'Ungrouped', count: tabCounts.ungrouped, badge: 'text-rose-600 bg-rose-50' },
           ].map((tab) => {
             const isActive = activeTab === tab.key;
             return (
@@ -660,15 +661,19 @@ export default function OrnateProductsView() {
                 key={tab.key}
                 type="button"
                 onClick={() => handleTabChange(tab.key)}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
                   isActive
                     ? 'bg-[#8b6f4e] text-white shadow-2xs'
-                    : 'bg-white border border-stone-200 text-stone-700 hover:border-stone-300'
+                    : 'bg-white border border-stone-200/90 text-stone-700 hover:bg-stone-50'
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className={`ml-1.5 opacity-80 font-normal ${isActive ? 'text-white' : 'text-stone-500'}`}>
-                  ({tab.count})
+                <span
+                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[18px] text-center ${
+                    isActive ? 'bg-white/20 text-white' : tab.badge
+                  }`}
+                >
+                  {tab.count}
                 </span>
               </button>
             );
@@ -1534,9 +1539,7 @@ export default function OrnateProductsView() {
                               />
                             </td>
                             {/* Sr No */}
-                            <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                              {(page - 1) * pageSize + idx + 1}
-                            </td>
+                            <TableSrNo currentPage={page} pageSize={pageSize} index={idx} />
                             <td className="p-3">
                               <div
                                 className={`w-10 h-10 rounded-lg bg-stone-50 border border-stone-200 p-1 flex items-center justify-center transition-all ${

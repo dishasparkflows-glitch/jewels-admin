@@ -19,6 +19,7 @@ import {
 import { IoCubeOutline, IoDiamondOutline, IoLayersOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { formatSlashDate } from '../../utils/formatters';
 import Pagination from '../../components/common/Pagination';
@@ -27,6 +28,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { savePendingThemeMedia } from '../../utils/savePendingThemeMedia';
@@ -256,15 +258,26 @@ export default function CelebrateGiftsView() {
     return Math.max(maxOrder, sameTypeItems.length) + 1;
   };
 
+  const nextOrderReqRef = useRef(0);
+
+  const loadNextOrderForPlacement = (targetType, fallbackOrder) => {
+    const reqId = ++nextOrderReqRef.current;
+    fetchNextOrder('featured', { displayType: targetType }, fallbackOrder).then((nextOrder) => {
+      if (nextOrderReqRef.current !== reqId) return;
+      setOrder(nextOrder);
+    });
+  };
+
   // Open Add Modal
   const openAddModal = () => {
     const defaultPlacement = placementFilter === 'Gifts' ? 'Gifts' : 'Celebrate';
+    const fallbackOrder = getNextDisplayOrder(defaultPlacement);
     setEditingItem(null);
     setTitle('');
     setSlug('');
     setPlacement(defaultPlacement);
     setPlatform('web');
-    setOrder(getNextDisplayOrder(defaultPlacement));
+    setOrder(fallbackOrder);
     setOrderManuallyEdited(false);
     setCategoryId('');
     setMenuItemIds([]);
@@ -275,6 +288,7 @@ export default function CelebrateGiftsView() {
     setStatus('active');
     setSelectedProducts([]);
     setIsModalOpen(true);
+    loadNextOrderForPlacement(defaultPlacement, fallbackOrder);
   };
 
   const handleTitleChange = (val) => {
@@ -292,6 +306,7 @@ export default function CelebrateGiftsView() {
 
   // Open Edit Modal
   const openEditModal = (item) => {
+    nextOrderReqRef.current += 1;
     setEditingItem(item);
     setTitle(item.name || '');
     setSlug(item.slug || '');
@@ -742,9 +757,7 @@ export default function CelebrateGiftsView() {
                     </td>
 
                     {/* Sr No */}
-                    <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                      {(currentPage - 1) * pageSize + idx + 1}
-                    </td>
+                    <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                     {/* Cover Preview */}
                     <td className="py-2.5 px-3 whitespace-nowrap">
@@ -1055,7 +1068,9 @@ export default function CelebrateGiftsView() {
                       onChange={(val) => {
                         setPlacement(val);
                         if (!editingItem && !orderManuallyEdited) {
-                          setOrder(getNextDisplayOrder(val));
+                          const fallbackOrder = getNextDisplayOrder(val);
+                          setOrder(fallbackOrder);
+                          loadNextOrderForPlacement(val, fallbackOrder);
                         }
                       }}
                       placeholder="Select Banner Type"

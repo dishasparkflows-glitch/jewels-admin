@@ -20,7 +20,7 @@ function ProductPhoto({ url, name, className = '' }) {
   if (!url || failed) return null;
   return <img src={url} alt={name || ''} loading="lazy" onError={() => setFailed(true)} className={className} />;
 }
-const button = 'rounded-xl border border-stone-200 px-4 py-3 text-[13px] font-semibold hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed';
+const button = 'rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer';
 
 export default function OrnateSyncModal({ isOpen, onClose, onSyncComplete }) {
   const [categories, setCategories] = useState([]);
@@ -150,80 +150,134 @@ export default function OrnateSyncModal({ isOpen, onClose, onSyncComplete }) {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
           <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => !syncing && onClose?.()} />
           <section role="dialog" aria-modal="true" aria-labelledby="ornate-sync-title" className="relative w-full max-w-[1250px] max-h-[92dvh] flex flex-col rounded-[22px] bg-white shadow-2xl overflow-hidden">
-      <header className="flex items-start sm:items-center gap-3 sm:gap-4 border-b border-stone-100 px-4 sm:px-6 py-4 sm:py-5 shrink-0">
-        <div className="p-2.5 sm:p-3 rounded-xl bg-[#f4ece0] text-[#8b6f4e] shrink-0"><IoCubeOutline size={24} /></div>
-        <div className="flex-1 min-w-0"><h2 id="ornate-sync-title" className="text-lg sm:text-[20px] font-bold">Sync Products from Ornate ERP</h2><p className="mt-1 text-xs sm:text-[13px] text-stone-500">Select products to import in bulk, or open any product to view its ERP details.</p></div>
-        <button type="button" className={button} aria-label="Close sync dialog" disabled={syncing} onClick={onClose}><IoClose size={20} /></button>
+      <header className="flex items-center justify-between gap-3 border-b border-stone-100 px-4 sm:px-6 py-4 shrink-0 bg-white">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-[#f4ece0] text-[#8b6f4e] flex items-center justify-center shrink-0">
+            <IoCubeOutline size={20} />
+          </div>
+          <div className="min-w-0">
+            <h2 id="ornate-sync-title" className="text-base sm:text-lg font-bold text-stone-900 leading-tight">
+              Sync Products from Ornate ERP
+            </h2>
+            <p className="mt-0.5 text-xs text-stone-500 truncate">
+              Select products to import in bulk, or click the eye icon to inspect ERP details.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+          aria-label="Close sync dialog"
+          disabled={syncing}
+          onClick={onClose}
+        >
+          <IoClose size={20} />
+        </button>
       </header>
-      <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone-100 space-y-3 shrink-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="relative w-full">
-            <IoSearchOutline className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={18} />
+      <div className="px-4 sm:px-6 py-3.5 border-b border-stone-100 space-y-3 shrink-0 bg-stone-50/40">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div className="relative sm:col-span-8">
+            <IoSearchOutline className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" size={16} />
             <input
               aria-label="Search ERP products"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search product name, label, barcode, metal, category..."
-              className="h-[44px] w-full rounded-xl border border-stone-200 pl-10 pr-3 text-[13px] bg-white text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e] focus:ring-1 focus:ring-[#8b6f4e]/20 transition-all"
+              className="h-10 w-full rounded-xl border border-stone-200 pl-9 pr-3 text-xs bg-white text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15 transition-all"
             />
           </div>
-          <div className="w-full">
+          <div className="sm:col-span-4">
             <Dropdown
               className="w-full"
+              size="sm"
               value={sort}
               onChange={setSort}
               options={[
-                { value: 'erp', label: 'ERP order' },
-                { value: 'name', label: 'Name' },
+                { value: 'erp', label: 'Sort: ERP order' },
+                { value: 'name', label: 'Sort: Name (A–Z)' },
                 { value: 'priceAsc', label: 'Price: Low to high' },
                 { value: 'priceDesc', label: 'Price: High to low' },
               ]}
             />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Filter by categories" className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] font-semibold text-stone-500">Categories</span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div role="group" aria-label="Filter by categories" className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mr-1">Categories</span>
             <button
               type="button"
               aria-pressed={!selectedCategory}
               onClick={() => handleSelectCategory('')}
-              className={`inline-flex items-center rounded-full px-4 py-2 border text-[12px] font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 border text-xs font-semibold transition-all cursor-pointer ${
                 !selectedCategory
-                  ? 'bg-[#8b6f4e] border-[#8b6f4e] text-white shadow-xs'
-                  : 'border-stone-200 text-stone-600 hover:bg-stone-50'
+                  ? 'bg-[#8b6f4e] border-[#8b6f4e] text-white shadow-2xs'
+                  : 'bg-white border-stone-200/90 text-stone-700 hover:bg-stone-50'
               }`}
             >
-              All categories
+              <span>All</span>
+              <span
+                className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[18px] text-center ${
+                  !selectedCategory ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
+                }`}
+              >
+                {products.length}
+              </span>
             </button>
             {categories.map((item) => {
               const active = selectedCategory.trim().toLowerCase() === item.name.trim().toLowerCase();
+              const catCount = item.count ?? item.products?.length ?? 0;
               return (
                 <button
                   type="button"
                   key={item.name}
                   aria-pressed={active}
                   onClick={() => handleSelectCategory(item.name)}
-                  className={`inline-flex items-center rounded-full px-4 py-2 border text-[12px] text-left font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 border text-xs font-semibold transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#8b6f4e] border-[#8b6f4e] text-white shadow-xs'
-                      : 'border-stone-200 text-stone-600 hover:bg-stone-50'
+                      ? 'bg-[#8b6f4e] border-[#8b6f4e] text-white shadow-2xs'
+                      : 'bg-white border-stone-200/90 text-stone-700 hover:bg-stone-50'
                   }`}
                 >
                   <span>{item.name}</span>
                   <span
-                    className={`ml-2 text-[11px] font-normal ${
-                      active ? 'text-white/85' : 'text-stone-400'
+                    className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[18px] text-center ${
+                      active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
                     }`}
                   >
-                    ({item.count ?? item.products?.length ?? 0})
+                    {catCount}
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2 w-full sm:w-auto"><Dropdown className="w-full sm:w-[145px]" size="sm" value={selectionFilter} onChange={setSelectionFilter} options={[{ value: 'all', label: 'All selections' }, { value: 'selected', label: 'Selected' }, { value: 'unselected', label: 'Unselected' }]} />
-            {[['grid', IoGridOutline], ['list', IoListOutline]].map(([mode, Icon]) => <button key={mode} type="button" aria-label={`${mode} view`} aria-pressed={view === mode} onClick={() => setView(mode)} className={`rounded-lg p-3 ${view === mode ? 'bg-[#8b6f4e] text-white' : 'bg-stone-100 text-stone-600'}`}><Icon size={18} /></button>)}
+          <div className="flex items-center gap-2 ml-auto shrink-0">
+            <Dropdown
+              className="w-[145px]"
+              size="sm"
+              value={selectionFilter}
+              onChange={setSelectionFilter}
+              options={[
+                { value: 'all', label: 'All selections' },
+                { value: 'selected', label: 'Selected' },
+                { value: 'unselected', label: 'Unselected' },
+              ]}
+            />
+            <div className="inline-flex items-center rounded-xl border border-stone-200 bg-white p-0.5">
+              {[['grid', IoGridOutline], ['list', IoListOutline]].map(([mode, Icon]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-label={`${mode} view`}
+                  aria-pressed={view === mode}
+                  onClick={() => setView(mode)}
+                  className={`rounded-lg p-2 transition-colors cursor-pointer ${
+                    view === mode ? 'bg-[#8b6f4e] text-white shadow-2xs' : 'text-stone-500 hover:text-stone-800'
+                  }`}
+                >
+                  <Icon size={16} />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -307,36 +361,172 @@ export default function OrnateSyncModal({ isOpen, onClose, onSyncComplete }) {
               }
             />
             {!visible.length && <p className="py-16 text-center text-stone-500">No products match these filters.</p>}
-            <div className={view === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3' : 'space-y-2'}>
-              {visible.map((product) => { const image = imagesFor(product)[0]; return <article key={product.key} className={`rounded-xl border overflow-hidden ${selected.has(product.id) ? 'border-[#b8946c] bg-[#faf6f0]' : 'border-stone-200 bg-white'} ${detailId === product.key ? 'ring-2 ring-[#8b6f4e]/30' : ''}`}>
-                <div className={`p-3 ${view === 'list' ? 'flex items-center gap-3' : ''}`}>
-                  <div className={`flex items-center justify-between gap-3 ${view === 'grid' ? 'mb-2' : ''}`}>
-                    <input type="checkbox" aria-label={`Select ${product.itemName || product.labelNo}`} checked={selected.has(product.id)} disabled={syncing || !product.id} onChange={() => toggle(product.id)} className="w-[18px] h-[18px] accent-[#8b6f4e] cursor-pointer" />
-                    {view === 'grid' && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[14px] font-bold text-stone-900">{money(product.price)}</span>
-                        <button type="button" aria-label={`View ${product.itemName || 'product'} details`} onClick={() => openDetails(product)} className="rounded-full p-1.5 text-[#8b6f4e] hover:bg-[#f4ece0] cursor-pointer"><IoEyeOutline size={18} /></button>
+            <div className={view === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5' : 'space-y-2.5'}>
+              {visible.map((product) => {
+                const image = imagesFor(product)[0];
+                const isSelected = selected.has(product.id);
+                return (
+                  <article
+                    key={product.key}
+                    className={`group rounded-2xl border transition-all overflow-hidden ${
+                      isSelected
+                        ? 'border-[#8b6f4e] bg-[#faf6f0]/80 shadow-xs ring-1 ring-[#8b6f4e]/15'
+                        : 'border-stone-200/90 bg-white hover:border-[#b8946c]/70 hover:shadow-sm'
+                    } ${detailId === product.key ? 'ring-2 ring-[#8b6f4e]/35' : ''}`}
+                  >
+                    {view === 'grid' ? (
+                      <div className="p-3.5 flex flex-col h-full">
+                        {/* Card Header: Checkbox + Price + Inspect */}
+                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                          <label className="inline-flex items-center cursor-pointer">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${product.itemName || product.labelNo}`}
+                              checked={isSelected}
+                              disabled={syncing || !product.id}
+                              onChange={() => toggle(product.id)}
+                              className="sr-only"
+                            />
+                            <span
+                              className={`w-[18px] h-[18px] rounded-md border flex items-center justify-center transition-colors ${
+                                isSelected
+                                  ? 'bg-[#8b6f4e] border-[#8b6f4e] text-white shadow-2xs'
+                                  : 'border-stone-300 bg-white group-hover:border-[#8b6f4e]/60'
+                              }`}
+                            >
+                              {isSelected && <IoCheckmark className="w-3.5 h-3.5 stroke-[2.5]" />}
+                            </span>
+                          </label>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-sm font-bold text-stone-900 tabular-nums">
+                              {money(product.price)}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`View ${product.itemName || 'product'} details`}
+                              onClick={() => openDetails(product)}
+                              title="Inspect ERP details"
+                              className="p-1.5 rounded-lg text-[#8b6f4e] hover:bg-[#f4ece0] transition-colors cursor-pointer"
+                            >
+                              <IoEyeOutline size={16} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {image && (
+                          <ProductPhoto
+                            url={image}
+                            name={product.itemName}
+                            className="w-full h-[120px] object-contain rounded-xl bg-stone-50 mt-2.5 border border-stone-100"
+                          />
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => toggle(product.id)}
+                          className="text-left min-w-0 flex-1 w-full pt-2.5 flex flex-col justify-between cursor-pointer"
+                        >
+                          <div>
+                            <h3 className="text-[13px] font-bold text-stone-900 leading-snug line-clamp-2">
+                              {product.itemName || 'Unnamed ERP product'}
+                            </h3>
+                            <p className="text-[11px] text-stone-500 mt-1 font-mono truncate">
+                              Label: <span className="text-stone-700 font-semibold">{valueOrDash(product.labelNo)}</span>
+                            </p>
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                              {[product.metalName, product.carat].filter(Boolean).map((tag, index) => (
+                                <span
+                                  key={index}
+                                  className="rounded-md bg-[#f4ece0]/90 text-[#785e40] border border-[#e6d6c0]/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="mt-3 pt-2.5 border-t border-stone-100/90 space-y-1 text-[11px] text-stone-500 w-full">
+                            <div className="flex items-center justify-between gap-2">
+                              <span>Gross: <strong className="text-stone-700 font-semibold">{weight(product.grossWt)}</strong></span>
+                              <span>Net: <strong className="text-stone-700 font-semibold">{weight(product.netWt)}</strong></span>
+                            </div>
+                            <p className="font-mono text-[10.5px] text-stone-400 truncate">
+                              Barcode: <span className="text-stone-600">{valueOrDash(product.barcodeNo)}</span>
+                            </p>
+                          </div>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3.5">
+                        <label className="inline-flex items-center cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${product.itemName || product.labelNo}`}
+                            checked={isSelected}
+                            disabled={syncing || !product.id}
+                            onChange={() => toggle(product.id)}
+                            className="sr-only"
+                          />
+                          <span
+                            className={`w-[18px] h-[18px] rounded-md border flex items-center justify-center transition-colors ${
+                              isSelected
+                                ? 'bg-[#8b6f4e] border-[#8b6f4e] text-white shadow-2xs'
+                                : 'border-stone-300 bg-white group-hover:border-[#8b6f4e]/60'
+                            }`}
+                          >
+                            {isSelected && <IoCheckmark className="w-3.5 h-3.5 stroke-[2.5]" />}
+                          </span>
+                        </label>
+                        {image && (
+                          <ProductPhoto
+                            url={image}
+                            name={product.itemName}
+                            className="w-12 h-12 object-contain rounded-xl bg-stone-50 border border-stone-100 shrink-0"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => toggle(product.id)}
+                          className="text-left min-w-0 flex-1 cursor-pointer"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-[13px] font-bold text-stone-900 truncate">
+                              {product.itemName || 'Unnamed ERP product'}
+                            </h3>
+                            {[product.metalName, product.carat].filter(Boolean).map((tag, index) => (
+                              <span
+                                key={index}
+                                className="rounded-md bg-[#f4ece0]/90 text-[#785e40] border border-[#e6d6c0]/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-1 text-[11px] text-stone-500">
+                            <span className="font-mono">Label: <strong className="text-stone-700">{valueOrDash(product.labelNo)}</strong></span>
+                            <span>Gross: <strong className="text-stone-700">{weight(product.grossWt)}</strong> · Net: <strong className="text-stone-700">{weight(product.netWt)}</strong></span>
+                            <span className="font-mono">Barcode: {valueOrDash(product.barcodeNo)}</span>
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-2 shrink-0 ml-auto">
+                          <span className="text-sm font-bold text-stone-900 whitespace-nowrap tabular-nums">
+                            {money(product.price)}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`View ${product.itemName || 'product'} details`}
+                            onClick={() => openDetails(product)}
+                            title="Inspect ERP details"
+                            className="p-1.5 rounded-lg text-[#8b6f4e] hover:bg-[#f4ece0] transition-colors cursor-pointer"
+                          >
+                            <IoEyeOutline size={16} />
+                          </button>
+                        </div>
                       </div>
                     )}
-                  </div>
-                  {image && <ProductPhoto url={image} name={product.itemName} className={view === 'grid' ? 'w-full h-[130px] object-contain rounded-lg bg-stone-50 mb-3' : 'w-[56px] h-[56px] object-contain rounded-lg shrink-0'} />}
-                  <button type="button" onClick={() => openDetails(product)} className="text-left min-w-0 flex-1 w-full cursor-pointer">
-                    <h3 className="text-[13px] leading-relaxed font-bold break-words">{product.itemName || 'Unnamed ERP product'}</h3>
-                    <p className="text-[12px] text-stone-500 mt-1 break-all">Label: {valueOrDash(product.labelNo)}</p>
-                    <div className="flex flex-wrap gap-1 mt-2">{[product.metalName, product.carat].filter(Boolean).map((tag, index) => <span key={index} className="rounded bg-[#f1e7da] text-[#785e40] px-2 py-0.5 text-[11px]">{tag}</span>)}</div>
-                    <p className="text-[11px] text-stone-500 mt-2">Gross: {weight(product.grossWt)} · Net: {weight(product.netWt)}</p>
-                    <p className="text-[11px] text-stone-500 mt-1 break-all">Barcode: {valueOrDash(product.barcodeNo)}</p>
-                  </button>
-                  {view === 'list' && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[14px] font-bold text-stone-900 whitespace-nowrap">{money(product.price)}</span>
-                      <button type="button" aria-label={`View ${product.itemName || 'product'} details`} onClick={() => openDetails(product)} className="rounded-full p-1.5 text-[#8b6f4e] hover:bg-[#f4ece0] cursor-pointer">
-                        <IoEyeOutline size={18} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </article>; })}
+                  </article>
+                );
+              })}
             </div>
             {filtered.length > 0 && (
               <div className="mt-5 rounded-xl border border-stone-200/90 overflow-hidden shadow-2xs">
@@ -359,18 +549,47 @@ export default function OrnateSyncModal({ isOpen, onClose, onSyncComplete }) {
           </div>
         )}
       </div>
-      <footer className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-stone-200 shrink-0 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3 text-[13px]">
+      <footer className="px-4 sm:px-6 py-3.5 border-t border-stone-200/90 shrink-0 bg-white flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-stone-600">
           <span>
-            <strong>{selected.size} of {products.length}</strong> products selected
-            {selectedCategory && (
-              <span className="ml-2 text-stone-500 font-normal">
-                (category: <strong className="text-stone-800">{selectedCategory}</strong>)
-              </span>
-            )}
+            <strong className="text-stone-900 font-bold">{selected.size}</strong> of{' '}
+            <strong className="text-stone-900 font-bold">{products.length}</strong> products selected
           </span>
+          {selectedCategory && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[11px]">
+              Category: <strong className="text-stone-800">{selectedCategory}</strong>
+            </span>
+          )}
+          {selected.size > 0 && (
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => setSelected(new Set())}
+              className="px-2.5 py-1 rounded-lg border border-red-200/80 bg-red-50/70 text-red-600 hover:bg-red-100/70 text-[11px] font-semibold transition-colors disabled:opacity-40 cursor-pointer"
+            >
+              Clear All
+            </button>
+          )}
         </div>
-        <div className="flex flex-wrap justify-end gap-3"><button type="button" className={`${button} mr-auto text-red-600`} disabled={syncing || !selected.size} onClick={() => setSelected(new Set())}>Clear All</button><button type="button" className={button} disabled={syncing} onClick={onClose}>Cancel</button><button type="button" disabled={loading || !!error || syncing || !selected.size} onClick={sync} className="flex items-center gap-2 rounded-xl px-6 py-3 bg-[#8b6f4e] hover:bg-[#785e40] text-white text-[13px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed"><IoRefreshOutline size={18} className={syncing ? 'animate-spin' : ''} />{syncing ? 'Syncing...' : `Sync Selected (${selected.size} Products)`}</button></div>
+        <div className="flex items-center gap-2.5 ml-auto">
+          <button
+            type="button"
+            className="px-4 py-2 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-600 hover:bg-stone-50 disabled:opacity-40 transition-colors cursor-pointer"
+            disabled={syncing}
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={loading || !!error || syncing || !selected.size}
+            onClick={sync}
+            className="inline-flex items-center gap-2 rounded-xl px-5 py-2 bg-[#8b6f4e] hover:bg-[#785e40] text-white text-xs font-semibold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <IoRefreshOutline size={15} className={syncing ? 'animate-spin' : ''} />
+            <span>{syncing ? 'Syncing...' : `Sync Selected (${selected.size} Products)`}</span>
+          </button>
+        </div>
       </footer>
           </section>
         </div>,

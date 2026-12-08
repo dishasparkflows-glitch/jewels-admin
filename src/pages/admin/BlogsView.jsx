@@ -14,6 +14,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import RowActions from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import { getFrontBaseUrl } from '../../utils/productPreview';
 import MobileGridList from '../../components/common/MobileGridList';
 import Modal from '../../components/common/Modal';
@@ -627,9 +628,7 @@ export default function BlogsView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-3.5 px-3 text-center align-middle text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center align-middle whitespace-nowrap" />
 
                       {/* Image & Title */}
                       <td className="py-3.5 px-4 font-semibold text-stone-900 max-w-sm">

@@ -23,6 +23,7 @@ import { IoDiamondOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import Pagination from '../common/Pagination';
 import MobileGridList from '../common/MobileGridList';
+import TableSrNo from '../common/TableSrNo';
 import DatePicker, { formatDateDisplay } from '../common/DatePicker';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { analyticsAPI } from '../../api/services';
@@ -756,9 +757,12 @@ export default function GoogleAnalyticsSection() {
                   return (
                     <tr key={item.itemId || idx} className="hover:bg-stone-50/50 transition-colors">
                       {/* SR NO */}
-                      <td className="py-3 px-3 text-center align-middle text-xs font-semibold text-stone-400 whitespace-nowrap">
-                        {(currentPageSafe - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo
+                        currentPage={currentPageSafe}
+                        pageSize={pageSize}
+                        index={idx}
+                        className="py-3 px-3 text-center align-middle whitespace-nowrap"
+                      />
 
                       {/* Product Thumbnail & Title */}
                       <td className="py-3 px-4">

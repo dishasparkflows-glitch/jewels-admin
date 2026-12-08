@@ -8,6 +8,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import { clearRequestCache } from '../../utils/requestCache';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
@@ -21,6 +22,7 @@ import ModuleHeader from './ModuleHeader';
 import StatCards from './StatCards';
 import SearchFilterBar from './SearchFilterBar';
 import RowActions from './RowActions';
+import TableSrNo from './TableSrNo';
 import Modal from './Modal';
 import ToggleSwitch from './ToggleSwitch';
 import MobileGridList from './MobileGridList';
@@ -244,6 +246,8 @@ export default function ConfigEntityView({
     [extraFields, items]
   );
 
+  const nextOrderReqRef = useRef(0);
+
   // Open modal to Add
   const handleOpenAdd = useCallback(() => {
     setEditingItem(null);
@@ -252,10 +256,19 @@ export default function ConfigEntityView({
     setCode('');
     setIconUrl('');
     setStatus('active');
-    setExtraValues(buildDefaultExtras(null));
+    const defaults = buildDefaultExtras(null);
+    setExtraValues(defaults);
     setIsUploading(false);
     setIsModalOpen(true);
-  }, [buildDefaultExtras]);
+
+    if (endpoint && extraFields.some((f) => f.name === 'order')) {
+      const reqId = ++nextOrderReqRef.current;
+      fetchNextOrder(endpoint, {}, defaults.order || 1).then((nextOrder) => {
+        if (nextOrderReqRef.current !== reqId) return;
+        setExtraValues((prev) => ({ ...prev, order: String(nextOrder) }));
+      });
+    }
+  }, [buildDefaultExtras, endpoint, extraFields]);
 
   useEffect(() => {
     if (!openAddFromRoute) return;
@@ -268,6 +281,7 @@ export default function ConfigEntityView({
 
   // Open modal to Edit
   const handleOpenEdit = (it) => {
+    nextOrderReqRef.current += 1;
     setEditingItem(it);
     setViewingItem(null);
     setName(it.name || '');
@@ -281,6 +295,7 @@ export default function ConfigEntityView({
 
   // Open modal to View
   const handleOpenView = (it) => {
+    nextOrderReqRef.current += 1;
     setViewingItem(it);
     setEditingItem(null);
     setName(it.name || '');
@@ -831,9 +846,7 @@ export default function ConfigEntityView({
                         />
                       </td>
 
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                       {hasIcon && (
                         <td className="py-2.5 px-3 whitespace-nowrap">

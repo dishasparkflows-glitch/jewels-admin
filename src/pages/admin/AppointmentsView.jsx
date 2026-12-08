@@ -22,6 +22,7 @@ import CountryCodeSelect from '../../components/common/CountryCodeSelect';
 import StatCards from '../../components/common/StatCards';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import MobileGridList from '../../components/common/MobileGridList';
+import TableSrNo from '../../components/common/TableSrNo';
 import { formatDate, getInitials } from '../../utils/formatters';
 
 
@@ -851,9 +852,7 @@ export default function AppointmentsView() {
                       </td>
 
                       {/* SR NO */}
-                      <td className="py-3.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-2 text-center whitespace-nowrap" />
 
                       {/* Client */}
                       <td className="py-3.5 px-4 whitespace-nowrap">

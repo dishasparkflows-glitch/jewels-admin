@@ -24,6 +24,7 @@ import SyncPreviewModal from './SyncPreviewModal';
 import MoveProductModal from './MoveProductModal';
 import ProductPickerModal from '../ProductPickerModal';
 import StatusBadge from '../StatusBadge';
+import TableSrNo from '../TableSrNo';
 import api from '../../../api/axios';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { openProductPreview } from '../../../utils/productPreview';
@@ -997,9 +998,7 @@ export default function ManageGroupDrawer({
                                       className="rounded text-[#8b6f4e] focus:ring-[#8b6f4e] w-3.5 h-3.5 cursor-pointer"
                                     />
                                   </td>
-                                  <td className="p-3 text-center text-stone-500 font-semibold text-xs whitespace-nowrap">
-                                    {(page - 1) * pageSize + index + 1}
-                                  </td>
+                                  <TableSrNo currentPage={page} pageSize={pageSize} index={index} className="p-3 text-center whitespace-nowrap" />
                                   <td className="p-3">
                                     <div className="flex items-center gap-3">
                                       <div

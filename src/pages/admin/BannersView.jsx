@@ -23,6 +23,7 @@ import api from '../../api/axios';
 import { uploadWithPresignedUrl, formatBytes } from '../../utils/uploadWithPresignedUrl';
 import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
+import TableSrNo from '../../components/common/TableSrNo';
 import usePagination from '../../hooks/usePagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -43,6 +44,7 @@ import {
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { savePendingThemeMedia } from '../../utils/savePendingThemeMedia';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import GalleryMediaPickerModal from '../../components/common/GalleryMediaPickerModal';
 import ImageUploadDropzone from '../../components/common/ImageUploadDropzone';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
@@ -180,7 +182,18 @@ export default function BannersView() {
   const [isLayoutPickerOpen, setIsLayoutPickerOpen] = useState(false);
   const [layoutPickerTab, setLayoutPickerTab] = useState('presets');
 
+  const nextOrderReqRef = useRef(0);
+
+  const loadNextBannerOrder = (bannerTypeKey, fallbackOrder) => {
+    const reqId = ++nextOrderReqRef.current;
+    fetchNextOrder('banners', { displayType: bannerTypeKey }, fallbackOrder).then((nextOrder) => {
+      if (nextOrderReqRef.current !== reqId) return;
+      setOrder(nextOrder);
+    });
+  };
+
   const handleCloseModal = () => {
+    nextOrderReqRef.current += 1;
     setIsFormModalOpen(false);
     setIsLayoutPickerOpen(false);
     resetForm();
@@ -418,7 +431,10 @@ export default function BannersView() {
       resetForm();
       setEditingBanner(null);
       setIsFormModalOpen(true);
+      const fallbackOrder = (bannerCounts[typeKey || 'herobanner'] ?? banners.length) + 1;
+      loadNextBannerOrder(currentBannerType.key, fallbackOrder);
     } else if (bannerId) {
+      nextOrderReqRef.current += 1;
       const existing = banners.find((b) => b._id === bannerId);
       if (existing) {
         populateFormWithBanner(existing);
@@ -890,6 +906,8 @@ export default function BannersView() {
             resetForm();
             setEditingBanner(null);
             setIsFormModalOpen(true);
+            const fallbackOrder = (bannerCounts[typeKey || 'herobanner'] ?? banners.length) + 1;
+            loadNextBannerOrder(currentBannerType.key, fallbackOrder);
           }}
           addLabel={`Add ${currentBannerType.label}`}
           extraActions={
@@ -1151,9 +1169,7 @@ export default function BannersView() {
                         </td>
 
                         {/* SR NO */}
-                        <td className="py-3.5 px-3 text-center text-xs text-stone-500 font-mono font-medium whitespace-nowrap">
-                          {(currentPage - 1) * pageSize + idx + 1}
-                        </td>
+                        <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center whitespace-nowrap" />
 
                         {/* PREVIEW */}
                         <td className="py-3.5 px-4 whitespace-nowrap">

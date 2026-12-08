@@ -22,6 +22,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import Dropdown from '../../components/common/Dropdown';
 import CountryCodeSelect from '../../components/common/CountryCodeSelect';
 import { DeleteActionButton } from '../../components/common/RowActions';
+import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
@@ -631,9 +632,7 @@ export default function WhatsAppView() {
                           className="hover:bg-stone-50/70 transition-colors group cursor-pointer"
                         >
                           {/* Sr No */}
-                          <td className="py-3.5 px-3 text-center align-middle text-xs font-semibold text-stone-500 whitespace-nowrap">
-                            {(currentPage - 1) * pageSize + idx + 1}
-                          </td>
+                          <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center align-middle whitespace-nowrap" />
 
                           {/* Template Name */}
                           <td className="py-3.5 px-4 align-middle">
@@ -907,9 +906,7 @@ export default function WhatsAppView() {
                           </td>
 
                           {/* Sr No */}
-                          <td className="py-3.5 px-3 text-center align-middle text-xs font-semibold text-stone-500 whitespace-nowrap">
-                            {(msgPage - 1) * pageSize + idx + 1}
-                          </td>
+                          <TableSrNo currentPage={msgPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center align-middle whitespace-nowrap" />
 
                           <td className="py-3.5 px-4 align-middle whitespace-nowrap">
                             <span className="font-mono text-xs text-stone-900 font-semibold bg-stone-100/80 px-2 py-0.5 rounded border border-stone-200/60">

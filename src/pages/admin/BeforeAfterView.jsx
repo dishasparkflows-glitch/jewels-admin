@@ -19,6 +19,7 @@ import { uploadWithPresignedUrl, deleteUploadedFile } from '../../utils/uploadWi
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
+import TableSrNo from '../../components/common/TableSrNo';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import RowActions from '../../components/common/RowActions';
@@ -387,10 +388,12 @@ export default function BeforeAfterView() {
   return (
     <div className="space-y-2">
       {/* ─── Breadcrumb & Header Row ─── */}
-      <ModuleHeader        title="Custom Before/After Gallery"
+      <ModuleHeader
+        title="Custom Before/After Gallery"
         subtitle="Manage customer before/after jewelry designs showcased on the Custom Design atelier."
         onAdd={handleOpenAdd}
-        addLabel="Add New Pair"      />
+        addLabel="Add New Pair"
+      />
 
       {/* ─── 4 Stat Cards Row ─── */}
       <StatCards cards={statCardsData} />
@@ -406,11 +409,10 @@ export default function BeforeAfterView() {
               <button
                 type="button"
                 onClick={handleBulkDelete}
-                className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${
-                  selectedIds.length > 0
+                className={`flex items-center gap-2 h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-semibold transition-all border shadow-2xs cursor-pointer ${selectedIds.length > 0
                     ? 'bg-[#fef2f2] text-[#ef4444] border-[#fee2e2] hover:bg-[#fee2e2] hover:border-[#fca5a5] active:scale-95 ring-1 ring-red-200/50'
                     : 'bg-white text-stone-400 border-stone-200/90 hover:text-stone-600 hover:bg-stone-50'
-                }`}
+                  }`}
                 title={
                   selectedIds.length > 0
                     ? `Delete ${selectedIds.length} selected pair${selectedIds.length > 1 ? 's' : ''}`
@@ -447,11 +449,10 @@ export default function BeforeAfterView() {
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`h-full px-2.5 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                viewMode === 'grid'
+              className={`h-full px-2.5 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${viewMode === 'grid'
                   ? 'bg-white text-[#8b6f4e] shadow-2xs font-semibold'
                   : 'text-stone-400 hover:text-stone-700'
-              }`}
+                }`}
               title="Dual Cards Grid View"
             >
               <HiOutlineViewGrid className="w-4 h-4" />
@@ -459,11 +460,10 @@ export default function BeforeAfterView() {
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`h-full px-2.5 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                viewMode === 'table'
+              className={`h-full px-2.5 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${viewMode === 'table'
                   ? 'bg-white text-[#8b6f4e] shadow-2xs font-semibold'
                   : 'text-stone-400 hover:text-stone-700'
-              }`}
+                }`}
               title="Table View"
             >
               <HiOutlineViewList className="w-4 h-4" />
@@ -491,18 +491,17 @@ export default function BeforeAfterView() {
               const isSelected = selectedIds.includes(item._id);
               const createdDate = item.meta?.createdAt
                 ? new Date(item.meta.createdAt).toLocaleDateString('en-GB', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  })
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })
                 : '12 Oct 2026';
 
               return (
                 <div
                   key={item._id}
-                  className={`bg-white rounded-xl border transition-all flex flex-col justify-between shadow-2xs hover:shadow-xs group ${
-                    isSelected ? 'border-[#8b6f4e] ring-1 ring-[#8b6f4e]/30' : 'border-stone-200/90'
-                  }`}
+                  className={`bg-white rounded-xl border transition-all flex flex-col justify-between shadow-2xs hover:shadow-xs group ${isSelected ? 'border-[#8b6f4e] ring-1 ring-[#8b6f4e]/30' : 'border-stone-200/90'
+                    }`}
                 >
                   {/* Card Header */}
                   <div className="p-3 border-b border-stone-100 flex items-center justify-between gap-2">
@@ -517,11 +516,10 @@ export default function BeforeAfterView() {
                     <button
                       type="button"
                       onClick={() => handleToggleStatus(item)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide transition-all border cursor-pointer ${
-                        item.status === 'active'
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide transition-all border cursor-pointer ${item.status === 'active'
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100'
                           : 'bg-stone-100 text-stone-500 border-stone-200 hover:bg-stone-200'
-                      }`}
+                        }`}
                       title="Click to toggle status"
                     >
                       <span>{item.status?.toUpperCase() || 'ACTIVE'}</span>
@@ -662,10 +660,10 @@ export default function BeforeAfterView() {
               const isSelected = selectedIds.includes(item._id);
               const createdDate = item.meta?.createdAt
                 ? new Date(item.meta.createdAt).toLocaleDateString('en-GB', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  })
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })
                 : '12 Oct 2026';
               const srNo = (currentPage - 1) * pageSize + idx + 1;
 
@@ -673,9 +671,8 @@ export default function BeforeAfterView() {
                 <div
                   key={item._id}
                   onClick={() => handleOpenEdit(item)}
-                  className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${
-                    isSelected ? 'border-[#8b6f4e]/60 bg-[#faf6f0]/40' : 'border-stone-200/90 hover:border-stone-300'
-                  }`}
+                  className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${isSelected ? 'border-[#8b6f4e]/60 bg-[#faf6f0]/40' : 'border-stone-200/90 hover:border-stone-300'
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -745,19 +742,18 @@ export default function BeforeAfterView() {
                   const isSelected = selectedIds.includes(item._id);
                   const createdDate = item.meta?.createdAt
                     ? new Date(item.meta.createdAt).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })
                     : '12 Oct 2026';
 
                   return (
                     <tr
                       key={item._id}
                       onClick={() => handleOpenEdit(item)}
-                      className={`hover:bg-[#faf7f2] transition-colors cursor-pointer group ${
-                        isSelected ? 'bg-[#faf6f0]/40' : ''
-                      }`}
+                      className={`hover:bg-[#faf7f2] transition-colors cursor-pointer group ${isSelected ? 'bg-[#faf6f0]/40' : ''
+                        }`}
                     >
                       {/* Checkbox */}
                       <td className="py-2.5 pl-4 pr-1 text-center" onClick={(e) => e.stopPropagation()}>
@@ -770,9 +766,7 @@ export default function BeforeAfterView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-2.5 px-2 text-center text-xs font-semibold text-stone-500 whitespace-nowrap">
-                        {(currentPage - 1) * pageSize + idx + 1}
-                      </td>
+                      <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} />
 
                       {/* Dual Thumbnails (Before & After) */}
                       <td className="py-2.5 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -833,11 +827,10 @@ export default function BeforeAfterView() {
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(item)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${
-                            item.status === 'active'
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${item.status === 'active'
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : 'bg-stone-100 text-stone-500 border-stone-200'
-                          }`}
+                            }`}
                         >
                           <span>{item.status?.toUpperCase() || 'ACTIVE'}</span>
                         </button>

@@ -283,11 +283,11 @@ export default function NotificationsView() {
 
       {/* Filter Pills + Search */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {[
-            { key: 'all', label: 'All' },
-            { key: 'unread', label: `Unread (${unreadCount})` },
-            { key: 'read', label: 'Read' },
+            { key: 'all', label: 'All', count: totalItems, badge: 'text-stone-500 bg-stone-100' },
+            { key: 'unread', label: 'Unread', count: unreadCount, badge: 'text-amber-600 bg-amber-50' },
+            { key: 'read', label: 'Read', count: readCount, badge: 'text-emerald-600 bg-emerald-50' },
           ].map((tab) => {
             const active = statusFilter === tab.key;
             return (
@@ -298,14 +298,21 @@ export default function NotificationsView() {
                   setStatusFilter(tab.key);
                   setCurrentPage(1);
                 }}
-                style={active ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', borderColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
-                className={`h-9 px-3.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                style={active ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
                   active
-                    ? 'text-white shadow-xs'
-                    : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
+                    ? 'text-white shadow-2xs'
+                    : 'bg-white border border-stone-200/90 text-stone-700 hover:bg-stone-50'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                <span
+                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[18px] text-center ${
+                    active ? 'bg-white/20 text-white' : tab.badge
+                  }`}
+                >
+                  {tab.count}
+                </span>
               </button>
             );
           })}

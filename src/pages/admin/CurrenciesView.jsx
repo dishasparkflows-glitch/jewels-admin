@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   HiOutlineRefresh,
   HiOutlineSearch,
@@ -9,8 +9,10 @@ import {
 import { TbCoins } from 'react-icons/tb';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import RowActions from '../../components/common/RowActions';
+import { SrNoBadge } from '../../components/common/TableSrNo';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import Pagination from '../../components/common/Pagination';
 import MobileGridList from '../../components/common/MobileGridList';
@@ -128,6 +130,8 @@ export default function CurrenciesView() {
     }
   };
 
+  const nextOrderReqRef = useRef(0);
+
   // Open Add Modal
   const openAddModal = () => {
     setEditingItem(null);
@@ -139,12 +143,20 @@ export default function CurrenciesView() {
     setFormUseLiveRate(true);
     setFormIsActive(true);
     setFormIsBase(false);
-    setFormSortOrder(String(currencies.length + 1));
+    const fallbackOrder = currencies.length + 1;
+    setFormSortOrder(String(fallbackOrder));
     setIsModalOpen(true);
+
+    const reqId = ++nextOrderReqRef.current;
+    fetchNextOrder('currencies', {}, fallbackOrder).then((nextOrder) => {
+      if (nextOrderReqRef.current !== reqId) return;
+      setFormSortOrder(String(nextOrder));
+    });
   };
 
   // Open Edit Modal
   const openEditModal = (item) => {
+    nextOrderReqRef.current += 1;
     setEditingItem(item);
     setFormCode(item.currencyInfo?.code || '');
     setFormName(item.currencyInfo?.name || '');
@@ -424,11 +436,6 @@ export default function CurrenciesView() {
             <HiOutlineTrash className="w-3.5 h-3.5 shrink-0 text-[#ef4444]" />
             <span>Delete{selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}</span>
           </button>
-
-          {/* Currency Count Counter */}
-          <div className="text-[11px] font-bold tracking-wider text-stone-400 uppercase">
-            {filteredCurrencies.length} CURRENCIES CONFIGURED
-          </div>
         </div>
       </div>
 
@@ -577,8 +584,8 @@ export default function CurrenciesView() {
                       </td>
 
                       {/* Sr No */}
-                      <td className="py-3.5 px-3 text-center text-xs font-semibold text-stone-400 whitespace-nowrap">
-                        {serialNumber}
+                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                        <SrNoBadge value={serialNumber} />
                       </td>
 
                       {/* Currency (Code + Name) */}

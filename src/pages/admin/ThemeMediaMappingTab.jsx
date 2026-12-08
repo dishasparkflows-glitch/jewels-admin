@@ -25,6 +25,7 @@ import { themesAPI, bannersAPI } from '../../api/services';
 import GalleryMediaPickerModal from '../../components/common/GalleryMediaPickerModal';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import { getMediaUrl } from '../../utils/imageUrl';
+import { SrNoBadge } from '../../components/common/TableSrNo';
 
 const BANNER_TYPES = [
   {
@@ -1045,8 +1046,8 @@ export default function ThemeMediaMappingTab({
                             key={item._id}
                             className="hover:bg-[#faf7f2] transition-colors"
                           >
-                            <td className="py-2.5 px-2 text-center font-bold text-stone-500">
-                              {idx + 1}
+                            <td className="py-2.5 px-2 text-center whitespace-nowrap">
+                              <SrNoBadge value={idx + 1} />
                             </td>
                             <td className="py-2.5 px-3">
                               <div

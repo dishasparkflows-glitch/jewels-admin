@@ -10,6 +10,7 @@ import {
 
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { fetchNextOrder } from '../../utils/nextOrder';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Dropdown from '../../components/common/Dropdown';
 import Pagination from '../../components/common/Pagination';
@@ -180,7 +181,7 @@ export default function InstagramPostsView() {
         await api.put(`/instagram-posts/${editingPost._id}`, payload);
         toast.success('Instagram post updated successfully');
       } else {
-        payload.order = posts.length + 1;
+        payload.order = await fetchNextOrder('instagram-posts', {}, posts.length + 1);
         await api.post('/instagram-posts', payload);
         toast.success('Instagram post added successfully');
       }

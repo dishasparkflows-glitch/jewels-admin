@@ -11,6 +11,7 @@ import {
 import { IoDiamondOutline } from 'react-icons/io5';
 import SideDiamondEditor from '../../../components/common/SideDiamondEditor';
 import Dropdown from '../../../components/common/Dropdown';
+import { SrNoBadge } from '../../../components/common/TableSrNo';
 import { getSphereStyle } from './metalColorHelpers';
 import { useAddJewelryProductContext } from './AddJewelryProductContext';
 
@@ -429,7 +430,9 @@ export default function Step2VariantConfig() {
                         <tbody className="divide-y divide-stone-100">
                           {colorStoneCombinations.map((combo, idx) => (
                             <tr key={combo.id} className="hover:bg-stone-50/60 transition-colors">
-                              <td className="py-2.5 px-3 text-center font-medium text-stone-400">{idx + 1}</td>
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                <SrNoBadge value={idx + 1} />
+                              </td>
                               <td className="py-2.5 px-4 font-bold text-stone-800">{combo.diamondType || '—'}</td>
                               <td className="py-2.5 px-3 font-semibold text-stone-800 uppercase">{combo.shape || '—'}</td>
                               <td className="py-2.5 px-3 font-semibold text-stone-800">
@@ -711,8 +714,8 @@ export default function Step2VariantConfig() {
                       <tbody className="divide-y divide-stone-100 font-sans">
                         {centerDiamondCombinations.map((combo, idx) => (
                           <tr key={combo.id} className="hover:bg-stone-50/40 transition-colors">
-                            <td className="py-2.5 px-3 text-center text-[11px] font-semibold text-stone-500 whitespace-nowrap">
-                              {idx + 1}
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <SrNoBadge value={idx + 1} />
                             </td>
                             <td className="py-2.5 px-4 whitespace-nowrap">
                               <span className="inline-block px-2.5 py-0.5 rounded-md border border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-700">
@@ -912,7 +915,9 @@ export default function Step2VariantConfig() {
                         <tbody className="divide-y divide-stone-100">
                           {sideColorStoneRows.map((row, idx) => (
                             <tr key={row.id} className="hover:bg-stone-50/60 transition-colors">
-                              <td className="py-2.5 px-3 text-center font-medium text-stone-400">{idx + 1}</td>
+                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                <SrNoBadge value={idx + 1} />
+                              </td>
                               <td className="py-2.5 px-4 font-bold text-stone-800">{row.diamondType || '—'}</td>
                               <td className="py-2.5 px-3 font-semibold text-stone-800 uppercase">{row.diamondShape || '—'}</td>
                               <td className="py-2.5 px-3 text-center font-semibold text-stone-800">{row.pieces || 1}</td>
@@ -1131,7 +1136,9 @@ export default function Step2VariantConfig() {
 
                               return (
                                 <tr key={v.id} className="hover:bg-stone-50/70 transition-colors">
-                                  <td className="py-2.5 px-3 text-center font-medium text-stone-500">{variantIndex + 1}</td>
+                                  <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                    <SrNoBadge value={variantIndex + 1} />
+                                  </td>
                                   {/* Combinations Badges */}
                                   <td className="py-2.5 pl-3 pr-2">
                                     <div className="flex flex-wrap gap-1">
