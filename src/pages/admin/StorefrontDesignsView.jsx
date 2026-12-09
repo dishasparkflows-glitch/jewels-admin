@@ -82,8 +82,8 @@ const StorefrontDesignsView = () => {
       />
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {[0, 1].map((idx) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[0, 1, 2].map((idx) => (
             <div
               key={idx}
               className="h-72 rounded-2xl border border-stone-200/80 bg-white animate-pulse"
@@ -91,7 +91,7 @@ const StorefrontDesignsView = () => {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {STOREFRONT_TEMPLATES.map((tpl) => {
             const isActive = selectedFrontend === tpl.key;
             const isActivating = activatingKey === tpl.key;
