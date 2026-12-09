@@ -342,4 +342,18 @@ export const featuredInAPI = {
   bulkDelete: (ids) => api.post('/featured-in/bulk-delete', { ids }),
 };
 
+// ─── Happy Clients (Client Gallery Photos) ────────
+export const happyClientsAPI = {
+  getAll: (params) => api.get('/happy-clients', { params }),
+  getLookup: (params) => api.get('/happy-clients/lookup', { params }),
+  getById: (id) => api.get(`/happy-clients/${id}`),
+  create: (data) => api.post('/happy-clients', data),
+  bulkCreate: (items) => api.post('/happy-clients/bulk', { items }),
+  update: (id, data) => api.put(`/happy-clients/${id}`, data),
+  toggleStatus: (id) => api.patch(`/happy-clients/${id}/toggle-status`),
+  reorder: (items) => api.put('/happy-clients/reorder', { items }),
+  delete: (id) => api.delete(`/happy-clients/${id}`),
+  bulkDelete: (ids) => api.post('/happy-clients/bulk-delete', { ids }),
+};
+
 

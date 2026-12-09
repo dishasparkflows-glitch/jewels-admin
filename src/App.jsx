@@ -32,6 +32,7 @@ const {
   ReviewsView,
   SettingsView,
   InstagramPostsView,
+  HappyClientsView,
   BirthstonePortfolioView,
   SeasonalEffectsView,
   FeaturedInView,
@@ -236,6 +237,7 @@ function App() {
             <Route path="/themes" element={<ThemesView />} />
             <Route path="/storefront-designs" element={<StorefrontDesignsView />} />
             <Route path="/instagram-posts" element={<InstagramPostsView />} />
+            <Route path="/happy-clients" element={<HappyClientsView />} />
             <Route path="/blogs" element={<BlogsView />} />
             <Route path="/blogs/write" element={<WriteBlogView />} />
             <Route path="/blogs/edit/:id" element={<WriteBlogView />} />

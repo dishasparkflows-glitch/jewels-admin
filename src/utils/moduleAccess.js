@@ -221,6 +221,7 @@ const ROUTE_MODULE_RULES = [
   { prefix: '/themes', slug: 'themes' },
   { prefix: '/website/themes', slug: 'themes' },
   { prefix: '/instagram-posts', slug: 'instagram' },
+  { prefix: '/happy-clients', slug: 'happy-clients' },
   { prefix: '/marketing/instagram', slug: 'instagram' },
   { prefix: '/blogs', slug: 'blogs' },
   { prefix: '/marketing/blogs', slug: 'blogs' },

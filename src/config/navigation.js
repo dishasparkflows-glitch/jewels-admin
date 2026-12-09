@@ -195,6 +195,7 @@ export const navSections = [
           { id: 'themes', title: 'Themes', path: '/themes', icon: HiOutlineColorSwatch, apiEndpoint: '/themes' },
           { id: 'storefront-designs', title: 'Storefront Designs', path: '/storefront-designs', icon: HiOutlineTemplate, apiEndpoint: '/settings' },
           { id: 'instagram', title: 'Instagram Posts', path: '/instagram-posts', icon: HiOutlineCamera, apiEndpoint: '/instagram-posts' },
+          { id: 'happy-clients', title: 'Happy Clients', path: '/happy-clients', icon: HiOutlinePhotograph, apiEndpoint: '/happy-clients' },
           { id: 'blogs', title: 'Blog Articles', path: '/blogs', icon: HiOutlineBookOpen, apiEndpoint: '/blogs' },
           { id: 'blog-categories', title: 'Blog Categories', path: '/blog-categories', icon: HiOutlineFolder, apiEndpoint: '/blog-categories' },
           { id: 'static-pages', title: 'Content Pages', path: '/static-pages', icon: HiOutlineDocumentText, apiEndpoint: '/content-pages' },
