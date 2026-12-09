@@ -19,6 +19,7 @@ import Dropdown from '../../components/common/Dropdown';
 import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import OrnateSyncModal from '../../components/common/OrnateSyncModal';
+import OrnateMarkupModal from '../../components/common/OrnateMarkupModal';
 import RowActions from '../../components/common/RowActions';
 import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
@@ -86,6 +87,7 @@ export default function OrnateProductsView() {
 
   // Modals & Drawers
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [isMarkupModalOpen, setIsMarkupModalOpen] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [selectedGroupIdForManage, setSelectedGroupIdForManage] = useState(null);
   const [viewingProduct, setViewingProduct] = useState(null);
@@ -681,6 +683,16 @@ export default function OrnateProductsView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0 w-full md:w-auto justify-start sm:justify-end">
+          <button
+            type="button"
+            onClick={() => setIsMarkupModalOpen(true)}
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#8b6f4e] bg-white border border-[#8b6f4e]/40 rounded-xl hover:bg-[#8b6f4e]/5 transition-all shadow-2xs cursor-pointer"
+          >
+            <HiOutlineSparkles className="w-3.5 h-3.5" />
+            <span>
+              {selectedIds.size > 0 ? `Update Markup (${selectedIds.size})` : 'Update Markup'}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => setIsSyncModalOpen(true)}
@@ -1782,6 +1794,21 @@ export default function OrnateProductsView() {
         onClose={() => setIsSyncModalOpen(false)}
         onSyncComplete={() => {
           setIsSyncModalOpen(false);
+          clearRequestCache('ornate-view:');
+          fetchData({ silent: true });
+          fetchTabCounts();
+        }}
+      />
+
+      {/* Ornate Markup Price Modal */}
+      <OrnateMarkupModal
+        isOpen={isMarkupModalOpen}
+        onClose={() => setIsMarkupModalOpen(false)}
+        selectedIds={Array.from(selectedIds)}
+        selectionType={activeTab === 'ungrouped' ? 'products' : 'groups'}
+        onComplete={() => {
+          setIsMarkupModalOpen(false);
+          setSelectedIds(new Set());
           clearRequestCache('ornate-view:');
           fetchData({ silent: true });
           fetchTabCounts();

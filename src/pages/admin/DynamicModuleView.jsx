@@ -2273,16 +2273,7 @@ const DynamicModuleView = () => {
 
                     {/* TAB 2: MEDIA & SIZE CHART */}
                     {categoryModalTab === 'media' && (
-                      <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 space-y-5 shadow-2xs">
-                        <div>
-                          <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                            Media &amp; Visual Assets
-                          </h4>
-                          <p className="text-xs text-stone-500 mt-0.5">
-                            Upload the navigation icon, hero banner image, and optional size chart guide.
-                          </p>
-                        </div>
-
+                      <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 shadow-2xs">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
                           {/* Col 1: Category Icon */}
                           {(() => {
@@ -2296,9 +2287,6 @@ const DynamicModuleView = () => {
                                   <label className="text-xs font-bold text-stone-900 block leading-tight">
                                     Category Icon <span className="text-rose-500 font-bold">*</span>
                                   </label>
-                                  <span className="text-[11px] text-stone-400 font-normal block mt-0.5">
-                                    PNG, JPG, SVG or WEBP
-                                  </span>
                                 </div>
 
                                 <div className="flex-1 min-h-[164px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
@@ -2393,9 +2381,6 @@ const DynamicModuleView = () => {
                                   <label className="text-xs font-bold text-stone-900 block leading-tight">
                                     Category Banner <span className="text-rose-500 font-bold">*</span>
                                   </label>
-                                  <span className="text-[11px] text-stone-400 font-normal block mt-0.5">
-                                    Wide storefront header banner
-                                  </span>
                                 </div>
 
                                 <div className="flex-1 min-h-[164px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
@@ -2490,9 +2475,6 @@ const DynamicModuleView = () => {
                                   <label className="text-xs font-bold text-stone-900 block leading-tight">
                                     Size Chart <span className="text-stone-400 font-normal text-[11px]">(Optional)</span>
                                   </label>
-                                  <span className="text-[11px] text-stone-400 font-normal block mt-0.5 truncate">
-                                    PDF document or Image
-                                  </span>
                                 </div>
 
                                 <div className="flex-1 min-h-[164px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">

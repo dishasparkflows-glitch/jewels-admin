@@ -4,15 +4,14 @@ import {
   HiOutlinePlus,
   HiOutlineChevronRight,
   HiOutlineChevronDown,
-  HiOutlineChevronUp,
   HiOutlineSearch,
-  HiOutlineEye,
+  HiOutlineExternalLink,
   HiOutlineX,
   HiOutlinePhotograph,
-  HiOutlineCheck,
+  HiOutlineCheckCircle,
   HiOutlineUpload,
-  HiOutlineTag,
   HiOutlineTemplate,
+  HiOutlineFolderOpen,
 } from 'react-icons/hi';
 import api from '../../api/axios';
 import { fetchNextOrder } from '../../utils/nextOrder';
@@ -855,16 +854,44 @@ export default function NavigationMenusView() {
     setExpandedSections(Object.fromEntries(sections.map((s) => [s._id, nextVal])));
   }
 
+  const isAnySyncing = Boolean(
+    isSavingAll ||
+      statusUpdating ||
+      togglingItemId ||
+      togglingSectionId ||
+      quickAddingSectionId
+  );
+
   return (
     <div className="space-y-5 pb-16 text-stone-800 font-sans animate-fadeIn">
       {/* ────────────────────────────────────────────────────────────────────── */}
-      {/* 1. TOP HEADER                                                         */}
+      {/* 1. CLEAN TOP HEADER                                                   */}
       {/* ────────────────────────────────────────────────────────────────────── */}
       <ModuleHeader
         title="Navigation Menus"
-        subtitle="Manage categories, sections, links and promotional banners in one place."
+        subtitle="Configure top header links, mega-menu columns, and featured promotional banners."
         extraActions={
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={handleSaveAll}
+              disabled={isSavingAll}
+              title="All edits save automatically. Click to verify & re-sync display order."
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200/90 bg-white px-3 h-8 text-[11px] font-medium text-stone-600 hover:bg-stone-50 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {isAnySyncing ? (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span>Saving changes…</span>
+                </>
+              ) : (
+                <>
+                  <HiOutlineCheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Auto-saved</span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -873,625 +900,694 @@ export default function NavigationMenusView() {
                   : VITE_FRONT_URL;
                 window.open(url, '_blank');
               }}
-              className="inline-flex items-center gap-2 rounded-xl border border-stone-200/90 bg-white px-4 h-9 sm:h-[42px] text-xs font-semibold text-stone-700 shadow-2xs hover:bg-stone-50 hover:border-stone-300 transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 h-9 text-xs font-semibold text-stone-700 shadow-2xs hover:bg-stone-50 hover:border-stone-300 transition-all cursor-pointer whitespace-nowrap"
             >
-              <HiOutlineEye className="w-4 h-4 text-stone-500" />
-              Preview Storefront
-            </button>
-
-            <button
-              type="button"
-              disabled={isSavingAll}
-              onClick={handleSaveAll}
-              style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
-              className="inline-flex items-center gap-2 rounded-xl px-5 h-9 sm:h-[42px] text-xs sm:text-[13.5px] font-bold text-white shadow-xs hover:brightness-95 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
-            >
-              <HiOutlineCheck className="w-4 h-4" />
-              {isSavingAll ? 'Saving Changes…' : 'Save Changes'}
+              <HiOutlineExternalLink className="w-3.5 h-3.5 text-stone-500" />
+              <span>View Storefront</span>
             </button>
           </div>
         }
       />
 
       {/* ────────────────────────────────────────────────────────────────────── */}
-      {/* 2. TWO-COLUMN WORKSPACE LAYOUT (Matches reference design)               */}
+      {/* 2. CALM MASTER-DETAIL WORKSPACE                                       */}
       {/* ────────────────────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* ── LEFT COLUMN: CATEGORIES (3 of 12) ── */}
-        <aside className="lg:col-span-4 xl:col-span-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs space-y-3.5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold tracking-tight text-stone-900">Categories</h2>
-            <span className="text-[11px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">
+        {/* ── LEFT PANEL: TOP-LEVEL MENU BAR ── */}
+        <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-4 rounded-2xl border border-stone-200/90 bg-white overflow-hidden shadow-2xs">
+          <div className="px-4 py-3.5 border-b border-stone-100 flex items-center justify-between">
+            <div>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                Header Menu Bar
+              </h2>
+            </div>
+            <span className="text-[11px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full tabular-nums">
               {categories.length}
             </span>
           </div>
 
-          {/* Search Box */}
-          <div className="relative">
-            <HiOutlineSearch className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search categories..."
-              value={categorySearch}
-              onChange={(e) => setCategorySearch(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50/60 pl-9 pr-3 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#85583f] focus:bg-white transition-all"
-            />
-          </div>
+          <div className="p-3 space-y-2.5">
+            {/* Search Box */}
+            <div className="relative">
+              <HiOutlineSearch className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Filter menu categories..."
+                value={categorySearch}
+                onChange={(e) => setCategorySearch(e.target.value)}
+                className="w-full h-8.5 rounded-lg border border-stone-200/90 bg-stone-50/70 pl-8 pr-7 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#85583f)] focus:bg-white transition-all"
+              />
+              {categorySearch && (
+                <button
+                  type="button"
+                  onClick={() => setCategorySearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer"
+                  title="Clear search"
+                >
+                  <HiOutlineX className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
 
-          {/* Categories List */}
-          <div className="space-y-1.5 max-h-[680px] overflow-y-auto pr-0.5">
-            {loadingCategories ? (
-              <div className="py-10 text-center text-xs text-stone-400">Loading categories…</div>
-            ) : filteredCategories.length === 0 ? (
-              <div className="py-8 text-center text-xs text-stone-400">No categories found.</div>
-            ) : (
-              filteredCategories.map((cat, idx) => {
-                const isSelected = selectedCategory?._id === cat._id;
-                const isVisible = (cat.status || 'active') === 'active';
-                const bannerCount = Array.isArray(cat.promoBanners) ? cat.promoBanners.length : 0;
+            {/* Categories List */}
+            <div className="space-y-1 max-h-[640px] overflow-y-auto pr-0.5">
+              {loadingCategories ? (
+                <div className="py-10 text-center text-xs text-stone-400">Loading menu items…</div>
+              ) : filteredCategories.length === 0 ? (
+                <div className="py-8 text-center text-xs text-stone-400">No categories match.</div>
+              ) : (
+                filteredCategories.map((cat, idx) => {
+                  const isSelected = selectedCategory?._id === cat._id;
+                  const isVisible = (cat.status || 'active') === 'active';
+                  const bannerCount = Array.isArray(cat.promoBanners) ? cat.promoBanners.length : 0;
 
-                return (
-                  <button
-                    key={cat._id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory(cat);
-                      setContentSearch('');
-                    }}
-                    style={
-                      isSelected
-                        ? {
-                            borderColor: 'color-mix(in srgb, var(--theme-primary, #85583f) 32%, white)',
-                            backgroundColor: 'color-mix(in srgb, var(--theme-primary, #85583f) 7%, white)',
-                          }
-                        : undefined
-                    }
-                    className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs transition-all cursor-pointer border ${
-                      isSelected
-                        ? 'text-stone-900 font-bold shadow-2xs'
-                        : 'border-transparent hover:bg-stone-50/90 text-stone-700 font-medium'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <span
-                        style={
-                          isSelected
-                            ? {
-                                backgroundColor: 'var(--theme-primary, #85583f)',
-                                borderColor: 'var(--theme-primary, #85583f)',
-                              }
-                            : undefined
-                        }
-                        className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold border transition-colors ${
-                          isSelected
-                            ? 'text-white'
-                            : 'bg-stone-100 text-stone-600 border-stone-200/80'
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <span className="truncate block">{cat.name}</span>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-medium ${
-                              isVisible ? 'text-emerald-700' : 'text-stone-400'
+                  return (
+                    <button
+                      key={cat._id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(cat);
+                        setContentSearch('');
+                      }}
+                      style={
+                        isSelected
+                          ? {
+                              backgroundColor: 'color-mix(in srgb, var(--theme-primary, #85583f) 8%, white)',
+                              borderColor: 'color-mix(in srgb, var(--theme-primary, #85583f) 28%, white)',
+                            }
+                          : undefined
+                      }
+                      className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition-all cursor-pointer border ${
+                        isSelected
+                          ? 'text-stone-900 font-semibold shadow-2xs'
+                          : 'border-transparent hover:bg-stone-50 text-stone-700 font-medium'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        {cat.icon?.url ? (
+                          <div
+                            className={`w-7 h-7 rounded-lg shrink-0 overflow-hidden border bg-white flex items-center justify-center ${
+                              isSelected ? 'border-[#d6c2aa]' : 'border-stone-200/80'
                             }`}
                           >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                isVisible ? 'bg-emerald-500' : 'bg-stone-300'
-                              }`}
+                            <AdminImage
+                              src={cat.icon.url}
+                              alt=""
+                              className="w-full h-full object-contain p-0.5"
+                              containerClassName="w-7 h-7"
+                              rounded="rounded-lg"
                             />
-                            {isVisible ? 'Visible' : 'Hidden'}
+                          </div>
+                        ) : (
+                          <span
+                            style={
+                              isSelected
+                                ? {
+                                    backgroundColor: 'var(--theme-primary, #85583f)',
+                                    borderColor: 'var(--theme-primary, #85583f)',
+                                  }
+                                : undefined
+                            }
+                            className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-[11px] font-bold border tabular-nums transition-colors ${
+                              isSelected
+                                ? 'text-white'
+                                : 'bg-stone-100/80 text-stone-500 border-stone-200/70'
+                            }`}
+                          >
+                            {idx + 1}
                           </span>
-                          {bannerCount > 0 && (
-                            <span className="text-[10px] text-stone-400 font-medium">
-                              · {bannerCount} banner{bannerCount === 1 ? '' : 's'}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                        )}
 
-                    <HiOutlineChevronRight
-                      style={isSelected ? { color: 'var(--theme-primary, #85583f)' } : undefined}
-                      className={`w-4 h-4 shrink-0 ml-1.5 ${
-                        isSelected ? '' : 'text-stone-300'
-                      }`}
-                    />
-                  </button>
-                );
-              })
-            )}
+                        <span className={`text-[13px] truncate ${!isVisible ? 'text-stone-400' : ''}`}>
+                          {cat.name}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                        {bannerCount > 0 && (
+                          <span
+                            title={`${bannerCount} promo banner${bannerCount === 1 ? '' : 's'}`}
+                            className="inline-flex items-center gap-0.5 text-[10px] font-medium text-stone-400 bg-stone-100/80 px-1.5 py-0.5 rounded-md tabular-nums"
+                          >
+                            <HiOutlinePhotograph className="w-3 h-3" />
+                            {bannerCount}
+                          </span>
+                        )}
+
+                        {!isVisible ? (
+                          <span className="text-[10px] font-medium text-stone-400 bg-stone-100 px-1.5 py-0.5 rounded">
+                            Hidden
+                          </span>
+                        ) : (
+                          <span
+                            title="Visible in storefront navigation"
+                            className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
+                          />
+                        )}
+
+                        <HiOutlineChevronRight
+                          style={isSelected ? { color: 'var(--theme-primary, #85583f)' } : undefined}
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                            isSelected
+                              ? 'translate-x-0.5'
+                              : 'text-stone-300 opacity-0 group-hover:opacity-100'
+                          }`}
+                        />
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>
         </aside>
 
-        {/* ── RIGHT COLUMN: ACTIVE CATEGORY CONTENT (9 of 12) ── */}
+        {/* ── RIGHT PANEL: UNIFIED CATEGORY MENU BUILDER ── */}
         <main className="lg:col-span-8 xl:col-span-9 space-y-4">
           {selectedCategory ? (
             <>
-              {/* Category Header Card with Live Counts & Status Switch */}
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div>
-                    <h2 className="text-lg font-bold text-stone-900 tracking-tight truncate">
-                      {selectedCategory.name}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-stone-500">
-                      Organize mega-menu sections, quickly add links inline, or manage promotional banners.
-                    </p>
+              {/* Unified Category Context Header + Underline Navigation Tabs */}
+              <div className="rounded-2xl border border-stone-200/90 bg-white shadow-2xs overflow-hidden">
+                <div className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {selectedCategory.icon?.url && (
+                      <div className="w-10 h-10 rounded-xl border border-stone-200/90 bg-stone-50/70 shrink-0 overflow-hidden hidden sm:flex items-center justify-center">
+                        <AdminImage
+                          src={selectedCategory.icon.url}
+                          alt=""
+                          className="w-full h-full object-contain p-1"
+                          containerClassName="w-10 h-10"
+                          rounded="rounded-xl"
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h2 className="text-base sm:text-lg font-bold text-stone-900 tracking-tight truncate">
+                          {selectedCategory.name}
+                        </h2>
+                        {selectedCategory.status !== 'active' && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-500 border border-stone-200/80">
+                            Hidden from Header
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        {menuSummary.totalSections} {menuSummary.totalSections === 1 ? 'section' : 'sections'}
+                        <span className="mx-1.5 text-stone-300">·</span>
+                        {menuSummary.totalItems} {menuSummary.totalItems === 1 ? 'link' : 'links'}
+                        <span className="mx-1.5 text-stone-300">·</span>
+                        {menuSummary.totalBanners} promo {menuSummary.totalBanners === 1 ? 'banner' : 'banners'}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Quick Summary Pills */}
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('sections')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-50 border border-stone-200/80 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
-                    >
-                      <span className="font-bold text-stone-900">{menuSummary.totalSections}</span>
-                      <span>Sections</span>
-                      <span className="text-stone-400">({menuSummary.activeSections} active)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('sections')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-50 border border-stone-200/80 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
-                    >
-                      <span className="font-bold text-stone-900">{menuSummary.totalItems}</span>
-                      <span>Menu Links</span>
-                      <span className="text-stone-400">({menuSummary.activeItems} visible)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('banners')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-50 border border-stone-200/80 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
-                    >
-                      <span className="font-bold text-stone-900">{menuSummary.totalBanners}</span>
-                      <span>Promo Banners</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Status Toggle Switch */}
-                <div className="flex flex-col items-end shrink-0 gap-1">
-                  <span className="text-[10px] font-semibold tracking-wider uppercase text-stone-400">
-                    Storefront Menu
-                  </span>
-                  <div className="flex items-center gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3 py-1.5">
+                  {/* Single Clean Category Visibility Switch */}
+                  <div className="flex items-center gap-2.5 rounded-xl border border-stone-200/80 bg-stone-50/60 px-3 py-1.5 shrink-0">
+                    <span className="text-[11px] font-medium text-stone-500">
+                      Show in Menu
+                    </span>
                     <ToggleSwitch
                       checked={selectedCategory.status === 'active'}
                       onChange={handleToggleCategoryStatus}
                       disabled={statusUpdating}
-                      size="md"
-                      ariaLabel="Toggle category visibility"
+                      size="sm"
+                      ariaLabel="Toggle category visibility in storefront menu"
                     />
-                    <span className="text-xs font-semibold text-stone-700 w-12 text-left">
-                      {selectedCategory.status === 'active' ? 'Visible' : 'Hidden'}
-                    </span>
+                  </div>
+                </div>
+
+                {/* Clean Underline Tabs + Single Contextual Toolbar */}
+                <div className="px-5 border-t border-stone-100 bg-stone-50/40 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-5 -mb-px overflow-x-auto">
+                    {[
+                      { id: 'sections', label: 'Menu Sections', count: sections.length },
+                      { id: 'banners', label: 'Promo Banners', count: promoBanners.length },
+                      { id: 'preview', label: 'Live Preview', icon: HiOutlineTemplate },
+                    ].map((tab) => {
+                      const isActive = activeTab === tab.id;
+                      const Icon = tab.icon;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setActiveTab(tab.id)}
+                          style={
+                            isActive
+                              ? {
+                                  borderBottomColor: 'var(--theme-primary, #85583f)',
+                                  color: 'var(--theme-primary, #85583f)',
+                                }
+                              : undefined
+                          }
+                          className={`inline-flex items-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                            isActive
+                              ? ''
+                              : 'border-transparent text-stone-500 hover:text-stone-800'
+                          }`}
+                        >
+                          {Icon && <Icon className="w-3.5 h-3.5" />}
+                          <span>{tab.label}</span>
+                          {tab.count !== undefined && (
+                            <span
+                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums ${
+                                isActive
+                                  ? 'bg-[#85583f]/10 text-[#85583f]'
+                                  : 'bg-stone-200/70 text-stone-500'
+                              }`}
+                            >
+                              {tab.count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Contextual Action Controls (Right Side of Tab Bar) */}
+                  <div className="flex flex-wrap items-center gap-2 py-2">
+                    {activeTab === 'sections' && (
+                      <>
+                        {sections.length > 0 && (
+                          <div className="relative">
+                            <HiOutlineSearch className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={contentSearch}
+                              onChange={(e) => setContentSearch(e.target.value)}
+                              placeholder="Filter links..."
+                              className="h-8 w-36 sm:w-44 rounded-lg border border-stone-200 bg-white pl-7 pr-6 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#85583f)]"
+                            />
+                            {contentSearch && (
+                              <button
+                                type="button"
+                                onClick={() => setContentSearch('')}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
+                                title="Clear filter"
+                              >
+                                <HiOutlineX className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {sections.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={handleToggleAllSections}
+                            className="h-8 px-2.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-[11px] font-semibold text-stone-600 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            {allSectionsExpanded ? 'Collapse All' : 'Expand All'}
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={openAddSectionModal}
+                          style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
+                          className="inline-flex items-center gap-1 rounded-lg px-3 h-8 text-xs font-semibold text-white shadow-2xs hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          <HiOutlinePlus className="w-3.5 h-3.5" />
+                          <span>Add Section</span>
+                        </button>
+                      </>
+                    )}
+
+                    {activeTab === 'banners' && (
+                      <button
+                        type="button"
+                        onClick={openAddBannerModal}
+                        style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
+                        className="inline-flex items-center gap-1 rounded-lg px-3 h-8 text-xs font-semibold text-white shadow-2xs hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                      >
+                        <HiOutlinePlus className="w-3.5 h-3.5" />
+                        <span>Add Banner</span>
+                      </button>
+                    )}
+
+                    {activeTab === 'preview' && (
+                      <span className="text-[11px] text-stone-400 hidden sm:inline">
+                        Click any link or banner below to edit
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Tab Navigation Header + Filter & Quick Action Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-2">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  {[
-                    { id: 'sections', label: `Sections & Links (${sections.length})` },
-                    { id: 'banners', label: `Promo Banners (${promoBanners.length})` },
-                    { id: 'preview', label: 'Live Menu Preview', icon: HiOutlineTemplate },
-                  ].map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        style={
-                          isActive
-                            ? {
-                                backgroundColor: 'var(--theme-primary, #85583f)',
-                                color: '#ffffff',
-                              }
-                            : undefined
-                        }
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                          isActive
-                            ? 'shadow-2xs'
-                            : 'bg-white border border-stone-200/80 text-stone-600 hover:bg-stone-50 hover:text-stone-900'
-                        }`}
-                      >
-                        {Icon && <Icon className="w-3.5 h-3.5" />}
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {activeTab === 'sections' && (
-                    <>
-                      <div className="relative">
-                        <HiOutlineSearch className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="text"
-                          value={contentSearch}
-                          onChange={(e) => setContentSearch(e.target.value)}
-                          placeholder="Filter sections or links..."
-                          className="h-9 w-44 sm:w-52 rounded-xl border border-stone-200 bg-white pl-8 pr-7 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#85583f)]"
-                        />
-                        {contentSearch && (
-                          <button
-                            type="button"
-                            onClick={() => setContentSearch('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer"
-                            title="Clear filter"
-                          >
-                            <HiOutlineX className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+              {/* ──────────────────────────────────────────────────────── */}
+              {/* TAB 1: MENU COLUMNS & LINKS (CALM ACCORDION LIST)        */}
+              {/* ──────────────────────────────────────────────────────── */}
+              {activeTab === 'sections' && (
+                <div className="space-y-3.5">
+                  {loadingContent ? (
+                    <div className="py-16 text-center text-xs text-stone-400 bg-white rounded-2xl border border-stone-200/90">
+                      Loading menu columns…
+                    </div>
+                  ) : sections.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center space-y-3">
+                      <div className="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-center text-stone-400 mx-auto">
+                        <HiOutlineFolderOpen className="w-5 h-5" />
                       </div>
-
-                      {sections.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleToggleAllSections}
-                          className="h-9 px-3 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-600 transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          {allSectionsExpanded ? 'Collapse All' : 'Expand All'}
-                        </button>
-                      )}
-
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-stone-700">
+                          No menu sections yet for {selectedCategory.name}
+                        </p>
+                        <p className="text-[11px] text-stone-400">
+                          Create a section (such as “Featured” or “By Style”) to start adding menu links.
+                        </p>
+                      </div>
                       <button
                         type="button"
                         onClick={openAddSectionModal}
                         style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
-                        className="inline-flex items-center gap-1.5 rounded-xl px-3.5 h-9 text-xs font-bold text-white shadow-2xs hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:brightness-95 cursor-pointer"
                       >
                         <HiOutlinePlus className="w-3.5 h-3.5" />
-                        Add Section
-                      </button>
-                    </>
-                  )}
-
-                  {activeTab === 'banners' && (
-                    <button
-                      type="button"
-                      onClick={openAddBannerModal}
-                      style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
-                      className="inline-flex items-center gap-1.5 rounded-xl px-3.5 h-9 text-xs font-bold text-white shadow-2xs hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
-                    >
-                      <HiOutlinePlus className="w-3.5 h-3.5" />
-                      Add Banner
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* ──────────────────────────────────────────────────────── */}
-              {/* TAB 1: SECTIONS & MENU ITEMS ACCORDION                   */}
-              {/* ──────────────────────────────────────────────────────── */}
-              {activeTab === 'sections' && (
-                <div className="space-y-4">
-                  {loadingContent ? (
-                    <div className="py-16 text-center text-xs text-stone-400 bg-white rounded-2xl border border-stone-200">
-                      Loading sections and links…
-                    </div>
-                  ) : sections.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center space-y-3">
-                      <p className="text-xs text-stone-500 font-medium">
-                        No sections created yet for {selectedCategory.name}.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={openAddSectionModal}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#85583f] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#724a34]"
-                      >
-                        <HiOutlinePlus className="w-4 h-4" />
                         Create First Section
                       </button>
                     </div>
                   ) : (
-                    sections
-                      .map((section, secIdx) => {
-                        const rawItems = itemsBySection[section._id] || [];
-                        const q = contentSearch.trim().toLowerCase();
-                        const sectionTitleMatch = !q || (section.title || '').toLowerCase().includes(q);
-                        const visibleItems = q && !sectionTitleMatch
-                          ? rawItems.filter((it) => (it.title || '').toLowerCase().includes(q))
-                          : rawItems;
-                        if (q && !sectionTitleMatch && visibleItems.length === 0) return null;
+                    (() => {
+                      const renderedSections = sections
+                        .map((section, secIdx) => {
+                          const rawItems = itemsBySection[section._id] || [];
+                          const q = contentSearch.trim().toLowerCase();
+                          const sectionTitleMatch = !q || (section.title || '').toLowerCase().includes(q);
+                          const visibleItems = q && !sectionTitleMatch
+                            ? rawItems.filter((it) => (it.title || '').toLowerCase().includes(q))
+                            : rawItems;
+                          if (q && !sectionTitleMatch && visibleItems.length === 0) return null;
 
-                        const isExpanded = q ? true : expandedSections[section._id] !== false;
-                        const isSecDragging = draggedSectionIdx === secIdx;
-                        const isSecDragOver = dragOverSectionIdx === secIdx;
-                        const isSectionHidden = section.status === 'inactive';
+                          const isExpanded = q ? true : expandedSections[section._id] !== false;
+                          const isSecDragging = draggedSectionIdx === secIdx;
+                          const isSecDragOver = dragOverSectionIdx === secIdx;
+                          const isSectionHidden = section.status === 'inactive';
 
-                        return (
-                          <div
-                            key={section._id}
-                            onDragOver={(e) => handleSectionDragOver(e, secIdx)}
-                            onDrop={(e) => handleSectionDrop(e, secIdx)}
-                            className={`rounded-2xl border bg-white shadow-xs overflow-hidden transition-all duration-200 ${
-                              isSecDragging
-                                ? 'opacity-40 border-[#85583f] scale-[0.99] ring-2 ring-[#85583f]/20 shadow-lg'
-                                : isSecDragOver
-                                ? 'border-[#85583f] ring-2 ring-[#85583f]/30 bg-[#85583f]/5'
-                                : 'border-stone-200/90 hover:border-stone-300'
-                            }`}
-                          >
-                            {/* Section Header Bar */}
+                          return (
                             <div
-                              draggable
-                              onClick={() => toggleSectionExpand(section._id)}
-                              onDragStart={(e) => handleSectionDragStart(e, secIdx)}
-                              onDragEnd={handleSectionDragEnd}
-                              className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 bg-stone-50/70 border-b border-stone-100 cursor-grab active:cursor-grabbing select-none"
+                              key={section._id}
+                              onDragOver={(e) => handleSectionDragOver(e, secIdx)}
+                              onDrop={(e) => handleSectionDrop(e, secIdx)}
+                              className={`rounded-2xl border bg-white shadow-2xs overflow-hidden transition-all duration-150 ${
+                                isSecDragging
+                                  ? 'opacity-45 border-[#85583f] scale-[0.99] ring-2 ring-[#85583f]/20 shadow-md'
+                                  : isSecDragOver
+                                  ? 'border-[#85583f] ring-2 ring-[#85583f]/25 bg-[#85583f]/5'
+                                  : 'border-stone-200/90 hover:border-stone-300/90'
+                              }`}
                             >
-                              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                                <DragHandle onClick={(event) => event.stopPropagation()} />
-
-                                <span
-                                  style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
-                                  className="w-6 h-6 rounded-full text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-2xs"
-                                >
-                                  {secIdx + 1}
-                                </span>
-
-                                <h3 className={`text-sm font-bold truncate min-w-0 ${isSectionHidden ? 'text-stone-400 line-through' : 'text-stone-900'}`}>
-                                  {section.title}
-                                </h3>
-
-                                <span className="text-[11px] font-semibold text-stone-600 bg-white border border-stone-200/80 px-2.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
-                                  {rawItems.length} {rawItems.length === 1 ? 'link' : 'links'}
-                                </span>
-
-                                {isSectionHidden && (
-                                  <span className="text-[10px] font-semibold uppercase tracking-wide text-stone-500 bg-stone-200/70 px-2 py-0.5 rounded-full shrink-0">
-                                    Hidden
-                                  </span>
-                                )}
-                              </div>
-
+                              {/* Calm Column Header Bar */}
                               <div
-                                className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t border-stone-200/60 sm:border-t-0"
-                                onClick={(e) => e.stopPropagation()}
-                                onMouseDown={(e) => e.stopPropagation()}
+                                draggable
+                                onClick={() => toggleSectionExpand(section._id)}
+                                onDragStart={(e) => handleSectionDragStart(e, secIdx)}
+                                onDragEnd={handleSectionDragEnd}
+                                className="group/sec flex items-center justify-between gap-3 px-4 py-3 bg-stone-50/60 border-b border-stone-100 cursor-pointer select-none"
                               >
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setExpandedSections((prev) => ({ ...prev, [section._id]: true }));
-                                    openAddMenuItemModal(section._id);
-                                  }}
-                                  style={{
-                                    borderColor: 'color-mix(in srgb, var(--theme-primary, #85583f) 45%, transparent)',
-                                    color: 'var(--theme-primary, #85583f)',
-                                    backgroundColor: 'color-mix(in srgb, var(--theme-primary, #85583f) 6%, white)',
-                                  }}
-                                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-dashed text-xs font-semibold shadow-2xs hover:brightness-95 transition-all cursor-pointer mr-auto sm:mr-1 whitespace-nowrap"
-                                  title="Add menu link with custom icon"
-                                >
-                                  <HiOutlinePlus className="w-3.5 h-3.5 shrink-0" />
-                                  <span>Add with Icon</span>
-                                </button>
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  <DragHandle
+                                    onClick={(event) => event.stopPropagation()}
+                                    className="opacity-50 group-hover/sec:opacity-100"
+                                  />
 
-                                <ToggleSwitch
-                                  checked={!isSectionHidden}
-                                  onChange={() => handleToggleSectionStatus(section)}
-                                  disabled={togglingSectionId === section._id}
-                                  size="xs"
-                                  ariaLabel="Toggle Section Status"
-                                />
-                                <EditActionButton
-                                  title="Edit Section"
-                                  onClick={() => openEditSectionModal(section)}
-                                />
-                                <DeleteActionButton
-                                  title="Delete Section"
-                                  onClick={() => handleDeleteSection(section)}
-                                />
-                                <button
-                                  type="button"
-                                  title={isExpanded ? 'Collapse' : 'Expand'}
-                                  onClick={() => toggleSectionExpand(section._id)}
-                                  className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg transition-colors cursor-pointer"
-                                >
-                                  {isExpanded ? (
-                                    <HiOutlineChevronUp className="w-4 h-4" />
-                                  ) : (
-                                    <HiOutlineChevronDown className="w-4 h-4" />
+                                  <span
+                                    aria-hidden="true"
+                                    className="p-0.5 text-stone-400 transition-transform duration-150 shrink-0"
+                                  >
+                                    <HiOutlineChevronDown
+                                      className={`w-4 h-4 transition-transform duration-150 ${
+                                        isExpanded ? 'rotate-0' : '-rotate-90'
+                                      }`}
+                                    />
+                                  </span>
+
+                                  <span className="text-[11px] font-bold text-stone-400 tabular-nums shrink-0">
+                                    {String(secIdx + 1).padStart(2, '0')}
+                                  </span>
+
+                                  <h3
+                                    className={`text-[13.5px] font-bold truncate min-w-0 ${
+                                      isSectionHidden ? 'text-stone-400 line-through' : 'text-stone-900'
+                                    }`}
+                                  >
+                                    {section.title}
+                                  </h3>
+
+                                  <span className="text-[11px] font-medium text-stone-400 shrink-0 whitespace-nowrap">
+                                    ({rawItems.length})
+                                  </span>
+
+                                  {isSectionHidden && (
+                                    <span className="text-[10px] font-semibold text-stone-500 bg-stone-200/70 px-2 py-0.5 rounded-full shrink-0">
+                                      Hidden
+                                    </span>
                                   )}
-                                </button>
-                              </div>
-                            </div>
+                                </div>
 
-                            {/* Section Content Area (Collapsible) */}
-                            {isExpanded && (
-                              <div className="p-3 sm:p-4 space-y-3">
-                                {visibleItems.length === 0 ? (
-                                  <p className="text-center py-3 text-xs text-stone-400 italic">
-                                    {q ? 'No links match your filter in this section.' : 'No menu links in this section yet — add one below.'}
-                                  </p>
-                                ) : (
-                                  <div className="divide-y divide-stone-100 rounded-xl border border-stone-100 bg-white">
-                                    {visibleItems.map((item, itemIdx) => {
-                                      const isItemDragging =
-                                        draggedItemInfo?.sectionId === section._id &&
-                                        draggedItemInfo.itemIdx === itemIdx;
-                                      const isItemDragOver =
-                                        dragOverItemInfo?.sectionId === section._id &&
-                                        dragOverItemInfo.itemIdx === itemIdx;
-                                      const isItemHidden = item.status === 'inactive';
-
-                                      return (
-                                        <div
-                                          key={item._id}
-                                          draggable={!q}
-                                          onDragStart={(e) => !q && handleItemDragStart(e, section._id, itemIdx)}
-                                          onDragOver={(e) => !q && handleItemDragOver(e, section._id, itemIdx)}
-                                          onDrop={(e) => !q && handleItemDrop(e, section._id, itemIdx)}
-                                          onDragEnd={handleItemDragEnd}
-                                          onClick={() => {
-                                            if (hasDraggedItemRef.current) return;
-                                            openEditMenuItemModal(item);
-                                          }}
-                                          className={`group flex items-center justify-between gap-2.5 py-2.5 px-2.5 sm:px-3 transition-all select-none cursor-pointer ${
-                                            isItemDragging
-                                              ? 'opacity-40 bg-stone-50'
-                                              : isItemDragOver
-                                              ? 'bg-[#85583f]/5'
-                                              : 'hover:bg-stone-50/90'
-                                          }`}
-                                        >
-                                          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                                            {!q && <DragHandle onClick={(e) => e.stopPropagation()} />}
-                                            <span className="w-5 text-center text-[11px] font-bold text-stone-400 tabular-nums shrink-0">
-                                              {itemIdx + 1}
-                                            </span>
-                                            <div className="w-8 h-8 rounded-lg border border-stone-200/80 bg-stone-50 shrink-0 overflow-hidden flex items-center justify-center">
-                                              {item.icon?.url ? (
-                                                <AdminImage
-                                                  src={item.icon.url}
-                                                  alt={item.title || ''}
-                                                  className="w-full h-full object-contain p-0.5 rounded-lg"
-                                                  containerClassName="w-8 h-8"
-                                                  rounded="rounded-lg"
-                                                />
-                                              ) : (
-                                                <HiOutlineTag className="w-3.5 h-3.5 text-stone-400" />
-                                              )}
-                                            </div>
-                                            <span
-                                              className={`text-xs font-semibold truncate transition-colors ${
-                                                isItemHidden
-                                                  ? 'text-stone-400 line-through'
-                                                  : 'text-stone-800 group-hover:text-[var(--theme-primary,#85583f)]'
-                                              }`}
-                                            >
-                                              {item.title}
-                                            </span>
-                                          </div>
-
-                                          <div
-                                            className="flex items-center gap-2 sm:gap-3 shrink-0"
-                                            onClick={(e) => e.stopPropagation()}
-                                            onMouseDown={(e) => e.stopPropagation()}
-                                          >
-                                            <span
-                                              className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                                isItemHidden
-                                                  ? 'bg-stone-100 text-stone-500'
-                                                  : 'bg-emerald-50 text-emerald-700'
-                                              }`}
-                                            >
-                                              {isItemHidden ? 'Hidden' : 'Visible'}
-                                            </span>
-
-                                            <ToggleSwitch
-                                              checked={!isItemHidden}
-                                              onChange={() => handleToggleMenuItemStatus(item, section._id)}
-                                              disabled={togglingItemId === item._id}
-                                              size="xs"
-                                              ariaLabel="Toggle Item Status"
-                                            />
-
-                                            <div className="flex items-center gap-1.5">
-                                              <EditActionButton
-                                                title="Edit Link"
-                                                onClick={() => openEditMenuItemModal(item)}
-                                              />
-                                              <DeleteActionButton
-                                                title="Delete Link"
-                                                onClick={() => handleDeleteMenuItem(item)}
-                                              />
-                                            </div>
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-
-                                {/* Quick Inline Add Bar */}
-                                <form
-                                  onSubmit={(e) => handleQuickAddMenuItem(section._id, e)}
-                                  className="flex items-center gap-2 pt-1"
+                                <div
+                                  className="flex items-center gap-2 shrink-0"
+                                  onClick={(e) => e.stopPropagation()}
+                                  onMouseDown={(e) => e.stopPropagation()}
                                 >
-                                  <div className="relative flex-1">
-                                    <HiOutlinePlus className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                    <input
-                                      type="text"
-                                      value={quickItemTitles[section._id] || ''}
-                                      onChange={(e) =>
-                                        setQuickItemTitles((prev) => ({
-                                          ...prev,
-                                          [section._id]: e.target.value,
-                                        }))
-                                      }
-                                      placeholder={`Quick add link to "${section.title}" (press Enter)...`}
-                                      className="w-full h-9 rounded-xl border border-dashed border-stone-300 bg-stone-50/50 pl-8 pr-3 text-xs text-stone-800 placeholder:text-stone-400 focus:bg-white focus:border-solid focus:border-[var(--theme-primary,#85583f)] focus:outline-none transition-all"
+                                  <ToggleSwitch
+                                    checked={!isSectionHidden}
+                                    onChange={() => handleToggleSectionStatus(section)}
+                                    disabled={togglingSectionId === section._id}
+                                    size="xs"
+                                    ariaLabel={`Toggle visibility for ${section.title}`}
+                                  />
+                                  <div className="flex items-center gap-1 pl-1 border-l border-stone-200/80">
+                                    <EditActionButton
+                                      title="Edit Section"
+                                      onClick={() => openEditSectionModal(section)}
+                                    />
+                                    <DeleteActionButton
+                                      title="Delete Section"
+                                      onClick={() => handleDeleteSection(section)}
                                     />
                                   </div>
-                                  <button
-                                    type="submit"
-                                    disabled={
-                                      quickAddingSectionId === section._id ||
-                                      !String(quickItemTitles[section._id] || '').trim()
-                                    }
-                                    style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
-                                    className="h-9 px-3.5 rounded-xl text-xs font-semibold text-white shadow-2xs hover:brightness-95 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-all whitespace-nowrap"
-                                  >
-                                    {quickAddingSectionId === section._id ? 'Adding…' : 'Add Link'}
-                                  </button>
-                                </form>
+                                </div>
                               </div>
-                            )}
+
+                              {/* Section Links + Unified Add Bar */}
+                              {isExpanded && (
+                                <div className="divide-y divide-stone-100">
+                                  {visibleItems.length === 0 ? (
+                                    <div className="py-5 px-4 text-center text-xs text-stone-400">
+                                      {q ? 'No matching links in this section.' : 'No links yet — type below to add your first link.'}
+                                    </div>
+                                  ) : (
+                                    <div className="divide-y divide-stone-100">
+                                      {visibleItems.map((item, itemIdx) => {
+                                        const isItemDragging =
+                                          draggedItemInfo?.sectionId === section._id &&
+                                          draggedItemInfo.itemIdx === itemIdx;
+                                        const isItemDragOver =
+                                          dragOverItemInfo?.sectionId === section._id &&
+                                          dragOverItemInfo.itemIdx === itemIdx;
+                                        const isItemHidden = item.status === 'inactive';
+
+                                        return (
+                                          <div
+                                            key={item._id}
+                                            draggable={!q}
+                                            onDragStart={(e) => !q && handleItemDragStart(e, section._id, itemIdx)}
+                                            onDragOver={(e) => !q && handleItemDragOver(e, section._id, itemIdx)}
+                                            onDrop={(e) => !q && handleItemDrop(e, section._id, itemIdx)}
+                                            onDragEnd={handleItemDragEnd}
+                                            onClick={() => {
+                                              if (hasDraggedItemRef.current) return;
+                                              openEditMenuItemModal(item);
+                                            }}
+                                            className={`group flex items-center justify-between gap-3 py-2.5 px-4 transition-colors select-none cursor-pointer ${
+                                              isItemDragging
+                                                ? 'opacity-40 bg-stone-50'
+                                                : isItemDragOver
+                                                ? 'bg-[#85583f]/5'
+                                                : 'hover:bg-[#faf8f5]'
+                                            }`}
+                                          >
+                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                              {!q && (
+                                                <DragHandle
+                                                  onClick={(e) => e.stopPropagation()}
+                                                  className="opacity-35 group-hover:opacity-100"
+                                                />
+                                              )}
+
+                                              {item.icon?.url ? (
+                                                <div className="w-7 h-7 rounded-lg border border-stone-200/80 bg-white shrink-0 overflow-hidden flex items-center justify-center">
+                                                  <AdminImage
+                                                    src={item.icon.url}
+                                                    alt={item.title || ''}
+                                                    className="w-full h-full object-contain p-0.5"
+                                                    containerClassName="w-7 h-7"
+                                                    rounded="rounded-lg"
+                                                  />
+                                                </div>
+                                              ) : (
+                                                <div
+                                                  title="Click row to assign an icon"
+                                                  className="w-7 h-7 rounded-lg border border-dashed border-stone-200/90 bg-stone-50/40 shrink-0 flex items-center justify-center text-stone-300 group-hover:border-[#85583f]/35 group-hover:text-[#85583f]/60 transition-colors"
+                                                >
+                                                  <HiOutlinePhotograph className="w-3.5 h-3.5" />
+                                                </div>
+                                              )}
+
+                                              <span
+                                                className={`text-[13px] font-medium truncate transition-colors ${
+                                                  isItemHidden
+                                                    ? 'text-stone-400 line-through'
+                                                    : 'text-stone-800 group-hover:text-stone-950'
+                                                }`}
+                                              >
+                                                {item.title}
+                                              </span>
+
+                                              {isItemHidden && (
+                                                <span className="text-[10px] font-medium text-stone-500 bg-stone-100 px-1.5 py-0.5 rounded shrink-0">
+                                                  Hidden
+                                                </span>
+                                              )}
+                                            </div>
+
+                                            <div
+                                              className="flex items-center gap-2.5 shrink-0"
+                                              onClick={(e) => e.stopPropagation()}
+                                              onMouseDown={(e) => e.stopPropagation()}
+                                            >
+                                              <ToggleSwitch
+                                                checked={!isItemHidden}
+                                                onChange={() => handleToggleMenuItemStatus(item, section._id)}
+                                                disabled={togglingItemId === item._id}
+                                                size="xs"
+                                                ariaLabel={`Toggle visibility for ${item.title}`}
+                                              />
+
+                                              <div className="flex items-center gap-1 opacity-80 sm:opacity-45 group-hover:opacity-100 transition-opacity">
+                                                <EditActionButton
+                                                  title="Edit Link & Icon"
+                                                  onClick={() => openEditMenuItemModal(item)}
+                                                />
+                                                <DeleteActionButton
+                                                  title="Delete Link"
+                                                  onClick={() => handleDeleteMenuItem(item)}
+                                                />
+                                              </div>
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+
+                                  {/* Single Unified Inline + Detailed Add Footer */}
+                                  <form
+                                    onSubmit={(e) => handleQuickAddMenuItem(section._id, e)}
+                                    className="flex items-center gap-2 px-4 py-2.5 bg-stone-50/40"
+                                  >
+                                    <div className="relative flex-1">
+                                      <HiOutlinePlus className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                      <input
+                                        type="text"
+                                        value={quickItemTitles[section._id] || ''}
+                                        onChange={(e) =>
+                                          setQuickItemTitles((prev) => ({
+                                            ...prev,
+                                            [section._id]: e.target.value,
+                                          }))
+                                        }
+                                        placeholder={`Add a link to "${section.title}" (press Enter)...`}
+                                        className="w-full h-8 rounded-lg border border-stone-200/90 bg-white pl-8 pr-3 text-xs text-stone-800 placeholder:text-stone-400 focus:border-[var(--theme-primary,#85583f)] focus:outline-none transition-colors"
+                                      />
+                                    </div>
+
+                                    {String(quickItemTitles[section._id] || '').trim() && (
+                                      <button
+                                        type="submit"
+                                        disabled={quickAddingSectionId === section._id}
+                                        style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
+                                        className="h-8 px-3 rounded-lg text-xs font-semibold text-white shadow-2xs hover:brightness-95 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                                      >
+                                        {quickAddingSectionId === section._id ? 'Adding…' : 'Add'}
+                                      </button>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      onClick={() => openAddMenuItemModal(section._id)}
+                                      title="Add new link with an icon or custom order"
+                                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-[11px] font-semibold text-stone-600 transition-colors cursor-pointer whitespace-nowrap"
+                                    >
+                                      <HiOutlinePhotograph className="w-3.5 h-3.5 text-stone-500" />
+                                      <span className="hidden sm:inline">With Icon</span>
+                                    </button>
+                                  </form>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                        .filter(Boolean);
+
+                      if (renderedSections.length === 0 && contentSearch.trim()) {
+                        return (
+                          <div className="rounded-2xl border border-stone-200 bg-white p-10 text-center space-y-2">
+                            <p className="text-xs font-semibold text-stone-700">
+                              No sections or links match &ldquo;{contentSearch.trim()}&rdquo;
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setContentSearch('')}
+                              className="text-xs font-semibold text-[var(--theme-primary,#85583f)] hover:underline cursor-pointer"
+                            >
+                              Clear search filter
+                            </button>
                           </div>
                         );
-                      })
-                      .filter(Boolean)
+                      }
+
+                      return renderedSections;
+                    })()
                   )}
                 </div>
               )}
 
               {/* ──────────────────────────────────────────────────────── */}
-              {/* TAB 2: PROMO BANNERS                                     */}
+              {/* TAB 2: PROMO BANNERS (NO DUPLICATE HEADER BUTTONS)       */}
               {/* ──────────────────────────────────────────────────────── */}
               {activeTab === 'banners' && (
-                <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-sm font-bold text-stone-900">
-                        Category Promotional Banners
-                      </h3>
-                      <p className="text-xs text-stone-400 mt-0.5">
-                        These image banners are showcased inside the mega-menu dropdown for{' '}
-                        {selectedCategory.name}.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={openAddBannerModal}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#85583f] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#724a34] cursor-pointer"
-                    >
-                      <HiOutlinePlus className="w-3.5 h-3.5" />
-                      Add Banner
-                    </button>
+                <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-2xs space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900">
+                      Featured Menu Banners
+                    </h3>
+                    <p className="text-xs text-stone-500 mt-0.5">
+                      Promotional cards showcased on the right side of the {selectedCategory.name} mega-menu dropdown.
+                    </p>
                   </div>
 
                   {promoBanners.length === 0 ? (
-                    <div className="text-center py-12 border border-dashed border-stone-200 rounded-xl space-y-2">
+                    <div className="text-center py-12 border border-dashed border-stone-200 rounded-xl space-y-3 bg-stone-50/30">
                       <HiOutlinePhotograph className="w-8 h-8 text-stone-300 mx-auto" />
-                      <p className="text-xs text-stone-500 font-medium">No promo banners added yet.</p>
-                      <p className="text-[11px] text-stone-400">
-                        Add promotional visual cards to delight shoppers exploring this category menu.
-                      </p>
+                      <div className="space-y-1">
+                        <p className="text-xs text-stone-600 font-semibold">No promotional banners yet</p>
+                        <p className="text-[11px] text-stone-400">
+                          Highlight featured collections with visual cards in this category dropdown.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={openAddBannerModal}
+                        style={{ backgroundColor: 'var(--theme-primary, #85583f)' }}
+                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:brightness-95 cursor-pointer"
+                      >
+                        <HiOutlinePlus className="w-3.5 h-3.5" />
+                        Add First Banner
+                      </button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                       {promoBanners.map((banner, index) => {
                         const img =
                           banner.image?.url ||
@@ -1500,37 +1596,38 @@ export default function NavigationMenusView() {
                           <div
                             key={index}
                             onClick={() => openEditBannerModal(banner, index)}
-                            className="rounded-xl border border-stone-200 bg-stone-50/50 p-3 space-y-2.5 relative group overflow-hidden cursor-pointer hover:border-[#85583f]/40 hover:shadow-xs transition-all"
+                            className="rounded-xl border border-stone-200/90 bg-white overflow-hidden group cursor-pointer hover:border-[#85583f]/40 hover:shadow-xs transition-all"
                           >
-                            <div className="w-full h-32 rounded-xl overflow-hidden relative">
+                            <div className="w-full h-36 bg-stone-100 overflow-hidden relative">
                               <AdminImage
                                 src={img}
-                                alt=""
-                                className="w-full h-full object-cover rounded-xl group-hover:scale-102 transition-transform duration-300"
+                                alt={banner.title || ''}
+                                className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
                                 containerClassName="w-full h-full"
-                                rounded="rounded-xl"
                                 textClassName="text-xs font-semibold text-stone-400 select-none"
                               />
+                              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-2xs text-[10px] font-semibold text-white tabular-nums">
+                                #{index + 1}
+                              </span>
                             </div>
 
-                            <div>
-                              <h4 className="text-xs font-bold text-stone-900 truncate group-hover:text-[#85583f] transition-colors">
+                            <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                              <h4 className="text-xs font-semibold text-stone-800 truncate group-hover:text-[#85583f] transition-colors">
                                 {banner.title || 'Untitled Banner'}
                               </h4>
-                            </div>
-
-                            <div
-                              className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-stone-200/60"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <EditActionButton
-                                title="Edit Banner"
-                                onClick={() => openEditBannerModal(banner, index)}
-                              />
-                              <DeleteActionButton
-                                title="Delete Banner"
-                                onClick={() => handleDeletePromoBanner(index)}
-                              />
+                              <div
+                                className="flex items-center gap-1 shrink-0"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <EditActionButton
+                                  title="Edit Banner"
+                                  onClick={() => openEditBannerModal(banner, index)}
+                                />
+                                <DeleteActionButton
+                                  title="Delete Banner"
+                                  onClick={() => handleDeletePromoBanner(index)}
+                                />
+                              </div>
                             </div>
                           </div>
                         );
@@ -1541,135 +1638,170 @@ export default function NavigationMenusView() {
               )}
 
               {/* ──────────────────────────────────────────────────────── */}
-              {/* TAB 3: LIVE MEGA-MENU OVERVIEW (See all columns + banners)*/}
+              {/* TAB 3: LIVE MEGA-MENU WYSIWYG PREVIEW                    */}
               {/* ──────────────────────────────────────────────────────── */}
               {activeTab === 'preview' && (
-                <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
-                    <div>
-                      <h3 className="text-sm font-bold text-stone-900">
-                        {selectedCategory.name} — Storefront Mega-Menu Overview
-                      </h3>
-                      <p className="text-[11px] text-stone-500">
-                        Visual snapshot of visible sections, links, and promotional banners. Click any item to edit it directly.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={openAddSectionModal}
-                        className="px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
-                      >
-                        + Section
-                      </button>
-                      <button
-                        type="button"
-                        onClick={openAddBannerModal}
-                        className="px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
-                      >
-                        + Banner
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                    <div className={`${promoBanners.length > 0 ? 'xl:col-span-8' : 'xl:col-span-12'} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4`}>
-                      {sections.filter((s) => (s.status || 'active') === 'active').length === 0 ? (
-                        <div className="col-span-full py-10 text-center text-xs text-stone-400 border border-dashed border-stone-200 rounded-xl">
-                          No active sections to display.
-                        </div>
-                      ) : (
-                        sections
-                          .filter((s) => (s.status || 'active') === 'active')
-                          .map((sec) => {
-                            const activeLinks = (itemsBySection[sec._id] || []).filter(
-                              (it) => (it.status || 'active') === 'active'
-                            );
-                            return (
-                              <div key={sec._id} className="rounded-xl border border-stone-100 bg-stone-50/50 p-3.5 space-y-2.5">
-                                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-stone-200/70">
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditSectionModal(sec)}
-                                    className="text-xs font-bold uppercase tracking-wider text-stone-900 hover:text-[var(--theme-primary,#85583f)] text-left truncate cursor-pointer"
-                                  >
-                                    {sec.title}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => openAddMenuItemModal(sec._id)}
-                                    className="text-[11px] font-semibold text-[var(--theme-primary,#85583f)] hover:underline shrink-0 cursor-pointer"
-                                  >
-                                    + Add
-                                  </button>
-                                </div>
-                                {activeLinks.length === 0 ? (
-                                  <p className="text-[11px] text-stone-400 italic">No active links</p>
-                                ) : (
-                                  <ul className="space-y-1.5">
-                                    {activeLinks.map((it) => (
-                                      <li key={it._id}>
-                                        <button
-                                          type="button"
-                                          onClick={() => openEditMenuItemModal(it)}
-                                          className="w-full flex items-center gap-2 text-left text-xs text-stone-700 hover:text-[var(--theme-primary,#85583f)] py-0.5 cursor-pointer"
-                                        >
-                                          {it.icon?.url ? (
-                                            <AdminImage
-                                              src={it.icon.url}
-                                              alt=""
-                                              className="w-4 h-4 object-contain rounded shrink-0"
-                                              containerClassName="w-4 h-4 shrink-0"
-                                            />
-                                          ) : (
-                                            <span className="w-1.5 h-1.5 rounded-full bg-stone-300 shrink-0" />
-                                          )}
-                                          <span className="truncate">{it.title}</span>
-                                        </button>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                )}
-                              </div>
-                            );
-                          })
-                      )}
+                <div className="rounded-2xl border border-stone-200/90 bg-stone-100/60 p-4 sm:p-5 space-y-4">
+                  {/* Mock Storefront Header Strip */}
+                  <div className="rounded-xl bg-white border border-stone-200/90 shadow-xs overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                        Storefront Navbar Preview
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={openAddSectionModal}
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-stone-200/90 bg-white hover:bg-stone-50 hover:border-stone-300 text-xs font-semibold text-stone-700 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          <HiOutlinePlus className="w-3.5 h-3.5 text-stone-500" />
+                          <span>Add Section</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={openAddBannerModal}
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-stone-200/90 bg-white hover:bg-stone-50 hover:border-stone-300 text-xs font-semibold text-stone-700 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          <HiOutlinePlus className="w-3.5 h-3.5 text-stone-500" />
+                          <span>Add Banner</span>
+                        </button>
+                      </div>
                     </div>
 
-                    {promoBanners.length > 0 && (
-                      <div className="xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
-                        {promoBanners.map((b, i) => {
-                          const bImg = b.image?.url || (typeof b.image === 'string' ? b.image : '');
+                    {/* Horizontal Top Nav Bar (Interactive) */}
+                    <div className="px-5 py-3 border-b border-stone-100 flex items-center justify-center flex-wrap gap-x-6 gap-y-2">
+                      {categories
+                        .filter((c) => (c.status || 'active') === 'active')
+                        .map((c) => {
+                          const isCurrent = c._id === selectedCategory._id;
                           return (
-                            <div
-                              key={i}
-                              onClick={() => openEditBannerModal(b, i)}
-                              className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50 cursor-pointer hover:shadow-xs transition-all group"
+                            <button
+                              key={c._id}
+                              type="button"
+                              onClick={() => setSelectedCategory(c)}
+                              style={
+                                isCurrent
+                                  ? {
+                                      color: 'var(--theme-primary, #85583f)',
+                                      borderBottomColor: 'var(--theme-primary, #85583f)',
+                                    }
+                                  : undefined
+                              }
+                              className={`text-[11px] font-semibold uppercase tracking-wider pb-1 border-b-2 transition-colors cursor-pointer ${
+                                isCurrent ? '' : 'border-transparent text-stone-500 hover:text-stone-800'
+                              }`}
                             >
-                              <div className="h-28 w-full overflow-hidden">
-                                <AdminImage
-                                  src={bImg}
-                                  alt={b.title || ''}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                  containerClassName="w-full h-full"
-                                />
-                              </div>
-                              <div className="px-3 py-2 bg-white">
-                                <p className="text-xs font-semibold text-stone-800 truncate">{b.title || 'Promo Banner'}</p>
-                              </div>
-                            </div>
+                              {c.name}
+                            </button>
                           );
                         })}
+                    </div>
+
+                    {/* Simulated Dropdown Content */}
+                    <div className="p-5 sm:p-6 bg-white">
+                      {selectedCategory.status !== 'active' && (
+                        <div className="mb-4 px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-200/80 text-[11px] text-amber-800 font-medium">
+                          This category is currently hidden from the storefront navigation bar. Toggle &ldquo;Show in Menu&rdquo; above to publish it.
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                        <div className={`${promoBanners.length > 0 ? 'xl:col-span-8' : 'xl:col-span-12'} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5`}>
+                          {sections.filter((s) => (s.status || 'active') === 'active').length === 0 ? (
+                            <div className="col-span-full py-10 text-center text-xs text-stone-400 border border-dashed border-stone-200 rounded-xl">
+                              No visible sections to display in this dropdown.
+                            </div>
+                          ) : (
+                            sections
+                              .filter((s) => (s.status || 'active') === 'active')
+                              .map((sec) => {
+                                const activeLinks = (itemsBySection[sec._id] || []).filter(
+                                  (it) => (it.status || 'active') === 'active'
+                                );
+                                return (
+                                  <div key={sec._id} className="space-y-2.5">
+                                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-stone-200/70">
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditSectionModal(sec)}
+                                        className="text-[11px] font-bold uppercase tracking-wider text-stone-900 hover:text-[var(--theme-primary,#85583f)] text-left truncate cursor-pointer"
+                                      >
+                                        {sec.title}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => openAddMenuItemModal(sec._id)}
+                                        className="text-[10px] font-semibold text-stone-400 hover:text-[var(--theme-primary,#85583f)] shrink-0 cursor-pointer"
+                                      >
+                                        + Link
+                                      </button>
+                                    </div>
+                                    {activeLinks.length === 0 ? (
+                                      <p className="text-[11px] text-stone-400 italic">No visible links</p>
+                                    ) : (
+                                      <ul className="space-y-2">
+                                        {activeLinks.map((it) => (
+                                          <li key={it._id}>
+                                            <button
+                                              type="button"
+                                              onClick={() => openEditMenuItemModal(it)}
+                                              className="w-full flex items-center gap-2 text-left text-xs text-stone-600 hover:text-[var(--theme-primary,#85583f)] transition-colors cursor-pointer"
+                                            >
+                                              {it.icon?.url && (
+                                                <AdminImage
+                                                  src={it.icon.url}
+                                                  alt=""
+                                                  className="w-4 h-4 object-contain rounded shrink-0"
+                                                  containerClassName="w-4 h-4 shrink-0"
+                                                />
+                                              )}
+                                              <span className="truncate">{it.title}</span>
+                                            </button>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </div>
+                                );
+                              })
+                          )}
+                        </div>
+
+                        {promoBanners.length > 0 && (
+                          <div className="xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
+                            {promoBanners.map((b, i) => {
+                              const bImg = b.image?.url || (typeof b.image === 'string' ? b.image : '');
+                              return (
+                                <div
+                                  key={i}
+                                  onClick={() => openEditBannerModal(b, i)}
+                                  className="rounded-xl border border-stone-200/80 overflow-hidden bg-stone-50 cursor-pointer hover:shadow-xs transition-all group"
+                                >
+                                  <div className="h-28 w-full overflow-hidden">
+                                    <AdminImage
+                                      src={bImg}
+                                      alt={b.title || ''}
+                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                      containerClassName="w-full h-full"
+                                    />
+                                  </div>
+                                  <div className="px-3 py-2 bg-white">
+                                    <p className="text-xs font-semibold text-stone-800 truncate">{b.title || 'Promo Banner'}</p>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
               )}
-
             </>
           ) : (
             <div className="py-24 text-center text-xs text-stone-400 bg-white rounded-2xl border border-stone-200">
-              Select a category on the left to manage its navigation menu.
+              Select a category on the left to configure its navigation dropdown.
             </div>
           )}
         </main>
@@ -1772,7 +1904,7 @@ export default function NavigationMenusView() {
                   </div>
                 </div>
 
-                <footer className="flex items-center justify-end gap-2 border-t border-stone-100 p-4 bg-stone-50/50">
+                <footer className="flex items-center justify-end gap-2 border-t border-stone-100 p-4 bg-stone-50/50 rounded-b-2xl">
                   <button
                     type="button"
                     disabled={savingModal}
@@ -2035,7 +2167,7 @@ export default function NavigationMenusView() {
                   </div>
                 </div>
 
-                <footer className="flex items-center justify-end gap-2 border-t border-stone-100 p-4 bg-stone-50/50">
+                <footer className="flex items-center justify-end gap-2 border-t border-stone-100 p-4 bg-stone-50/50 rounded-b-2xl">
                   <button
                     type="button"
                     disabled={savingModal}
@@ -2106,7 +2238,7 @@ export default function NavigationMenusView() {
                           data: { ...prev.data, title: e.target.value },
                         }))
                       }
-                      className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:outline-none focus:border-[#85583f]"
+                      className="w-full h-[42px] rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs sm:text-[13px] text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#85583f] transition-all shadow-2xs"
                     />
                   </label>
 
@@ -2167,7 +2299,7 @@ export default function NavigationMenusView() {
                   </div>
                 </div>
 
-                <footer className="flex items-center justify-end gap-2 border-t border-stone-100 p-4 bg-stone-50/50">
+                <footer className="flex items-center justify-end gap-2 border-t border-stone-100 p-4 bg-stone-50/50 rounded-b-2xl">
                   <button
                     type="button"
                     disabled={savingModal}

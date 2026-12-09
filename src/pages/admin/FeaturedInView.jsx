@@ -5,6 +5,7 @@ import {
   HiOutlineBan,
   HiOutlineUpload,
   HiOutlineTrash,
+  HiOutlineExternalLink,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
@@ -29,8 +30,16 @@ const INITIAL_FORM = {
   name: '',
   logoUrl: '',
   logoKey: '',
+  linkUrl: '',
   status: 'active',
 };
+
+function normalizePreviewUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|\/)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
 
 export default function FeaturedInView() {
   const confirm = useConfirm();
@@ -139,6 +148,7 @@ export default function FeaturedInView() {
       name: item.name || '',
       logoUrl: item.logo?.url || '',
       logoKey: item.logo?.key || '',
+      linkUrl: item.linkUrl || '',
       status: item.status === 'inactive' ? 'inactive' : 'active',
     });
     setIsModalOpen(true);
@@ -191,6 +201,7 @@ export default function FeaturedInView() {
         url: trimmedUrl,
         key: formData.logoKey || '',
       },
+      linkUrl: String(formData.linkUrl || '').trim(),
       status: formData.status,
     };
 
@@ -398,6 +409,7 @@ export default function FeaturedInView() {
                 <TableSrNoHeader className="py-3 px-2 text-center whitespace-nowrap w-14" />
                 <th className="py-3 px-3">Logo Preview</th>
                 <th className="py-3 px-3">Publication Name</th>
+                <th className="py-3 px-3">Link</th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 pl-3 pr-4 text-right">Actions</th>
               </tr>
@@ -405,13 +417,13 @@ export default function FeaturedInView() {
             <tbody className="divide-y divide-stone-100 text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-stone-400">
+                  <td colSpan={7} className="py-12 text-center text-stone-400">
                     Loading Featured In publications...
                   </td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-stone-400">
+                  <td colSpan={7} className="py-12 text-center text-stone-400">
                     No publication logos added yet.
                   </td>
                 </tr>
@@ -450,6 +462,22 @@ export default function FeaturedInView() {
                       </div>
                     </td>
                     <td className="py-3 px-3 font-semibold text-stone-900">{item.name}</td>
+                    <td className="py-3 px-3 max-w-[220px]" onClick={(e) => e.stopPropagation()}>
+                      {item.linkUrl ? (
+                        <a
+                          href={normalizePreviewUrl(item.linkUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 max-w-full text-[#8b6f4e] hover:underline"
+                          title={item.linkUrl}
+                        >
+                          <span className="truncate">{item.linkUrl}</span>
+                          <HiOutlineExternalLink className="w-3.5 h-3.5 shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-stone-400">—</span>
+                      )}
+                    </td>
                     <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
                       <ToggleSwitch
                         checked={item.status === 'active'}
@@ -498,7 +526,21 @@ export default function FeaturedInView() {
                       />
                     )}
                   </div>
-                  <p className="text-sm font-semibold text-stone-900 truncate">{item.name}</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-stone-900 truncate">{item.name}</p>
+                    {item.linkUrl && (
+                      <a
+                        href={normalizePreviewUrl(item.linkUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 text-[11px] text-[#8b6f4e] hover:underline max-w-[180px]"
+                      >
+                        <span className="truncate">{item.linkUrl}</span>
+                        <HiOutlineExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <div onClick={(e) => e.stopPropagation()}>
                   <ToggleSwitch
@@ -593,6 +635,31 @@ export default function FeaturedInView() {
                 </button>
               </div>
             </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-stone-700">
+                Article / Redirect Link <span className="font-normal text-stone-400">(Optional)</span>
+              </label>
+              {formData.linkUrl?.trim() && (
+                <a
+                  href={normalizePreviewUrl(formData.linkUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8b6f4e] hover:underline"
+                >
+                  Test Link <HiOutlineExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+            <input
+              type="text"
+              value={formData.linkUrl}
+              onChange={(e) => setFormData((prev) => ({ ...prev, linkUrl: e.target.value }))}
+              placeholder="https://forbes.com/article-url or /collections"
+              className="w-full h-10 px-3 text-xs rounded-xl border border-stone-200 focus:outline-none focus:border-[#8b6f4e]"
+            />
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5">

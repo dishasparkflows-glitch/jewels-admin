@@ -35,9 +35,9 @@ export default function StepperNav() {
   } = useAddJewelryProductContext();
 
   return (
-    <div className="md:sticky md:top-14 z-20 bg-[#f8fafc]/95 backdrop-blur-md pt-0.5 pb-2.5 space-y-2.5 sm:space-y-3">
-      {/* ─── Top Bar (Title & Actions Matching Screenshot) ───────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-[#eee8df] shadow-2xs">
+    <div className="md:sticky md:top-14 z-20 bg-[#f8fafc]/95 backdrop-blur-md pt-0.5 pb-2 space-y-2">
+      {/* ─── Top Bar (Title & Actions) ───────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white px-3.5 py-2.5 sm:px-4 rounded-xl border border-stone-200/80 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             type="button"
@@ -181,7 +181,7 @@ export default function StepperNav() {
       </div>
 
       {/* ─── Stepper Wizard Bar ─────────── */}
-      <div className="bg-white rounded-2xl border border-[#eee8df] p-1.5 sm:p-2.5 shadow-2xs">
+      <div className="bg-white rounded-xl border border-stone-200/80 p-1.5 shadow-2xs">
         <div
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           className="flex items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:gap-2 sm:items-center"

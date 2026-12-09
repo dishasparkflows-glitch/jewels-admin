@@ -356,4 +356,9 @@ export const happyClientsAPI = {
   bulkDelete: (ids) => api.post('/happy-clients/bulk-delete', { ids }),
 };
 
+// ─── Ornate ERP ─────────────────────────────────────────
+export const ornateAPI = {
+  applyMarkupPrices: (data) => api.post('/ornate/apply-markup', data, { timeout: 120000 }),
+};
+
 

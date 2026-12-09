@@ -2035,6 +2035,20 @@ export default function AddJewelryProduct() {
     toast.success(`Set primary image for ${colorName}`);
   };
 
+  const handleReorderMedia = (colorName, fromIndex, toIndex) => {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    setMediaImages((prev) => {
+      const current = [...(prev[colorName] || [])];
+      if (fromIndex >= current.length || toIndex >= current.length) return prev;
+      const [moved] = current.splice(fromIndex, 1);
+      current.splice(toIndex, 0, moved);
+      return {
+        ...prev,
+        [colorName]: current,
+      };
+    });
+  };
+
   const handleApplyMediaCompression = async () => {
     const isVideosOnly = compressionTab === 'videos';
     const isImagesOnly = compressionTab === 'images';
@@ -3763,6 +3777,7 @@ export default function AddJewelryProduct() {
     handleMixedMediaUpload,
     handleOpenImagePreview,
     handleSetPrimaryMedia,
+    handleReorderMedia,
     isSizeInKb,
     formatMediaSize,
     handleRemoveMedia,

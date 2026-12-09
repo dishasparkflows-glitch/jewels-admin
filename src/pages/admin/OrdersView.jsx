@@ -737,7 +737,7 @@ export default function OrdersView() {
             <>
               {/* Mobile Order Cards (< md) */}
               <div className="md:hidden divide-y divide-stone-100">
-                <div className="px-3.5 py-2.5 bg-stone-50 border-b border-stone-200/80 flex items-center justify-between text-[11px] font-bold text-stone-600 uppercase tracking-wider">
+                <div className="px-3.5 py-2.5 bg-[#eef2f6] border-b border-stone-200/80 flex items-center justify-between text-[11px] font-bold text-stone-700 uppercase tracking-wider">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -973,17 +973,17 @@ export default function OrdersView() {
 
               <table className="hidden md:table w-full text-left border-collapse min-w-[900px]">
                 <thead>
-                  <tr className="border-b border-stone-200/90 bg-stone-50/90 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-                    <th className="py-3 pl-4 pr-1 w-9 text-center">
+                  <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
+                    <th className="py-3 pl-4 pr-1 w-8">
                       <input
                         type="checkbox"
                         checked={isAllSelected}
                         onChange={handleSelectAll}
-                        className="w-4 h-4 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e]"
+                        className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e]"
                         title="Select all on this page"
                       />
                     </th>
-                    <th className="py-3 px-2.5 text-center w-12 whitespace-nowrap">#</th>
+                    <th className="py-3 px-2 text-center w-12 whitespace-nowrap">SR NO</th>
                     <th className="py-3 px-3 whitespace-nowrap">Order</th>
                     <th className="py-3 px-3 whitespace-nowrap">Customer</th>
                     <th className="py-3 px-3 whitespace-nowrap">Items</th>

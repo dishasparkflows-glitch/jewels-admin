@@ -41,7 +41,6 @@ const EXTRA_ALIASES = {
   '/stores': ['stores', 'store locator', 'showroom', 'boutique', 'branch', 'state', 'city', 'area'],
   '/celebrate-gifts': ['celebrate', 'gifts', 'celebrate & gifts', 'gifting', 'featured'],
   '/coupons': ['coupons', 'coupon', 'offers', 'offer', 'discounts', 'discount', 'promo code', 'voucher'],
-  '/birthstones': ['birthstones', 'birthstone', 'months'],
   '/marketing/before-after': ['before after', 'lookare', 'transformation'],
   '/gallery': ['gallery', 'media gallery', 'media', 'photos', 'images', 'assets', 'uploads'],
   '/themes': ['themes', 'theme', 'color scheme', 'media mapping', 'appearance'],

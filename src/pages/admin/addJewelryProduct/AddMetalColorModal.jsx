@@ -1,5 +1,6 @@
+import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { HiOutlineX } from 'react-icons/hi';
+import { HiOutlineExternalLink, HiOutlineX } from 'react-icons/hi';
 import { getSphereStyle } from './metalColorHelpers';
 import { useAddJewelryProductContext } from './AddJewelryProductContext';
 
@@ -67,6 +68,18 @@ export default function AddMetalColorModal() {
               );
             })}
           </div>
+        </div>
+
+        <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-stone-400">Missing a metal color?</span>
+          <Link
+            to="/metal-color?action=add"
+            onClick={() => setIsAddColorModalOpen(false)}
+            className="inline-flex items-center gap-1 font-semibold text-[#8b6f4e] hover:underline"
+          >
+            <span>Open Color Master</span>
+            <HiOutlineExternalLink className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
     </div>,

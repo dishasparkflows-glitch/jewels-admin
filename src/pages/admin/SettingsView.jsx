@@ -229,6 +229,8 @@ export default function SettingsView() {
     panCode: '',
     playStoreUrl: '',
     appStoreUrl: '',
+    googleReviewUrl: '',
+    trustpilotReviewUrl: '',
     manufacturer: '',
     countryOfOrigin: '',
     certificateImageUrl: '',
@@ -393,6 +395,8 @@ export default function SettingsView() {
         panCode: bDetails.panCode ?? '',
         playStoreUrl: bDetails.playStoreUrl ?? '',
         appStoreUrl: bDetails.appStoreUrl ?? '',
+        googleReviewUrl: bDetails.googleReviewUrl ?? '',
+        trustpilotReviewUrl: bDetails.trustpilotReviewUrl ?? '',
         manufacturer: bDetails.manufacturer ?? '',
         countryOfOrigin: bDetails.countryOfOrigin ?? '',
         certificateImageUrl: data.certificateImage?.url ?? '',
@@ -455,6 +459,8 @@ export default function SettingsView() {
         panCode: bDetails.panCode ?? '',
         playStoreUrl: bDetails.playStoreUrl ?? settings.playStoreUrl ?? '',
         appStoreUrl: bDetails.appStoreUrl ?? settings.appStoreUrl ?? '',
+        googleReviewUrl: bDetails.googleReviewUrl ?? settings.googleReviewUrl ?? '',
+        trustpilotReviewUrl: bDetails.trustpilotReviewUrl ?? settings.trustpilotReviewUrl ?? '',
         manufacturer: bDetails.manufacturer ?? '',
         countryOfOrigin: bDetails.countryOfOrigin ?? '',
         certificateImageUrl: settings.certificateImage?.url ?? '',
@@ -646,6 +652,8 @@ export default function SettingsView() {
           panCode: businessForm.panCode,
           playStoreUrl: businessForm.playStoreUrl,
           appStoreUrl: businessForm.appStoreUrl,
+          googleReviewUrl: String(businessForm.googleReviewUrl || '').trim(),
+          trustpilotReviewUrl: String(businessForm.trustpilotReviewUrl || '').trim(),
           manufacturer: businessForm.manufacturer,
           countryOfOrigin: businessForm.countryOfOrigin,
           bankName: businessForm.bankName,
@@ -1116,7 +1124,7 @@ export default function SettingsView() {
             <div
               key={box.id}
               onClick={() => (box.route ? navigate(box.route) : handleOpenModal(box.id))}
-              className="group relative flex flex-col justify-between rounded-xl border border-stone-200/90 bg-white p-4 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] hover:shadow-md transition-all duration-200 cursor-pointer"
+              className="group relative flex flex-col justify-between rounded-xl border border-[var(--theme-primary,#8b6f4e)] bg-white p-4 shadow-2xs hover:ring-1 hover:ring-[var(--theme-primary,#8b6f4e)]/40 hover:shadow-md transition-all duration-200 cursor-pointer"
             >
               <div>
                 {/* Top Row: Icon + Right Chevron */}
@@ -1669,6 +1677,60 @@ export default function SettingsView() {
                           placeholder="https://apps.apple.com/app/..."
                           value={businessForm.appStoreUrl}
                           onChange={(e) => setBusinessForm({ ...businessForm, appStoreUrl: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-xs font-bold text-stone-800">Google Review Link</label>
+                          {businessForm.googleReviewUrl?.trim() && (
+                            <a
+                              href={
+                                /^https?:\/\//i.test(businessForm.googleReviewUrl.trim())
+                                  ? businessForm.googleReviewUrl.trim()
+                                  : `https://${businessForm.googleReviewUrl.trim()}`
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8b6f4e] hover:underline"
+                            >
+                              Test <HiOutlineExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                        <input
+                          type="url"
+                          placeholder="https://g.page/r/.../review or https://share.google/..."
+                          value={businessForm.googleReviewUrl}
+                          onChange={(e) => setBusinessForm({ ...businessForm, googleReviewUrl: e.target.value })}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-xs font-bold text-stone-800">Trustpilot Review Link</label>
+                          {businessForm.trustpilotReviewUrl?.trim() && (
+                            <a
+                              href={
+                                /^https?:\/\//i.test(businessForm.trustpilotReviewUrl.trim())
+                                  ? businessForm.trustpilotReviewUrl.trim()
+                                  : `https://${businessForm.trustpilotReviewUrl.trim()}`
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8b6f4e] hover:underline"
+                            >
+                              Test <HiOutlineExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                        <input
+                          type="url"
+                          placeholder="https://www.trustpilot.com/review/yourbrand.com"
+                          value={businessForm.trustpilotReviewUrl}
+                          onChange={(e) => setBusinessForm({ ...businessForm, trustpilotReviewUrl: e.target.value })}
                           className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
                         />
                       </div>

@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import toast from 'react-hot-toast';
 import useSelection from './useSelection';
-import usePagination from './usePagination';
 import { useAdminPageSize } from '../utils/adminPagination';
 import { extractListItems, extractPaginationTotal } from '../utils/apiHelpers';
 import { getCachedData, setCachedData, clearRequestCache, isAbortError } from '../utils/requestCache';
@@ -139,7 +138,21 @@ export default function useAdminList({
   );
 
   const displayedItems = filterItems ? filterItems(items, search) : items;
-  const pagination = usePagination(displayedItems, pageSize, serverTotal);
+  const isServerSide = serverTotal !== null && serverTotal !== undefined;
+  const isFilteredClientSide = Boolean(filterItems && displayedItems.length !== items.length);
+  const totalItems =
+    isServerSide && !isFilteredClientSide ? Number(serverTotal) : displayedItems.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+
+  useEffect(() => {
+    if (!loading && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [loading, currentPage, totalPages]);
+
+  const paginatedItems = isServerSide
+    ? displayedItems
+    : displayedItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return {
     items,
@@ -150,13 +163,20 @@ export default function useAdminList({
     setSearch,
     currentPage,
     setCurrentPage,
+    goToPage: setCurrentPage,
     pageSize,
     setPageSize,
+    totalPages,
+    totalItems,
+    paginatedItems,
+    paginatedSections: paginatedItems,
+    paginatedData: paginatedItems,
+    currentData: paginatedItems,
+    data: paginatedItems,
     serverTotal,
     setServerTotal,
     fetchList,
     invalidateAndRefetch,
-    ...pagination,
     ...selection,
   };
 }

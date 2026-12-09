@@ -33,7 +33,6 @@ const {
   SettingsView,
   InstagramPostsView,
   HappyClientsView,
-  BirthstonePortfolioView,
   SeasonalEffectsView,
   FeaturedInView,
   CouponsView,
@@ -228,7 +227,6 @@ function App() {
             <Route path="/banners/:typeKey/edit/:bannerId" element={<BannersView />} />
             <Route path="/celebrate-gifts" element={<CelebrateGiftsView />} />
             <Route path="/coupons" element={<CouponsView />} />
-            <Route path="/birthstones" element={<BirthstonePortfolioView />} />
             <Route path="/seasonal-effects" element={<SeasonalEffectsView />} />
             <Route path="/featured-in" element={<FeaturedInView />} />
             <Route path="/marketing/before-after" element={<BeforeAfterView />} />
