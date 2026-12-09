@@ -112,6 +112,7 @@ const DynamicModuleView = () => {
   const [selectedIds, setSelectedIds] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
+  const [categoryModalTab, setCategoryModalTab] = useState('details');
 
   const abortControllerRef = useRef(null);
   const activePathnameRef = useRef(pathname);
@@ -253,6 +254,7 @@ const DynamicModuleView = () => {
       }
       setFormData(defaults);
       setUploadingBannerIndex(null);
+      setCategoryModalTab('details');
       setIsModalOpen(true);
 
       if (isCategoryPage) {
@@ -268,6 +270,7 @@ const DynamicModuleView = () => {
   const handleOpenEdit = (row) => {
     nextOrderReqRef.current += 1;
     setEditingRecord(row);
+    setCategoryModalTab('details');
     const initial = {};
     if (isCategoryPage) {
       initial.status = row.status ?? 'active';
@@ -691,6 +694,12 @@ const DynamicModuleView = () => {
 
       // Ensure proper structure for categories
       if (cleanEndpoint === '/categories') {
+        if (!String(payload.name || '').trim()) {
+          setSaving(false);
+          setCategoryModalTab('details');
+          toast.error('Category Name is required');
+          return;
+        }
         payload.themeId = payload.themeId || null;
         payload.type = (payload.type || 'category').toLowerCase();
         if (!editingRecord && (payload.order === '' || payload.order === undefined || payload.order === null)) {
@@ -1988,9 +1997,9 @@ const DynamicModuleView = () => {
         >
           <div
             className={`bg-[#fcfbf9] rounded-2xl sm:rounded-3xl ${isCategoryPage
-                ? 'max-w-6xl flex flex-col overflow-hidden'
+                ? 'max-w-4xl flex flex-col overflow-hidden'
                 : 'max-w-lg p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto'
-              } w-full shadow-2xl border border-stone-200 animate-in fade-in zoom-in duration-200 max-h-[92vh]`}
+              } w-full shadow-2xl border border-stone-200 animate-in fade-in zoom-in duration-200 max-h-[90vh]`}
             onClick={(e) => e.stopPropagation()}
           >
             {isCategoryPage ? (
@@ -2042,181 +2051,313 @@ const DynamicModuleView = () => {
               </div>
             )}
 
-            {isCategoryPage ? (
-              <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-4 sm:space-y-5">
-                  {/* ─── PART 1: CATEGORY DETAILS ─── */}
-                  <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-stone-100 text-stone-700 text-xs font-bold flex items-center justify-center border border-stone-300 shadow-2xs shrink-0">
-                        1
-                      </span>
-                      <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                        Category details
-                      </h4>
-                    </div>
+            {isCategoryPage ? (() => {
+              const promoBannerCount = Array.isArray(formData.promoBanners) ? formData.promoBanners.length : 0;
+              const sizingRules = Array.isArray(formData.sizingConfig)
+                ? formData.sizingConfig
+                : formData.sizingConfig && typeof formData.sizingConfig === 'object'
+                  ? [formData.sizingConfig]
+                  : [];
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-start pt-1">
-                      {/* Category Name */}
-                      <div>
-                        <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
-                          Category Name <span className="text-rose-500 font-bold">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Rings, Necklaces, Bracelets"
-                          value={formData.name || ''}
-                          onChange={(e) =>
-                            setFormData((prev) => ({ ...prev, name: e.target.value }))
+              const iconUrlCheck = typeof formData.icon === 'object' ? formData.icon?.url || '' : formData.icon || '';
+              const bannerUrlCheck = typeof formData.banner === 'object' ? formData.banner?.url || '' : formData.banner || '';
+              const sizeChartUrlCheck = typeof formData.sizeChart === 'object' ? formData.sizeChart?.url || '' : formData.sizeChart || '';
+              const mediaUploadedCount = [iconUrlCheck, bannerUrlCheck, sizeChartUrlCheck].filter((u) => Boolean(String(u || '').trim())).length;
+
+              const categoryTabs = [
+                { id: 'details', label: 'General Details' },
+                { id: 'media', label: 'Media & Size Chart', badge: `${mediaUploadedCount}/3` },
+                { id: 'banners', label: 'Promo Banners', badge: promoBannerCount > 0 ? String(promoBannerCount) : null },
+                { id: 'sizing', label: 'Sizing Rules', badge: sizingRules.length > 0 ? String(sizingRules.length) : null },
+              ];
+              const activeTabIdx = Math.max(0, categoryTabs.findIndex((t) => t.id === categoryModalTab));
+
+              const updateSizingRule = (idx, updater) => {
+                setFormData((prev) => {
+                  const list = Array.isArray(prev.sizingConfig)
+                    ? [...prev.sizingConfig]
+                    : prev.sizingConfig && typeof prev.sizingConfig === 'object'
+                      ? [prev.sizingConfig]
+                      : [];
+                  const current = list[idx] || {};
+                  list[idx] = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
+                  return { ...prev, sizingConfig: list };
+                });
+              };
+
+              const addSizingRule = () => {
+                setFormData((prev) => {
+                  const list = Array.isArray(prev.sizingConfig)
+                    ? [...prev.sizingConfig]
+                    : prev.sizingConfig && typeof prev.sizingConfig === 'object'
+                      ? [prev.sizingConfig]
+                      : [];
+                  list.push({
+                    _isNew: true,
+                    sizeType: '',
+                    isScalable: true,
+                    sizeLabel: 'Size',
+                    baseSize: 7.0,
+                    stepSize: 1.0,
+                    percentPerStep: 2.5,
+                  });
+                  return { ...prev, sizingConfig: list };
+                });
+              };
+
+              const removeSizingRule = (idx) => {
+                setFormData((prev) => {
+                  const list = Array.isArray(prev.sizingConfig) ? [...prev.sizingConfig] : [];
+                  if (list.length <= 1) return prev;
+                  list.splice(idx, 1);
+                  return { ...prev, sizingConfig: list };
+                });
+              };
+
+              return (
+                <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+                  {/* ─── HORIZONTAL TAB NAVIGATION ─── */}
+                  <div className="px-5 sm:px-7 bg-white border-b border-stone-200/80 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
+                    {categoryTabs.map((tab) => {
+                      const isActive = categoryModalTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setCategoryModalTab(tab.id)}
+                          style={
+                            isActive
+                              ? { borderBottomColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)', color: '#1c1917' }
+                              : undefined
                           }
-                          className="w-full h-11 px-4 text-xs sm:text-sm font-medium text-stone-900 bg-white border border-stone-200 rounded-xl hover:border-stone-300 focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs placeholder:text-stone-400"
-                        />
-                      </div>
-
-                      {/* Category Type */}
-                      <div>
-                        <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
-                          Category Type
-                        </label>
-                        <Dropdown
-                          value={formData.type || 'category'}
-                          onChange={(val) =>
-                            setFormData((prev) => ({ ...prev, type: val }))
-                          }
-                          options={[
-                            { value: 'category', label: 'Category' },
-                            { value: 'collection', label: 'Collection' },
-                          ]}
-                          placeholder="Select Category Type"
-                          size="field"
-                          buttonClassName="w-full h-11 px-4 rounded-xl border border-stone-200 hover:border-stone-300 bg-white text-stone-900 text-xs sm:text-sm font-medium shadow-2xs flex items-center justify-between"
-                        />
-                      </div>
-
-                      {/* Display Order */}
-                      <div>
-                        <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
-                          Display Order
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          placeholder="0"
-                          value={formData.order !== undefined && formData.order !== null ? formData.order : ''}
-                          onChange={(e) =>
-                            setFormData((prev) => ({
-                              ...prev,
-                              order: e.target.value === '' ? '' : Number(e.target.value),
-                            }))
-                          }
-                          className="w-full h-11 px-4 text-xs sm:text-sm font-medium text-stone-900 bg-white border border-stone-200 rounded-xl hover:border-stone-300 focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs placeholder:text-stone-400"
-                        />
-                      </div>
-
-                      {/* Category Status Toggle */}
-                      <div>
-                        <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
-                          Category Status
-                        </label>
-                        <div className="h-11 flex items-center justify-between px-4 bg-white border border-stone-200 rounded-xl hover:border-stone-300 transition-colors shadow-2xs">
-                          <span className="text-xs sm:text-sm font-semibold text-stone-800">
-                            {formData.status === 'active'
-                              ? 'Active (Visible on Storefront)'
-                              : 'Inactive (Hidden)'}
-                          </span>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={formData.status === 'active'}
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                status: prev.status === 'active' ? 'inactive' : 'active',
-                              }))
-                            }
-                            style={
-                              formData.status === 'active'
-                                ? {
-                                  backgroundColor:
-                                    currentTheme?.primary || 'var(--theme-primary, #855836)',
-                                }
-                                : undefined
-                            }
-                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.status === 'active'
-                                ? 'bg-[var(--theme-primary,#855836)]'
-                                : 'bg-stone-300'
-                              }`}
-                          >
+                          className={`relative flex items-center gap-2 whitespace-nowrap px-3 sm:px-4 py-3 text-xs sm:text-[13px] border-b-2 transition-colors cursor-pointer ${
+                            isActive
+                              ? 'font-bold border-[var(--theme-primary,#8b6f4e)] text-stone-900'
+                              : 'font-medium border-transparent text-stone-500 hover:text-stone-800 hover:bg-stone-50/70'
+                          }`}
+                        >
+                          <span>{tab.label}</span>
+                          {tab.badge && (
                             <span
-                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.status === 'active'
-                                  ? 'translate-x-4'
-                                  : 'translate-x-0'
-                                }`}
-                            />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                                isActive
+                                  ? 'bg-stone-900 text-white'
+                                  : 'bg-stone-100 text-stone-600 border border-stone-200/80'
+                              }`}
+                            >
+                              {tab.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
 
-                  {/* ─── PART 2: CATEGORY IMAGES & BANNERS ─── */}
-                  <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
-                    {/* Section Header */}
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-stone-100 text-stone-700 text-xs font-bold flex items-center justify-center border border-stone-300 shadow-2xs shrink-0">
-                        2
-                      </span>
-                      <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                        Media & visual assets
-                      </h4>
-                    </div>
+                  {/* ─── ACTIVE TAB CONTENT ─── */}
+                  <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+                    {/* TAB 1: GENERAL DETAILS */}
+                    {categoryModalTab === 'details' && (
+                      <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 space-y-5 shadow-2xs">
+                        <div>
+                          <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                            General Information
+                          </h4>
+                          <p className="text-xs text-stone-500 mt-0.5">
+                            Set the category name, type, storefront ordering, and visibility status.
+                          </p>
+                        </div>
 
-                    {/* 3-Column Grid: Icon, Banner, Size Chart */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch pt-1">
-                      {/* ─── Col 1: Category Icon ─── */}
-                      {(() => {
-                        const iconVal = formData.icon;
-                        const iconUrl = typeof iconVal === 'object' ? iconVal?.url || '' : iconVal || '';
-                        const hasIcon = Boolean(iconUrl && typeof iconUrl === 'string' && iconUrl.trim().length > 0);
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-start">
+                          {/* Category Name */}
+                          <div>
+                            <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
+                              Category Name <span className="text-rose-500 font-bold">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. Rings, Necklaces, Bracelets"
+                              value={formData.name || ''}
+                              onChange={(e) =>
+                                setFormData((prev) => ({ ...prev, name: e.target.value }))
+                              }
+                              className="w-full h-11 px-4 text-xs sm:text-sm font-medium text-stone-900 bg-white border border-stone-200 rounded-xl hover:border-stone-300 focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs placeholder:text-stone-400"
+                            />
+                          </div>
 
-                        return (
-                          <div className="flex flex-col h-full">
-                            <div className="mb-2">
-                              <label className="text-xs font-bold text-stone-900 block leading-tight">
-                                Category Icon <span className="text-rose-500 font-bold">*</span>
-                              </label>
+                          {/* Category Type */}
+                          <div>
+                            <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
+                              Category Type
+                            </label>
+                            <Dropdown
+                              value={formData.type || 'category'}
+                              onChange={(val) =>
+                                setFormData((prev) => ({ ...prev, type: val }))
+                              }
+                              options={[
+                                { value: 'category', label: 'Category' },
+                                { value: 'collection', label: 'Collection' },
+                              ]}
+                              placeholder="Select Category Type"
+                              size="field"
+                              buttonClassName="w-full h-11 px-4 rounded-xl border border-stone-200 hover:border-stone-300 bg-white text-stone-900 text-xs sm:text-sm font-medium shadow-2xs flex items-center justify-between"
+                            />
+                          </div>
+
+                          {/* Display Order */}
+                          <div>
+                            <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
+                              Display Order
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="0"
+                              value={formData.order !== undefined && formData.order !== null ? formData.order : ''}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  order: e.target.value === '' ? '' : Number(e.target.value),
+                                }))
+                              }
+                              className="w-full h-11 px-4 text-xs sm:text-sm font-medium text-stone-900 bg-white border border-stone-200 rounded-xl hover:border-stone-300 focus:outline-none focus:border-[var(--theme-primary,#8b6f4e)] focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.15)] transition-all shadow-2xs placeholder:text-stone-400"
+                            />
+                          </div>
+
+                          {/* Category Status Toggle */}
+                          <div>
+                            <label className="text-xs font-semibold text-stone-700 mb-1.5 block">
+                              Category Status
+                            </label>
+                            <div className="h-11 flex items-center justify-between px-4 bg-white border border-stone-200 rounded-xl hover:border-stone-300 transition-colors shadow-2xs">
+                              <span className="text-xs sm:text-sm font-semibold text-stone-800">
+                                {formData.status === 'active'
+                                  ? 'Active (Visible on Storefront)'
+                                  : 'Inactive (Hidden)'}
+                              </span>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={formData.status === 'active'}
+                                onClick={() =>
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    status: prev.status === 'active' ? 'inactive' : 'active',
+                                  }))
+                                }
+                                style={
+                                  formData.status === 'active'
+                                    ? {
+                                      backgroundColor:
+                                        currentTheme?.primary || 'var(--theme-primary, #855836)',
+                                    }
+                                    : undefined
+                                }
+                                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.status === 'active'
+                                    ? 'bg-[var(--theme-primary,#855836)]'
+                                    : 'bg-stone-300'
+                                  }`}
+                              >
+                                <span
+                                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.status === 'active'
+                                      ? 'translate-x-4'
+                                      : 'translate-x-0'
+                                    }`}
+                                />
+                              </button>
                             </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
-                            <div className="flex-1 min-h-[148px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
-                              {uploadingField === 'icon' ? (
-                                <div className="flex flex-col items-center justify-center py-4 gap-2">
-                                  <div className="w-6 h-6 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
-                                  <span className="text-[11px] font-medium text-[#8b6f4e]">Uploading icon...</span>
+                    {/* TAB 2: MEDIA & SIZE CHART */}
+                    {categoryModalTab === 'media' && (
+                      <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 space-y-5 shadow-2xs">
+                        <div>
+                          <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                            Media &amp; Visual Assets
+                          </h4>
+                          <p className="text-xs text-stone-500 mt-0.5">
+                            Upload the navigation icon, hero banner image, and optional size chart guide.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
+                          {/* Col 1: Category Icon */}
+                          {(() => {
+                            const iconVal = formData.icon;
+                            const iconUrl = typeof iconVal === 'object' ? iconVal?.url || '' : iconVal || '';
+                            const hasIcon = Boolean(iconUrl && typeof iconUrl === 'string' && iconUrl.trim().length > 0);
+
+                            return (
+                              <div className="flex flex-col h-full">
+                                <div className="mb-2">
+                                  <label className="text-xs font-bold text-stone-900 block leading-tight">
+                                    Category Icon <span className="text-rose-500 font-bold">*</span>
+                                  </label>
+                                  <span className="text-[11px] text-stone-400 font-normal block mt-0.5">
+                                    PNG, JPG, SVG or WEBP
+                                  </span>
                                 </div>
-                              ) : hasIcon ? (
-                                <div className="flex flex-col items-center justify-center w-full h-full py-1">
-                                  <div
-                                    onClick={() => iconUrl && openImagePreview(getMediaUrl(iconUrl), { title: `${formData.name || 'Category'} Icon` })}
-                                    className="w-16 h-16 rounded-xl border border-stone-100 bg-[#FAF4ED]/50 p-2 flex items-center justify-center overflow-hidden shadow-2xs mb-2 cursor-pointer group/icon relative hover:border-[#8b6f4e]/50 transition-all"
-                                    title="Click to zoom in"
-                                  >
-                                    <img
-                                      src={getMediaUrl(iconUrl)}
-                                      alt="Category Icon"
-                                      className="w-full h-full object-contain transition-transform group-hover/icon:scale-105"
-                                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                    />
-                                    <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/icon:opacity-100 transition-opacity flex items-center justify-center text-white">
-                                      <HiOutlineEye className="w-4 h-4" />
+
+                                <div className="flex-1 min-h-[164px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
+                                  {uploadingField === 'icon' ? (
+                                    <div className="flex flex-col items-center justify-center py-4 gap-2">
+                                      <div className="w-6 h-6 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
+                                      <span className="text-[11px] font-medium text-[#8b6f4e]">Uploading icon...</span>
                                     </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
+                                  ) : hasIcon ? (
+                                    <div className="flex flex-col items-center justify-center w-full h-full py-1">
+                                      <div
+                                        onClick={() => iconUrl && openImagePreview(getMediaUrl(iconUrl), { title: `${formData.name || 'Category'} Icon` })}
+                                        className="w-20 h-20 rounded-xl border border-stone-100 bg-[#FAF4ED]/50 p-2 flex items-center justify-center overflow-hidden shadow-2xs mb-2.5 cursor-pointer group/icon relative hover:border-[#8b6f4e]/50 transition-all"
+                                        title="Click to zoom in"
+                                      >
+                                        <img
+                                          src={getMediaUrl(iconUrl)}
+                                          alt="Category Icon"
+                                          className="w-full h-full object-contain transition-transform group-hover/icon:scale-105"
+                                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                        />
+                                        <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/icon:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                          <HiOutlineEye className="w-4 h-4" />
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <label
+                                          {...getUploadTriggerProps()}
+                                          className="text-[11px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
+                                        >
+                                          <span>Change</span>
+                                          <input
+                                            type="file"
+                                            accept="image/png, image/jpeg, image/svg+xml, image/webp"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const file = e.target.files?.[0];
+                                              if (file) {
+                                                handleFileUpload('icon', file, 'categories');
+                                                e.target.value = '';
+                                              }
+                                            }}
+                                          />
+                                        </label>
+                                        <span className="text-stone-300">•</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleClearImageField('icon')}
+                                          className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                                        >
+                                          Remove
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
                                     <label
                                       {...getUploadTriggerProps()}
-                                      className="text-[11px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
+                                      className="w-full h-full flex flex-col items-center justify-center cursor-pointer py-3 group rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
                                     >
-                                      <span>Change</span>
                                       <input
                                         type="file"
                                         accept="image/png, image/jpeg, image/svg+xml, image/webp"
@@ -2229,88 +2370,91 @@ const DynamicModuleView = () => {
                                           }
                                         }}
                                       />
+                                      <HiOutlinePhotograph className="w-8 h-8 text-stone-400 group-hover:text-[#8b6f4e] transition-colors mb-1.5" />
+                                      <span className="text-xs font-semibold text-stone-800 group-hover:text-[#8b6f4e] transition-colors">
+                                        Click to upload
+                                      </span>
                                     </label>
-                                    <span className="text-stone-300">•</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleClearImageField('icon')}
-                                      className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
+                                  )}
                                 </div>
-                              ) : (
-                                <label
-                                  {...getUploadTriggerProps()}
-                                  className="w-full h-full flex flex-col items-center justify-center cursor-pointer py-3 group rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
-                                >
-                                  <input
-                                    type="file"
-                                    accept="image/png, image/jpeg, image/svg+xml, image/webp"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        handleFileUpload('icon', file, 'categories');
-                                        e.target.value = '';
-                                      }
-                                    }}
-                                  />
-                                  <HiOutlinePhotograph className="w-8 h-8 text-stone-400 group-hover:text-[#8b6f4e] transition-colors mb-1.5" />
-                                  <span className="text-xs font-semibold text-stone-800 group-hover:text-[#8b6f4e] transition-colors">
-                                    Click to upload
+                              </div>
+                            );
+                          })()}
+
+                          {/* Col 2: Category Banner */}
+                          {(() => {
+                            const bannerVal = formData.banner;
+                            const bannerUrl = typeof bannerVal === 'object' ? bannerVal?.url || '' : bannerVal || '';
+                            const hasBanner = Boolean(bannerUrl && typeof bannerUrl === 'string' && bannerUrl.trim().length > 0);
+
+                            return (
+                              <div className="flex flex-col h-full">
+                                <div className="mb-2">
+                                  <label className="text-xs font-bold text-stone-900 block leading-tight">
+                                    Category Banner <span className="text-rose-500 font-bold">*</span>
+                                  </label>
+                                  <span className="text-[11px] text-stone-400 font-normal block mt-0.5">
+                                    Wide storefront header banner
                                   </span>
-                                </label>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
-
-                      {/* ─── Col 2: Category Banner ─── */}
-                      {(() => {
-                        const bannerVal = formData.banner;
-                        const bannerUrl = typeof bannerVal === 'object' ? bannerVal?.url || '' : bannerVal || '';
-                        const hasBanner = Boolean(bannerUrl && typeof bannerUrl === 'string' && bannerUrl.trim().length > 0);
-
-                        return (
-                          <div className="flex flex-col h-full">
-                            <div className="mb-2">
-                              <label className="text-xs font-bold text-stone-900 block leading-tight">
-                                Category Banner <span className="text-rose-500 font-bold">*</span>
-                              </label>
-                            </div>
-
-                            <div className="flex-1 min-h-[148px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
-                              {uploadingField === 'banner' ? (
-                                <div className="flex flex-col items-center justify-center py-4 gap-2">
-                                  <div className="w-6 h-6 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
-                                  <span className="text-[11px] font-medium text-[#8b6f4e]">Uploading banner...</span>
                                 </div>
-                              ) : hasBanner ? (
-                                <div className="flex flex-col items-center justify-center w-full h-full py-1">
-                                  <div
-                                    onClick={() => bannerUrl && openImagePreview(getMediaUrl(bannerUrl), { title: `${formData.name || 'Category'} Banner` })}
-                                    className="w-full h-20 rounded-lg overflow-hidden border border-stone-200 shadow-2xs mb-2 bg-stone-100 cursor-pointer group/banner relative hover:border-[#8b6f4e]/50 transition-all"
-                                    title="Click to zoom in"
-                                  >
-                                    <img
-                                      src={getMediaUrl(bannerUrl)}
-                                      alt="Banner preview"
-                                      className="w-full h-full object-cover transition-transform group-hover/banner:scale-105"
-                                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                    />
-                                    <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/banner:opacity-100 transition-opacity flex items-center justify-center text-white">
-                                      <HiOutlineEye className="w-4 h-4" />
+
+                                <div className="flex-1 min-h-[164px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
+                                  {uploadingField === 'banner' ? (
+                                    <div className="flex flex-col items-center justify-center py-4 gap-2">
+                                      <div className="w-6 h-6 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
+                                      <span className="text-[11px] font-medium text-[#8b6f4e]">Uploading banner...</span>
                                     </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
+                                  ) : hasBanner ? (
+                                    <div className="flex flex-col items-center justify-center w-full h-full py-1">
+                                      <div
+                                        onClick={() => bannerUrl && openImagePreview(getMediaUrl(bannerUrl), { title: `${formData.name || 'Category'} Banner` })}
+                                        className="w-full h-24 rounded-lg overflow-hidden border border-stone-200 shadow-2xs mb-2.5 bg-stone-100 cursor-pointer group/banner relative hover:border-[#8b6f4e]/50 transition-all"
+                                        title="Click to zoom in"
+                                      >
+                                        <img
+                                          src={getMediaUrl(bannerUrl)}
+                                          alt="Banner preview"
+                                          className="w-full h-full object-cover transition-transform group-hover/banner:scale-105"
+                                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                        />
+                                        <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/banner:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                          <HiOutlineEye className="w-4 h-4" />
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <label
+                                          {...getUploadTriggerProps()}
+                                          className="text-[11px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
+                                        >
+                                          <span>Change</span>
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const file = e.target.files?.[0];
+                                              if (file) {
+                                                handleFileUpload('banner', file, 'categories');
+                                                e.target.value = '';
+                                              }
+                                            }}
+                                          />
+                                        </label>
+                                        <span className="text-stone-300">•</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleClearImageField('banner')}
+                                          className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                                        >
+                                          Remove
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
                                     <label
                                       {...getUploadTriggerProps()}
-                                      className="text-[11px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
+                                      className="w-full h-full flex flex-col items-center justify-center cursor-pointer py-3 group rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
                                     >
-                                      <span>Change</span>
                                       <input
                                         type="file"
                                         accept="image/*"
@@ -2323,109 +2467,109 @@ const DynamicModuleView = () => {
                                           }
                                         }}
                                       />
+                                      <HiOutlinePhotograph className="w-8 h-8 text-stone-400 group-hover:text-[#8b6f4e] transition-colors mb-1.5" />
+                                      <span className="text-xs font-semibold text-stone-800 group-hover:text-[#8b6f4e] transition-colors">
+                                        Click to upload
+                                      </span>
                                     </label>
-                                    <span className="text-stone-300">•</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleClearImageField('banner')}
-                                      className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
+                                  )}
                                 </div>
-                              ) : (
-                                <label
-                                  {...getUploadTriggerProps()}
-                                  className="w-full h-full flex flex-col items-center justify-center cursor-pointer py-3 group rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
-                                >
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        handleFileUpload('banner', file, 'categories');
-                                        e.target.value = '';
-                                      }
-                                    }}
-                                  />
-                                  <HiOutlinePhotograph className="w-8 h-8 text-stone-400 group-hover:text-[#8b6f4e] transition-colors mb-1.5" />
-                                  <span className="text-xs font-semibold text-stone-800 group-hover:text-[#8b6f4e] transition-colors">
-                                    Click to upload
+                              </div>
+                            );
+                          })()}
+
+                          {/* Col 3: Size Chart */}
+                          {(() => {
+                            const sizeChartVal = formData.sizeChart;
+                            const sizeChartUrl = typeof sizeChartVal === 'object' ? sizeChartVal?.url || '' : sizeChartVal || '';
+                            const hasSizeChart = Boolean(sizeChartUrl && typeof sizeChartUrl === 'string' && sizeChartUrl.trim().length > 0);
+
+                            return (
+                              <div className="flex flex-col h-full">
+                                <div className="mb-2">
+                                  <label className="text-xs font-bold text-stone-900 block leading-tight">
+                                    Size Chart <span className="text-stone-400 font-normal text-[11px]">(Optional)</span>
+                                  </label>
+                                  <span className="text-[11px] text-stone-400 font-normal block mt-0.5 truncate">
+                                    PDF document or Image
                                   </span>
-                                </label>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
-
-                      {/* ─── Col 3: Size Chart ─── */}
-                      {(() => {
-                        const sizeChartVal = formData.sizeChart;
-                        const sizeChartUrl = typeof sizeChartVal === 'object' ? sizeChartVal?.url || '' : sizeChartVal || '';
-                        const hasSizeChart = Boolean(sizeChartUrl && typeof sizeChartUrl === 'string' && sizeChartUrl.trim().length > 0);
-
-                        return (
-                          <div className="flex flex-col h-full">
-                            <div className="mb-2">
-                              <label className="text-xs font-bold text-stone-900 block leading-tight">
-                                Size Chart <span className="text-stone-400 font-normal text-[11px]">(Optional)</span>
-                              </label>
-                              <span className="text-[11px] text-stone-400 font-normal block mt-0.5 truncate">
-                                PDF document or Image
-                              </span>
-                            </div>
-
-                            <div className="flex-1 min-h-[148px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
-                              {uploadingField === 'sizeChart' ? (
-                                <div className="flex flex-col items-center justify-center py-4 gap-2">
-                                  <div className="w-6 h-6 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
-                                  <span className="text-[11px] font-medium text-[#8b6f4e]">Uploading size chart...</span>
                                 </div>
-                              ) : hasSizeChart ? (
-                                <div className="flex flex-col items-center justify-center w-full h-full py-1">
-                                  {/\.pdf($|\?)/i.test(sizeChartUrl) ? (
-                                    <div className="w-full h-20 rounded-lg overflow-hidden border border-rose-200 bg-rose-50/60 p-2 flex flex-col items-center justify-center gap-1 shadow-2xs mb-2">
-                                      <div className="flex items-center gap-1.5 text-rose-600 font-bold text-xs">
-                                        <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white font-mono text-[10px]">PDF</span>
-                                        <span>Size Guide Document</span>
+
+                                <div className="flex-1 min-h-[164px] relative rounded-xl border border-dashed border-stone-200 hover:border-[#8b6f4e] bg-white p-3 flex flex-col items-center justify-center text-center transition-all group shadow-2xs">
+                                  {uploadingField === 'sizeChart' ? (
+                                    <div className="flex flex-col items-center justify-center py-4 gap-2">
+                                      <div className="w-6 h-6 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
+                                      <span className="text-[11px] font-medium text-[#8b6f4e]">Uploading size chart...</span>
+                                    </div>
+                                  ) : hasSizeChart ? (
+                                    <div className="flex flex-col items-center justify-center w-full h-full py-1">
+                                      {/\.pdf($|\?)/i.test(sizeChartUrl) ? (
+                                        <div className="w-full h-24 rounded-lg overflow-hidden border border-rose-200 bg-rose-50/60 p-2 flex flex-col items-center justify-center gap-1 shadow-2xs mb-2.5">
+                                          <div className="flex items-center gap-1.5 text-rose-600 font-bold text-xs">
+                                            <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white font-mono text-[10px]">PDF</span>
+                                            <span>Size Guide Document</span>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div
+                                          onClick={() => sizeChartUrl && openImagePreview(getMediaUrl(sizeChartUrl), { title: `${formData.name || 'Category'} Size Chart` })}
+                                          className="w-full h-24 rounded-lg overflow-hidden border border-stone-200 shadow-2xs mb-2.5 bg-stone-50 p-1 flex items-center justify-center cursor-pointer group/size relative hover:border-[#8b6f4e]/50 transition-all"
+                                          title="Click to zoom in"
+                                        >
+                                          <img
+                                            src={getMediaUrl(sizeChartUrl)}
+                                            alt="Size Chart preview"
+                                            className="w-full h-full object-contain transition-transform group-hover/size:scale-105"
+                                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                          />
+                                          <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/size:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                            <HiOutlineEye className="w-4 h-4" />
+                                          </div>
+                                        </div>
+                                      )}
+                                      <div className="flex items-center gap-2">
+                                        <a
+                                          href={getMediaUrl(sizeChartUrl)}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-[11px] font-semibold text-stone-600 hover:text-[#8b6f4e] hover:underline flex items-center gap-0.5"
+                                        >
+                                          View <HiOutlineExternalLink className="w-3 h-3" />
+                                        </a>
+                                        <span className="text-stone-300">•</span>
+                                        <label
+                                          {...getUploadTriggerProps()}
+                                          className="text-[11px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
+                                        >
+                                          <span>Change</span>
+                                          <input
+                                            type="file"
+                                            accept="image/*,application/pdf,.pdf"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const file = e.target.files?.[0];
+                                              if (file) {
+                                                handleFileUpload('sizeChart', file, 'categories');
+                                                e.target.value = '';
+                                              }
+                                            }}
+                                          />
+                                        </label>
+                                        <span className="text-stone-300">•</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleClearImageField('sizeChart')}
+                                          className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                                        >
+                                          Remove
+                                        </button>
                                       </div>
                                     </div>
                                   ) : (
-                                    <div
-                                      onClick={() => sizeChartUrl && openImagePreview(getMediaUrl(sizeChartUrl), { title: `${formData.name || 'Category'} Size Chart` })}
-                                      className="w-full h-20 rounded-lg overflow-hidden border border-stone-200 shadow-2xs mb-2 bg-stone-50 p-1 flex items-center justify-center cursor-pointer group/size relative hover:border-[#8b6f4e]/50 transition-all"
-                                      title="Click to zoom in"
-                                    >
-                                      <img
-                                        src={getMediaUrl(sizeChartUrl)}
-                                        alt="Size Chart preview"
-                                        className="w-full h-full object-contain transition-transform group-hover/size:scale-105"
-                                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                      />
-                                      <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/size:opacity-100 transition-opacity flex items-center justify-center text-white">
-                                        <HiOutlineEye className="w-4 h-4" />
-                                      </div>
-                                    </div>
-                                  )}
-                                  <div className="flex items-center gap-2">
-                                    <a
-                                      href={getMediaUrl(sizeChartUrl)}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-[11px] font-semibold text-stone-600 hover:text-[#8b6f4e] hover:underline flex items-center gap-0.5"
-                                    >
-                                      View <HiOutlineExternalLink className="w-3 h-3" />
-                                    </a>
-                                    <span className="text-stone-300">•</span>
                                     <label
                                       {...getUploadTriggerProps()}
-                                      className="text-[11px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
+                                      className="w-full h-full flex flex-col items-center justify-center cursor-pointer py-3 group rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
                                     >
-                                      <span>Change</span>
                                       <input
                                         type="file"
                                         accept="image/*,application/pdf,.pdf"
@@ -2438,267 +2582,182 @@ const DynamicModuleView = () => {
                                           }
                                         }}
                                       />
+                                      <HiOutlinePhotograph className="w-8 h-8 text-stone-400 group-hover:text-[#8b6f4e] transition-colors mb-1.5" />
+                                      <span className="text-xs font-semibold text-stone-800 group-hover:text-[#8b6f4e] transition-colors">
+                                        Click to upload
+                                      </span>
                                     </label>
-                                    <span className="text-stone-300">•</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleClearImageField('sizeChart')}
-                                      className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
+                                  )}
                                 </div>
-                              ) : (
-                                <label
-                                  {...getUploadTriggerProps()}
-                                  className="w-full h-full flex flex-col items-center justify-center cursor-pointer py-3 group rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40"
-                                >
-                                  <input
-                                    type="file"
-                                    accept="image/*,application/pdf,.pdf"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        handleFileUpload('sizeChart', file, 'categories');
-                                        e.target.value = '';
-                                      }
-                                    }}
-                                  />
-                                  <HiOutlinePhotograph className="w-8 h-8 text-stone-400 group-hover:text-[#8b6f4e] transition-colors mb-1.5" />
-                                  <span className="text-xs font-semibold text-stone-800 group-hover:text-[#8b6f4e] transition-colors">
-                                    Click to upload
-                                  </span>
-                                </label>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  {/* ─── PART 3: PROMO BANNERS ─── */}
-                  <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-6 h-6 rounded-full bg-stone-100 text-stone-700 text-xs font-bold flex items-center justify-center border border-stone-300 shadow-2xs shrink-0">
-                          3
-                        </span>
-                        <div>
-                          <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                            Promo banners <span className="text-stone-400 font-normal text-xs">(Optional)</span>
-                          </h4>
-                          <p className="text-[11px] text-stone-500 font-normal mt-0.5">
-                            Add promotional banners to feature inside this category
-                          </p>
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
+                    )}
 
-                      <button
-                        type="button"
-                        onClick={handleAddBannerBox}
-                        style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                        className="px-3 py-1.5 rounded-lg hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0"
-                      >
-                        <HiOutlinePlus className="w-3.5 h-3.5" />
-                        <span>Add Banner</span>
-                      </button>
-                    </div>
+                    {/* TAB 3: PROMO BANNERS */}
+                    {categoryModalTab === 'banners' && (
+                      <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 space-y-4 shadow-2xs">
+                        <div className="flex items-center justify-between flex-wrap gap-3">
+                          <div>
+                            <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                              Promo Banners <span className="text-stone-400 font-normal text-xs">(Optional)</span>
+                            </h4>
+                            <p className="text-xs text-stone-500 mt-0.5">
+                              Add promotional banners to showcase featured highlights inside this category.
+                            </p>
+                          </div>
 
-                    {/* Banner Cards List */}
-                    {!(formData.promoBanners && formData.promoBanners.length > 0) ? (
-                      <div className="min-h-[120px] border border-dashed border-stone-200 rounded-xl bg-white p-4 flex flex-col items-center justify-center text-center shadow-2xs">
-                        <HiOutlinePhotograph className="w-8 h-8 text-stone-300 mb-1" />
-                        <span className="text-xs font-semibold text-stone-600">No promo banners yet</span>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[260px] overflow-y-auto pr-1">
-                        {formData.promoBanners.map((banner, index) => {
-                          const bannerImg =
-                            banner.imageUrl ||
-                            (typeof banner.image === 'object' ? banner.image?.url : banner.image) ||
-                            '';
-                          const isUploadingThis = uploadingBannerIndex === index;
+                          <button
+                            type="button"
+                            onClick={handleAddBannerBox}
+                            style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                            className="px-3.5 py-2 rounded-xl hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0"
+                          >
+                            <HiOutlinePlus className="w-3.5 h-3.5" />
+                            <span>Add Banner</span>
+                          </button>
+                        </div>
 
-                          return (
-                            <div
-                              key={banner._id || index}
-                              className="rounded-xl border border-stone-200 bg-white p-2.5 flex items-center gap-2.5 shadow-2xs hover:border-stone-300 transition-colors"
-                            >
-                              <input
-                                ref={(el) => {
-                                  bannerFileInputRefs.current[index] = el;
-                                }}
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                disabled={isUploadingThis}
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) handleUploadBannerImageAtIndex(index, file);
-                                  e.target.value = '';
-                                }}
-                              />
+                        {!(formData.promoBanners && formData.promoBanners.length > 0) ? (
+                          <div className="min-h-[160px] border border-dashed border-stone-200 rounded-xl bg-stone-50/40 p-6 flex flex-col items-center justify-center text-center">
+                            <HiOutlinePhotograph className="w-9 h-9 text-stone-300 mb-2" />
+                            <span className="text-xs font-semibold text-stone-700">No promo banners yet</span>
+                            <span className="text-[11px] text-stone-400 mt-0.5">
+                              Click &quot;Add Banner&quot; to attach promotional category imagery.
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            {formData.promoBanners.map((banner, index) => {
+                              const bannerImg =
+                                banner.imageUrl ||
+                                (typeof banner.image === 'object' ? banner.image?.url : banner.image) ||
+                                '';
+                              const isUploadingThis = uploadingBannerIndex === index;
 
-                              {/* Thumbnail or Inline Upload Slot */}
-                              {bannerImg ? (
+                              return (
                                 <div
-                                  onClick={() => {
-                                    const allPromoUrls = formData.promoBanners
-                                      .map((b) => getMediaUrl(b.imageUrl || (typeof b.image === 'object' ? b.image?.url : b.image) || ''))
-                                      .filter(Boolean);
-                                    openImagePreview(getMediaUrl(bannerImg), {
-                                      title: `Promo Banner: ${banner.title || 'Untitled'}`,
-                                      gallery: allPromoUrls,
-                                    });
-                                  }}
-                                  className="w-16 h-11 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden shrink-0 group/p relative cursor-pointer hover:border-[#8b6f4e]/60 transition-all"
-                                  title="Click to view full preview"
+                                  key={banner._id || index}
+                                  className="rounded-xl border border-stone-200 bg-white p-3 flex items-center gap-3 shadow-2xs hover:border-stone-300 transition-colors"
                                 >
-                                  <img
-                                    src={getMediaUrl(bannerImg)}
-                                    alt={banner.title || 'Banner'}
-                                    className="w-full h-full object-cover transition-transform group-hover/p:scale-105"
-                                    onError={(e) => {
-                                      e.currentTarget.onerror = null;
-                                      e.currentTarget.src =
-                                        'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
+                                  <input
+                                    ref={(el) => {
+                                      bannerFileInputRefs.current[index] = el;
+                                    }}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    disabled={isUploadingThis}
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) handleUploadBannerImageAtIndex(index, file);
+                                      e.target.value = '';
                                     }}
                                   />
-                                  {isUploadingThis ? (
-                                    <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
-                                      <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+
+                                  {bannerImg ? (
+                                    <div
+                                      onClick={() => {
+                                        const allPromoUrls = formData.promoBanners
+                                          .map((b) => getMediaUrl(b.imageUrl || (typeof b.image === 'object' ? b.image?.url : b.image) || ''))
+                                          .filter(Boolean);
+                                        openImagePreview(getMediaUrl(bannerImg), {
+                                          title: `Promo Banner: ${banner.title || 'Untitled'}`,
+                                          gallery: allPromoUrls,
+                                        });
+                                      }}
+                                      className="w-16 h-12 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden shrink-0 group/p relative cursor-pointer hover:border-[#8b6f4e]/60 transition-all"
+                                      title="Click to view full preview"
+                                    >
+                                      <img
+                                        src={getMediaUrl(bannerImg)}
+                                        alt={banner.title || 'Banner'}
+                                        className="w-full h-full object-cover transition-transform group-hover/p:scale-105"
+                                        onError={(e) => {
+                                          e.currentTarget.onerror = null;
+                                          e.currentTarget.src =
+                                            'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
+                                        }}
+                                      />
+                                      {isUploadingThis ? (
+                                        <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
+                                          <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                                        </div>
+                                      ) : (
+                                        <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/p:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                          <HiOutlineEye className="w-4 h-4" />
+                                        </div>
+                                      )}
                                     </div>
                                   ) : (
-                                    <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/p:opacity-100 transition-opacity flex items-center justify-center text-white">
-                                      <HiOutlineEye className="w-4 h-4" />
-                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => bannerFileInputRefs.current[index]?.click()}
+                                      disabled={isUploadingThis}
+                                      title="Click to upload banner image"
+                                      className="w-16 h-12 rounded-lg border border-dashed border-stone-300 bg-stone-50 hover:bg-white hover:border-[#8b6f4e] flex flex-col items-center justify-center gap-0.5 text-stone-400 hover:text-[#8b6f4e] shrink-0 transition-colors cursor-pointer"
+                                    >
+                                      {isUploadingThis ? (
+                                        <div className="w-4 h-4 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
+                                      ) : (
+                                        <>
+                                          <HiOutlineUpload className="w-3.5 h-3.5" />
+                                          <span className="text-[9px] font-semibold leading-none">Upload</span>
+                                        </>
+                                      )}
+                                    </button>
                                   )}
+
+                                  <div className="flex-1 min-w-0">
+                                    <label className="text-[10px] font-bold text-stone-700 block mb-1">
+                                      Banner Title
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={banner.title || ''}
+                                      placeholder="e.g. New Arrivals"
+                                      onChange={(e) => handleUpdateBannerTitle(index, e.target.value)}
+                                      className="w-full px-2.5 py-1.5 text-xs font-medium text-stone-900 bg-stone-50/70 hover:bg-stone-50 focus:bg-white border border-stone-200 focus:border-[#8b6f4e] rounded-lg focus:outline-none transition-colors"
+                                    />
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <EditActionButton
+                                      onClick={() => bannerFileInputRefs.current[index]?.click()}
+                                      title={bannerImg ? 'Change Banner Image' : 'Upload Banner Image'}
+                                    />
+                                    <DeleteActionButton
+                                      onClick={() => handleDeletePromoBannerItem(index)}
+                                      title="Delete Banner"
+                                    />
+                                  </div>
                                 </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => bannerFileInputRefs.current[index]?.click()}
-                                  disabled={isUploadingThis}
-                                  title="Click to upload banner image"
-                                  className="w-16 h-11 rounded-lg border border-dashed border-stone-300 bg-stone-50 hover:bg-white hover:border-[#8b6f4e] flex flex-col items-center justify-center gap-0.5 text-stone-400 hover:text-[#8b6f4e] shrink-0 transition-colors cursor-pointer"
-                                >
-                                  {isUploadingThis ? (
-                                    <div className="w-4 h-4 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
-                                  ) : (
-                                    <>
-                                      <HiOutlineUpload className="w-3.5 h-3.5" />
-                                      <span className="text-[9px] font-semibold leading-none">Upload</span>
-                                    </>
-                                  )}
-                                </button>
-                              )}
-
-                              {/* Inline Banner Title */}
-                              <div className="flex-1 min-w-0">
-                                <label className="text-[10px] font-bold text-stone-700 block mb-0.5">
-                                  Banner Title
-                                </label>
-                                <input
-                                  type="text"
-                                  value={banner.title || ''}
-                                  placeholder="e.g. New Arrivals"
-                                  onChange={(e) => handleUpdateBannerTitle(index, e.target.value)}
-                                  className="w-full px-2.5 py-1 text-xs font-medium text-stone-900 bg-stone-50/70 hover:bg-stone-50 focus:bg-white border border-stone-200 focus:border-[#8b6f4e] rounded-lg focus:outline-none transition-colors"
-                                />
-                              </div>
-
-                              {/* Edit Image & Delete Buttons */}
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <EditActionButton
-                                  onClick={() => bannerFileInputRefs.current[index]?.click()}
-                                  title={bannerImg ? 'Change Banner Image' : 'Upload Banner Image'}
-                                />
-                                <DeleteActionButton
-                                  onClick={() => handleDeletePromoBannerItem(index)}
-                                  title="Delete Banner"
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
 
-                  {/* ─── PART 4: JEWELRY SIZING ENGINE CONFIGURATION CARD ─── */}
-                  {(() => {
-                    const sizingRules = Array.isArray(formData.sizingConfig)
-                      ? formData.sizingConfig
-                      : formData.sizingConfig && typeof formData.sizingConfig === 'object'
-                        ? [formData.sizingConfig]
-                        : [];
-
-                    const updateSizingRule = (idx, updater) => {
-                      setFormData((prev) => {
-                        const list = Array.isArray(prev.sizingConfig)
-                          ? [...prev.sizingConfig]
-                          : prev.sizingConfig && typeof prev.sizingConfig === 'object'
-                            ? [prev.sizingConfig]
-                            : [];
-                        const current = list[idx] || {};
-                        list[idx] = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
-                        return { ...prev, sizingConfig: list };
-                      });
-                    };
-
-                    const addSizingRule = () => {
-                      setFormData((prev) => {
-                        const list = Array.isArray(prev.sizingConfig)
-                          ? [...prev.sizingConfig]
-                          : prev.sizingConfig && typeof prev.sizingConfig === 'object'
-                            ? [prev.sizingConfig]
-                            : [];
-                        list.push({
-                          _isNew: true,
-                          sizeType: '',
-                          isScalable: true,
-                          sizeLabel: 'Size',
-                          baseSize: 7.0,
-                          stepSize: 1.0,
-                          percentPerStep: 2.5,
-                        });
-                        return { ...prev, sizingConfig: list };
-                      });
-                    };
-
-                    const removeSizingRule = (idx) => {
-                      setFormData((prev) => {
-                        const list = Array.isArray(prev.sizingConfig) ? [...prev.sizingConfig] : [];
-                        if (list.length <= 1) return prev;
-                        list.splice(idx, 1);
-                        return { ...prev, sizingConfig: list };
-                      });
-                    };
-
-                    return (
-                      <div className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-6 h-6 rounded-full bg-stone-100 text-stone-700 text-xs font-bold flex items-center justify-center border border-stone-300 shadow-2xs shrink-0">
-                              4
-                            </span>
-                            <div>
-                              <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                                Jewelry sizing engine configuration
-                              </h4>
-                              <p className="text-[11px] text-stone-500 font-normal mt-0.5">
-                                Configure one or more sizing rules per size type (e.g., Bangle &amp; Bracelet in the same category)
-                              </p>
-                            </div>
+                    {/* TAB 4: JEWELRY SIZING RULES */}
+                    {categoryModalTab === 'sizing' && (
+                      <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 space-y-4 shadow-2xs">
+                        <div className="flex items-center justify-between flex-wrap gap-3">
+                          <div>
+                            <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                              Jewelry Sizing Engine Configuration
+                            </h4>
+                            <p className="text-xs text-stone-500 mt-0.5">
+                              Configure scaling rules per size type (e.g., Rings, Bangles, Bracelets).
+                            </p>
                           </div>
 
                           <button
                             type="button"
                             onClick={addSizingRule}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-800 shadow-2xs cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-800 shadow-2xs cursor-pointer transition-colors"
                           >
                             <HiOutlinePlus className="w-3.5 h-3.5" />
                             Add Sizing Type
@@ -2718,7 +2777,7 @@ const DynamicModuleView = () => {
                           {sizingRules.map((rule, ruleIdx) => (
                             <div
                               key={rule._id || `sizing-rule-${ruleIdx}`}
-                              className="rounded-xl border border-stone-200/80 bg-stone-50/40 p-3.5 space-y-3"
+                              className="rounded-xl border border-stone-200/80 bg-stone-50/40 p-4 space-y-3"
                             >
                               <div className="flex items-center justify-between flex-wrap gap-2">
                                 <div className="flex items-center gap-2">
@@ -2770,7 +2829,6 @@ const DynamicModuleView = () => {
 
                               {rule.isScalable ? (
                                 <div className="space-y-3 pt-2 border-t border-stone-200/60">
-                                  {/* 1-Click Presets (shown only for newly added rules) */}
                                   {rule._isNew && (
                                     <div className="space-y-1.5">
                                       <label className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">
@@ -2848,8 +2906,7 @@ const DynamicModuleView = () => {
                                     </div>
                                   )}
 
-                                  {/* Input Fields */}
-                                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                                     <div>
                                       <label className="text-[11px] font-bold text-stone-700 block mb-1">
                                         Size Type
@@ -2931,7 +2988,6 @@ const DynamicModuleView = () => {
                                     </div>
                                   </div>
 
-                                  {/* Formula preview */}
                                   <div className="bg-white border border-stone-200/80 rounded-xl px-3.5 py-2 text-[11px] text-stone-700 flex items-center gap-2">
                                     <span className="text-sm">💡</span>
                                     <span>
@@ -2963,37 +3019,60 @@ const DynamicModuleView = () => {
                           ))}
                         </div>
                       </div>
-                    );
-                  })()}
-                </div>
+                    )}
+                  </div>
 
-                {/* ─── BOTTOM FOOTER BAR ─── */}
-                <div className="px-5 sm:px-7 py-4 border-t border-stone-200/80 bg-white flex items-center justify-end gap-3 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsModalOpen(false);
-                      setEditingRecord(null);
-                    }}
-                    className="px-5 py-2.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200/90 rounded-xl transition-all shadow-2xs cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                    className="px-6 py-2.5 text-xs font-semibold text-white hover:opacity-95 rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
-                  >
-                    {saving
-                      ? editingRecord
-                        ? 'Saving...'
-                        : 'Creating...'
-                      : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
-            ) : (
+                  {/* ─── BOTTOM FOOTER BAR ─── */}
+                  <div className="px-5 sm:px-7 py-3.5 border-t border-stone-200/80 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={activeTabIdx <= 0}
+                        onClick={() => activeTabIdx > 0 && setCategoryModalTab(categoryTabs[activeTabIdx - 1].id)}
+                        className="px-3.5 py-2 text-xs font-semibold text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200/80 rounded-xl transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        disabled={activeTabIdx >= categoryTabs.length - 1}
+                        onClick={() => activeTabIdx < categoryTabs.length - 1 && setCategoryModalTab(categoryTabs[activeTabIdx + 1].id)}
+                        className="px-3.5 py-2 text-xs font-semibold text-stone-700 bg-stone-50 hover:bg-stone-100 border border-stone-200/80 rounded-xl transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                      >
+                        Next
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-3 ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsModalOpen(false);
+                          setEditingRecord(null);
+                        }}
+                        className="px-5 py-2.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200/90 rounded-xl transition-all shadow-2xs cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={saving}
+                        style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                        className="px-6 py-2.5 text-xs font-semibold text-white hover:opacity-95 rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                      >
+                        {saving
+                          ? editingRecord
+                            ? 'Saving...'
+                            : 'Creating...'
+                          : editingRecord
+                            ? 'Save Changes'
+                            : 'Create Category'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              );
+            })() : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 {config.fields?.map((field) => (
                   <div key={field.name} className="space-y-1">
