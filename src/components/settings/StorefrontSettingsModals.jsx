@@ -346,7 +346,19 @@ export default function StorefrontSettingsModals({
               </div>
             )}
 
-            {!socialProofForm.showReviews && !socialProofForm.showSoldCounter && (
+            {String(socialProofForm.trustedClientsCount || '').trim() && (
+              <div className="text-xs text-stone-600">
+                Trusted Worldwide by{' '}
+                <strong className="font-bold text-stone-900">
+                  {String(socialProofForm.trustedClientsCount).trim()}
+                </strong>{' '}
+                Happy Clients
+              </div>
+            )}
+
+            {!socialProofForm.showReviews &&
+              !socialProofForm.showSoldCounter &&
+              !String(socialProofForm.trustedClientsCount || '').trim() && (
               <div className="text-xs text-stone-400 italic py-1 text-center">
                 All social proof badges are currently turned off.
               </div>
@@ -502,6 +514,30 @@ export default function StorefrontSettingsModals({
               </div>
             </div>
           )}
+        </div>
+
+        {/* 3. Worldwide Happy Clients Counter */}
+        <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-2.5">
+          <div>
+            <div className="text-xs font-bold text-stone-900">
+              Trusted Worldwide Clients Count
+            </div>
+            <div className="text-[11px] text-stone-500">
+              Shown under &ldquo;Stories Of Brilliance&rdquo; on the storefront (leave blank to hide)
+            </div>
+          </div>
+          <input
+            type="text"
+            value={socialProofForm.trustedClientsCount || ''}
+            onChange={(e) =>
+              setSocialProofForm((prev) => ({
+                ...prev,
+                trustedClientsCount: e.target.value,
+              }))
+            }
+            className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+            placeholder="e.g. 25,000+"
+          />
         </div>
       </div>
     );

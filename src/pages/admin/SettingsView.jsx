@@ -109,6 +109,7 @@ export default function SettingsView() {
     showReviews: true,
     defaultReviewCount: 13,
     defaultRating: 5,
+    trustedClientsCount: '',
   });
   const [savingSocialProof, setSavingSocialProof] = useState(false);
 
@@ -212,6 +213,7 @@ export default function SettingsView() {
           showReviews: data.socialProof.showReviews !== false,
           defaultReviewCount: data.socialProof.defaultReviewCount ?? 13,
           defaultRating: data.socialProof.defaultRating ?? 5,
+          trustedClientsCount: data.socialProof.trustedClientsCount ?? '',
         });
       }
       if (data.socialMedia) {
@@ -587,6 +589,7 @@ export default function SettingsView() {
           showReviews: Boolean(socialProofForm.showReviews),
           defaultReviewCount: Number(socialProofForm.defaultReviewCount) || 13,
           defaultRating: Number(socialProofForm.defaultRating) || 5,
+          trustedClientsCount: String(socialProofForm.trustedClientsCount || '').trim(),
         },
       });
       setSettings(res.data?.data || {});
@@ -888,9 +891,9 @@ export default function SettingsView() {
     {
       id: 'socialProof',
       title: 'Social Proof & Urgency (Reviews & Sold Counter)',
-      subtitle: 'Configure dummy sold count, review rating badge, and dynamic sale hours.',
+      subtitle: 'Configure sold counter, review badge, dynamic hours, and trusted clients count.',
       icon: HiOutlineFire,
-      badgeText: `${socialProofForm.showSoldCounter ? 'Sold ON' : 'Sold OFF'} · ${socialProofForm.showReviews ? 'Reviews ON' : 'Reviews OFF'}`,
+      badgeText: `${socialProofForm.showSoldCounter ? 'Sold ON' : 'Sold OFF'} · ${socialProofForm.showReviews ? 'Reviews ON' : 'Reviews OFF'}${socialProofForm.trustedClientsCount ? ` · ${socialProofForm.trustedClientsCount} Clients` : ''}`,
       hasPreview: false,
     },
     {

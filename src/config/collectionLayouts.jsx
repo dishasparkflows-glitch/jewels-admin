@@ -387,4 +387,167 @@ export const COLLECTION_LAYOUT_OPTIONS = [
       <SvgPreviewRow alternateClip={[POLYGON_SHAPE_CLIPS.diamond, POLYGON_SHAPE_CLIPS.octagon]} />
     ),
   },
+  {
+    key: 'signature_spotlight',
+    label: 'Signature Stage',
+    hint: 'Wide + side preview slider',
+    preview: (
+      <div className="flex items-center gap-0.5 h-10 w-full">
+        <span className="text-[8px] opacity-60 leading-none">‹</span>
+        <div className="flex flex-1 gap-1 h-full">
+          <div className="flex-1 rounded-[2px] bg-current opacity-75 relative overflow-hidden">
+            <div className="absolute left-1 bottom-1 h-0.5 w-1/2 rounded-full bg-white/80" />
+          </div>
+          <div className="w-3 rounded-[2px] bg-current opacity-40" />
+        </div>
+        <span className="text-[8px] opacity-60 leading-none">›</span>
+      </div>
+    ),
+  },
+  {
+    key: 'twin_split_hero',
+    label: 'Twin Split Banner',
+    hint: 'Flush 50/50 split + CTA',
+    preview: (
+      <div className="flex h-10 w-full overflow-hidden rounded-[3px]">
+        <div className="w-1/2 h-full bg-current opacity-40 relative flex flex-col items-center justify-end pb-1">
+          <div className="h-[1px] w-1/2 bg-white/80 mb-0.5" />
+          <div className="h-1.5 w-3/4 border border-white/80" />
+        </div>
+        <div className="w-1/2 h-full bg-current opacity-75 relative flex flex-col items-center justify-end pb-1">
+          <div className="h-[1px] w-1/2 bg-white/80 mb-0.5" />
+          <div className="h-1.5 w-3/4 border border-white/80" />
+        </div>
+      </div>
+    ),
+  },
+  {
+    key: 'coverflow_carousel',
+    label: 'Coverflow Showcase',
+    hint: 'Stepped 3D layered carousel',
+    preview: (
+      <div className="relative flex items-center justify-center h-10 w-full">
+        <div className="absolute left-1 h-5 w-4 rounded-[2px] bg-current opacity-25" />
+        <div className="absolute left-3.5 h-7 w-6 rounded-[2px] bg-current opacity-45" />
+        <div className="relative z-10 h-9 w-11 rounded-[3px] bg-current opacity-85 shadow-xs" />
+        <div className="absolute right-3.5 h-7 w-6 rounded-[2px] bg-current opacity-45" />
+        <div className="absolute right-1 h-5 w-4 rounded-[2px] bg-current opacity-25" />
+      </div>
+    ),
+  },
+];
+
+export const COLLECTION_STYLE_GROUPS = [
+  {
+    id: 'four_tile_gallery',
+    label: '4-Tile Gallery Shapes',
+    description: 'Single-row 4-card layouts with architectural cuts, arches, cameos & gem silhouettes.',
+    keys: [
+      'four_column_portrait',
+      'arch_showcase',
+      'tiered_arch_trio',
+      'circle_medallions',
+      'oval_cameo',
+      'pill_capsules',
+      'leaf_petal',
+      'diamond_tiles',
+      'octagon_facets',
+      'hexagon_facets',
+      'diamond_mosaic',
+      'heart_lockets',
+      'teardrop_pear',
+      'marquise_eyes',
+      'cushion_squircles',
+      'shield_crests',
+      'scallop_florals',
+      'starburst_gems',
+      'ticket_notches',
+      'pentagon_gems',
+      'staggered_masonry',
+      'polaroid_frames',
+      'magazine_lookbook',
+    ],
+    preview: (
+      <div className="grid grid-cols-4 gap-1 h-11 w-full items-center">
+        <div className="h-9 rounded-t-full rounded-b-[2px] bg-current opacity-50" />
+        <div className="aspect-square rounded-full bg-current opacity-65" />
+        <div
+          className="aspect-square bg-current opacity-50"
+          style={{ clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)' }}
+        />
+        <div className="h-9 rounded-[3px] bg-current opacity-70" />
+      </div>
+    ),
+  },
+  {
+    id: 'editorial_bento',
+    label: 'Editorial Bento & Collage',
+    description: 'Asymmetric focal grids highlighting one hero collection alongside supporting tiles.',
+    keys: [
+      'bento_collage',
+      'bento_collage_reverse',
+      'featured_left_strip',
+      'featured_top_strip',
+      'center_spotlight',
+    ],
+    preview: (
+      <div className="grid grid-cols-2 gap-1 h-11 w-full">
+        <div className="grid grid-cols-2 gap-0.5">
+          <div className="rounded-[2px] bg-current opacity-40" />
+          <div className="rounded-[2px] bg-current opacity-40" />
+          <div className="col-span-2 rounded-[2px] bg-current opacity-60" />
+        </div>
+        <div className="rounded-[2px] bg-current opacity-75" />
+      </div>
+    ),
+  },
+  {
+    id: 'split_grid',
+    label: '2-Column Split & Grid',
+    description: 'Edge-to-edge 50/50 split banners and 2×2 wide editorial card showcases.',
+    keys: ['twin_split_hero', 'editorial_split', 'curated_grid_2x2'],
+    preview: (
+      <div className="flex h-11 w-full overflow-hidden rounded-[3px]">
+        <div className="w-1/2 h-full bg-current opacity-45 relative flex flex-col items-center justify-end pb-1">
+          <div className="h-[1px] w-1/2 bg-white/80 mb-0.5" />
+          <div className="h-1.5 w-3/4 border border-white/80" />
+        </div>
+        <div className="w-1/2 h-full bg-current opacity-75 relative flex flex-col items-center justify-end pb-1">
+          <div className="h-[1px] w-1/2 bg-white/80 mb-0.5" />
+          <div className="h-1.5 w-3/4 border border-white/80" />
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: 'sliders_carousel',
+    label: 'Interactive Sliders',
+    description: 'Stepped 3D Coverflow decks, horizontal scroll tracks & wide spotlight sliders.',
+    keys: ['signature_spotlight', 'coverflow_carousel', 'horizontal_filmstrip'],
+    preview: (
+      <div className="flex items-center gap-0.5 h-11 w-full">
+        <span className="text-[9px] opacity-60 leading-none">‹</span>
+        <div className="flex flex-1 gap-1 h-full">
+          <div className="flex-1 rounded-[2px] bg-current opacity-75 relative overflow-hidden">
+            <div className="absolute left-1.5 bottom-1.5 h-0.5 w-1/2 rounded-full bg-white/80" />
+          </div>
+          <div className="w-4 rounded-[2px] bg-current opacity-40" />
+        </div>
+        <span className="text-[9px] opacity-60 leading-none">›</span>
+      </div>
+    ),
+  },
+  {
+    id: 'panoramic_strips',
+    label: 'Full-Width Panoramic',
+    description: 'Stacked widescreen strips displaying full-bleed collection rows.',
+    keys: ['panoramic_stack'],
+    preview: (
+      <div className="grid grid-rows-3 gap-1 h-11 w-full">
+        <div className="rounded-[2px] bg-current opacity-70" />
+        <div className="rounded-[2px] bg-current opacity-50" />
+        <div className="rounded-[2px] bg-current opacity-35" />
+      </div>
+    ),
+  },
 ];

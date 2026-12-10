@@ -8,7 +8,8 @@ import {
   HiOutlineDeviceMobile,
   HiOutlineViewGrid,
   HiOutlineCalendar,
-      HiOutlineChevronRight,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
   HiOutlineSearch,
   HiOutlineTag,
   HiOutlineGift,
@@ -29,7 +30,10 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
 import Dropdown from '../../components/common/Dropdown';
-import { COLLECTION_LAYOUT_OPTIONS } from '../../config/collectionLayouts';
+import {
+  COLLECTION_LAYOUT_OPTIONS,
+  COLLECTION_STYLE_GROUPS,
+} from '../../config/collectionLayouts';
 import {
   DEFAULT_CUSTOM_LAYOUT_CONFIG,
   CUSTOM_GRID_OPTIONS,
@@ -179,8 +183,16 @@ export default function BannersView() {
 
   // Modal open state for Add / Edit Banner
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [activeModalTab, setActiveModalTab] = useState('details');
   const [isLayoutPickerOpen, setIsLayoutPickerOpen] = useState(false);
   const [layoutPickerTab, setLayoutPickerTab] = useState('presets');
+  const [activeStyleGroupId, setActiveStyleGroupId] = useState(null);
+
+  useEffect(() => {
+    if (isFormModalOpen) {
+      setActiveModalTab('details');
+    }
+  }, [isFormModalOpen]);
 
   const nextOrderReqRef = useRef(0);
 
@@ -218,7 +230,7 @@ export default function BannersView() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [deviceFilter, setDeviceFilter] = useState('all');
-  const [sortBy, setSortBy] = useState('newest');
+  const [sortBy, setSortBy] = useState('order_asc');
 
   // Screen 3 Form States
   const [editingBanner, setEditingBanner] = useState(null);
@@ -499,6 +511,7 @@ export default function BannersView() {
       url: img.url,
       key: img.key || '',
       title: img.title || '',
+      keywords: img.keywords || '',
       categoryId: img.categoryId?._id || img.categoryId || banner.display?.categoryId?._id || banner.display?.categoryId || '',
       order: img.order ?? idx + 1,
     })));
@@ -535,6 +548,14 @@ export default function BannersView() {
     setPendingThemeImages({});
     setDesktopUploadStats(null);
     setMobileUploadStats(null);
+  };
+
+  const updateCollectionTile = (slotIdx, patch) => {
+    setCollectionImages((prev) => {
+      const next = [...prev];
+      next[slotIdx] = { ...next[slotIdx], ...patch };
+      return next;
+    });
   };
 
   // Paginated items for Screen 2
@@ -703,6 +724,7 @@ export default function BannersView() {
             url: img.url,
             key: img.key || undefined,
             title: String(img.title || '').trim(),
+            keywords: String(img.keywords || '').trim(),
             categoryId: img.categoryId || undefined,
             order: img.order !== undefined && img.order !== null ? Number(img.order) : idx + 1,
           }));
@@ -984,9 +1006,10 @@ export default function BannersView() {
               value={sortBy}
               onChange={setSortBy}
               options={[
+                { value: 'order_asc', label: 'Display Order' },
+                { value: 'order_desc', label: 'Order: High to Low' },
                 { value: 'newest', label: 'Newest First' },
                 { value: 'oldest', label: 'Oldest First' },
-                { value: 'order', label: 'Display Order' },
               ]}
               className="!w-auto flex-1 sm:flex-none"
               buttonClassName="h-9 px-3.5 rounded-xl border border-stone-200 text-xs font-medium text-stone-700 bg-white hover:bg-stone-50 whitespace-nowrap min-w-[130px]"
@@ -1369,8 +1392,36 @@ export default function BannersView() {
                 </button>
               </div>
 
+              {/* 2-Tab Navigation */}
+              <div className="px-5 sm:px-6 pt-2.5 bg-stone-50/70 border-b border-stone-200 flex items-center gap-2 shrink-0">
+                {[
+                  { id: 'details', label: 'Details & Settings', icon: HiOutlinePhotograph },
+                  { id: 'media', label: 'Website Theme & Media', icon: HiOutlineColorSwatch },
+                ].map((tab) => {
+                  const TabIcon = tab.icon;
+                  const isActive = activeModalTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveModalTab(tab.id)}
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl border transition-all cursor-pointer -mb-px ${
+                        isActive
+                          ? 'bg-white text-[#8a6d4b] border-stone-200 border-b-white shadow-2xs'
+                          : 'bg-transparent text-stone-500 border-transparent hover:text-stone-800 hover:bg-white/50'
+                      }`}
+                    >
+                      <TabIcon className={`w-4 h-4 ${isActive ? 'text-[#8a6d4b]' : 'text-stone-400'}`} />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* Modal Body (Scrollable) */}
               <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 scrollbar-thin">
+                {activeModalTab === 'details' && (
+                  <>
                 {/* 1. Banner Details Card (Link & Open in Removed) */}
                 <div className="bg-[#f8fafc] rounded-2xl border border-stone-200/80 p-4 sm:p-5 space-y-4">
                   <div className="flex items-center gap-2 text-stone-800">
@@ -1597,22 +1648,12 @@ export default function BannersView() {
                     </div>
                   </div>
                 </div>
+                  </>
+                )}
 
-                {/* 3. Banner Images & Theme Placement Media Card */}
+                {activeModalTab === 'media' && (
+                /* 3. Banner Images & Theme Placement Media Card */
                 <div className="bg-[#f8fafc] rounded-2xl border border-stone-200/80 p-4 sm:p-5 space-y-4">
-                  {/* Top: Section Header */}
-                  <div className="pb-3 border-b border-stone-200/70">
-                    <div className="flex items-center gap-2 text-stone-900">
-                      <HiOutlineColorSwatch className="w-4 h-4 text-[#8a6d4b]" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider">
-                        Website Theme & Media
-                      </h3>
-                    </div>
-                    <p className="text-[11px] text-stone-500 mt-0.5">
-                      Select banner media from the gallery.
-                    </p>
-                  </div>
-
                   {/* Desktop and Mobile Banner Upload Boxes (not used for collectionbanner, which uses the 4 grid tiles below) */}
                   {currentBannerType.key !== 'collectionbanner' && (
                     <div className={`grid gap-4 ${currentBannerType.key === 'categorybanner' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
@@ -1676,6 +1717,7 @@ export default function BannersView() {
                                 type="button"
                                 onClick={() => {
                                   setLayoutPickerTab(isCustom ? 'custom' : 'presets');
+                                  setActiveStyleGroupId(null);
                                   setIsLayoutPickerOpen(true);
                                 }}
                                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#8a6d4b] bg-white px-4 py-2 text-xs font-semibold text-[#8a6d4b] hover:bg-[#8a6d4b] hover:text-white transition cursor-pointer shadow-2xs"
@@ -1688,14 +1730,9 @@ export default function BannersView() {
                         );
                       })()}
 
-                      <div className="flex items-center justify-between">
-                        <label className="block text-xs font-semibold text-stone-700">
-                          Collection Grid Tiles (4 Slots)
-                        </label>
-                        <span className="text-[11px] text-stone-400">
-                          Assign collection tiles with images and categories
-                        </span>
-                      </div>
+                      <label className="block text-xs font-semibold text-stone-700">
+                        Collection Grid Tiles (4 Slots)
+                      </label>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {[0, 1, 2, 3].map((slotIdx) => {
@@ -1726,64 +1763,53 @@ export default function BannersView() {
                                     >
                                       Change
                                     </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => updateCollectionTile(slotIdx, { url: '', key: '' })}
+                                        className="px-2 py-1 rounded bg-red-700 hover:bg-red-800 text-white text-[10px] font-semibold cursor-pointer"
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="aspect-square rounded-lg border-2 border-dashed border-stone-200 flex flex-col items-center justify-center p-2 text-center bg-stone-50/50">
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        setCollectionImages((prev) => {
-                                          const next = [...prev];
-                                          next[slotIdx] = { ...next[slotIdx], url: '', key: '' };
-                                          return next;
-                                        });
-                                      }}
-                                      className="px-2 py-1 rounded bg-red-700 hover:bg-red-800 text-white text-[10px] font-semibold cursor-pointer"
+                                      onClick={() => openMediaPicker('collection', slotIdx)}
+                                      className="px-2 py-1 rounded-lg border border-stone-300 bg-white text-[10px] font-semibold text-stone-700 hover:text-[#8a6d4b] hover:border-[#8a6d4b] transition cursor-pointer shadow-2xs"
                                     >
-                                      Remove
+                                      Choose Image
                                     </button>
                                   </div>
-                                </div>
-                              ) : (
-                                <div className="aspect-square rounded-lg border-2 border-dashed border-stone-200 flex flex-col items-center justify-center p-2 text-center bg-stone-50/50">
-                                  <button
-                                    type="button"
-                                    onClick={() => openMediaPicker('collection', slotIdx)}
-                                    className="px-2 py-1 rounded-lg border border-stone-300 bg-white text-[10px] font-semibold text-stone-700 hover:text-[#8a6d4b] hover:border-[#8a6d4b] transition cursor-pointer shadow-2xs"
-                                  >
-                                    Choose Image
-                                  </button>
-                                </div>
-                              )}
+                                )}
 
-                              <input
-                                type="text"
-                                value={tile.title || ''}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setCollectionImages((prev) => {
-                                    const next = [...prev];
-                                    next[slotIdx] = { ...next[slotIdx], title: val };
-                                    return next;
-                                  });
-                                }}
-                                placeholder="Tile Title"
-                                className="w-full h-7 px-2 rounded-lg border border-stone-200 text-[10.5px] text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:border-[#8b6f4e]"
-                              />
+                                <input
+                                  type="text"
+                                  value={tile.title || ''}
+                                  onChange={(e) => updateCollectionTile(slotIdx, { title: e.target.value })}
+                                  placeholder="Tile Title"
+                                  className="w-full h-7 px-2 rounded-lg border border-stone-200 text-[10.5px] text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:border-[#8b6f4e]"
+                                />
 
-                              <Dropdown
-                                value={tile.categoryId || ''}
-                                onChange={(val) => {
-                                  setCollectionImages((prev) => {
-                                    const next = [...prev];
-                                    next[slotIdx] = { ...next[slotIdx], categoryId: val };
-                                    return next;
-                                  });
-                                }}
-                                options={[
-                                  { value: '', label: 'Select Category' },
-                                  ...categories.map((c) => ({ value: c._id, label: c.name })),
-                                ]}
-                                buttonClassName="w-full h-7 px-2 rounded-lg border border-stone-200 text-[10.5px] text-stone-700 bg-white"
-                                menuClassName="z-30"
-                              />
+                                <input
+                                  type="text"
+                                  value={tile.keywords || ''}
+                                  onChange={(e) => updateCollectionTile(slotIdx, { keywords: e.target.value })}
+                                  placeholder="Search Keywords (e.g. rose cut)"
+                                  className="w-full h-7 px-2 rounded-lg border border-stone-200 text-[10.5px] text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:border-[#8b6f4e]"
+                                />
+
+                                <Dropdown
+                                  value={tile.categoryId || ''}
+                                  onChange={(val) => updateCollectionTile(slotIdx, { categoryId: val })}
+                                  options={[
+                                    { value: '', label: 'Select Category' },
+                                    ...categories.map((c) => ({ value: c._id, label: c.name })),
+                                  ]}
+                                  buttonClassName="w-full h-7 px-2 rounded-lg border border-stone-200 text-[10.5px] text-stone-700 bg-white"
+                                  menuClassName="z-30"
+                                />
                             </div>
                           );
                         })}
@@ -1791,6 +1817,7 @@ export default function BannersView() {
                     </div>
                   )}
                 </div>
+                )}
 
                 </div>
 
@@ -1853,7 +1880,7 @@ export default function BannersView() {
                       Storefront Display Layout &amp; Shape
                     </h3>
                     <p className="text-[11px] sm:text-xs text-stone-500">
-                      Pick from {COLLECTION_LAYOUT_OPTIONS.length} curated shapes or design your own custom shape &amp; grid.
+                      Choose from {COLLECTION_STYLE_GROUPS.length} layout styles, pick a shape variant, or build a custom shape.
                     </p>
                   </div>
                 </div>
@@ -1862,14 +1889,17 @@ export default function BannersView() {
                   <div className="inline-flex rounded-xl border border-stone-200 bg-stone-100/80 p-1">
                     <button
                       type="button"
-                      onClick={() => setLayoutPickerTab('presets')}
+                      onClick={() => {
+                        setLayoutPickerTab('presets');
+                        setActiveStyleGroupId(null);
+                      }}
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                         layoutPickerTab === 'presets'
                           ? 'bg-white text-stone-900 shadow-2xs'
                           : 'text-stone-500 hover:text-stone-800'
                       }`}
                     >
-                      Presets ({COLLECTION_LAYOUT_OPTIONS.length})
+                      Styles ({COLLECTION_STYLE_GROUPS.length})
                     </button>
                     <button
                       type="button"
@@ -1898,54 +1928,175 @@ export default function BannersView() {
 
               {layoutPickerTab === 'presets' ? (
                 <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                    {COLLECTION_LAYOUT_OPTIONS.map((opt) => {
-                      const isSelected = collectionLayout === opt.key;
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          onClick={() => {
-                            setCollectionLayout(opt.key);
-                            setIsLayoutPickerOpen(false);
-                          }}
-                          className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${
-                            isSelected
-                              ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b] ring-1 ring-[#8a6d4b] shadow-xs'
-                              : 'border-stone-200 bg-white text-stone-500 hover:border-stone-300 hover:text-stone-700 hover:shadow-2xs'
-                          }`}
-                        >
-                          <div className="mb-2.5">{opt.preview}</div>
-                          <p className="text-xs font-bold text-stone-800 leading-tight truncate">
-                            {opt.label}
-                          </p>
-                          <p className="text-[10px] text-stone-400 truncate mt-0.5">
-                            {opt.hint}
-                          </p>
-                        </button>
-                      );
-                    })}
+                  {activeStyleGroupId ? (
+                    (() => {
+                      const activeGroup =
+                        COLLECTION_STYLE_GROUPS.find((g) => g.id === activeStyleGroupId) ||
+                        COLLECTION_STYLE_GROUPS[0];
+                      const optionMap = new Map(COLLECTION_LAYOUT_OPTIONS.map((o) => [o.key, o]));
+                      const groupOptions = activeGroup.keys.map((k) => optionMap.get(k)).filter(Boolean);
 
-                    <button
-                      type="button"
-                      onClick={() => setLayoutPickerTab('custom')}
-                      className={`text-left rounded-xl border-2 border-dashed p-3 transition-all cursor-pointer ${
-                        collectionLayout === 'custom'
-                          ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b]'
-                          : 'border-[#8a6d4b]/45 bg-[#faf8f5] text-[#8a6d4b] hover:border-[#8a6d4b] hover:bg-[#8a6d4b]/5'
-                      }`}
-                    >
-                      <div className="mb-2.5 flex h-10 items-center justify-center rounded-lg bg-[#8a6d4b]/10">
-                        <HiOutlineAdjustments className="h-5 w-5" />
-                      </div>
-                      <p className="text-xs font-bold text-stone-900 leading-tight truncate">
-                        Create Custom Shape
-                      </p>
-                      <p className="text-[10px] text-stone-500 truncate mt-0.5">
-                        Polygon, corners &amp; grid
-                      </p>
-                    </button>
-                  </div>
+                      return (
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                            <div className="flex items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => setActiveStyleGroupId(null)}
+                                className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-stone-900 transition cursor-pointer"
+                              >
+                                <HiOutlineChevronLeft className="h-3.5 w-3.5" />
+                                <span>All Styles</span>
+                              </button>
+                              <div>
+                                <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                                  {activeGroup.label}
+                                </h4>
+                                <p className="text-[11px] text-stone-500">
+                                  {groupOptions.length}{' '}
+                                  {groupOptions.length === 1 ? 'shape variant' : 'shape variants'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {COLLECTION_STYLE_GROUPS.map((g) => (
+                                <button
+                                  key={g.id}
+                                  type="button"
+                                  onClick={() => setActiveStyleGroupId(g.id)}
+                                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                                    g.id === activeGroup.id
+                                      ? 'bg-[#8a6d4b] text-white shadow-2xs'
+                                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200/70'
+                                  }`}
+                                >
+                                  {g.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                            {groupOptions.map((opt) => {
+                              const isSelected = collectionLayout === opt.key;
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => {
+                                    setCollectionLayout(opt.key);
+                                    setIsLayoutPickerOpen(false);
+                                  }}
+                                  className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${
+                                    isSelected
+                                      ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b] ring-1 ring-[#8a6d4b] shadow-xs'
+                                      : 'border-stone-200 bg-white text-stone-500 hover:border-stone-300 hover:text-stone-700 hover:shadow-2xs'
+                                  }`}
+                                >
+                                  <div className="mb-2.5">{opt.preview}</div>
+                                  <p className="text-xs font-bold text-stone-800 leading-tight truncate">
+                                    {opt.label}
+                                  </p>
+                                  <p className="text-[10px] text-stone-400 truncate mt-0.5">
+                                    {opt.hint}
+                                  </p>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {COLLECTION_STYLE_GROUPS.map((group) => {
+                        const isGroupActive = group.keys.includes(collectionLayout);
+                        const activeOpt = isGroupActive
+                          ? COLLECTION_LAYOUT_OPTIONS.find((o) => o.key === collectionLayout)
+                          : null;
+
+                        return (
+                          <button
+                            key={group.id}
+                            type="button"
+                            onClick={() => setActiveStyleGroupId(group.id)}
+                            className={`group flex flex-col justify-between text-left rounded-2xl border p-4 transition-all cursor-pointer ${
+                              isGroupActive
+                                ? 'border-[#8a6d4b] bg-[#8a6d4b]/6 text-[#8a6d4b] ring-1 ring-[#8a6d4b] shadow-xs'
+                                : 'border-stone-200 bg-white text-stone-600 hover:border-[#8a6d4b]/50 hover:shadow-sm'
+                            }`}
+                          >
+                            <div>
+                              <div className="mb-3.5 rounded-xl border border-stone-100 bg-stone-50/70 p-3">
+                                {group.preview}
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-sm font-bold text-stone-900 leading-tight">
+                                  {group.label}
+                                </p>
+                                <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
+                                  {group.keys.length} {group.keys.length === 1 ? 'shape' : 'shapes'}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-[11px] leading-relaxed text-stone-500">
+                                {group.description}
+                              </p>
+                            </div>
+
+                            <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                              {activeOpt ? (
+                                <span className="text-[11px] font-semibold text-[#8a6d4b] truncate">
+                                  Active: {activeOpt.label}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-medium text-stone-400">
+                                  Choose shape
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#8a6d4b] group-hover:translate-x-0.5 transition-transform shrink-0">
+                                View <HiOutlineChevronRight className="h-3.5 w-3.5" />
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => setLayoutPickerTab('custom')}
+                        className={`flex flex-col justify-between text-left rounded-2xl border-2 border-dashed p-4 transition-all cursor-pointer ${
+                          collectionLayout === 'custom'
+                            ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b]'
+                            : 'border-[#8a6d4b]/45 bg-[#faf8f5] text-[#8a6d4b] hover:border-[#8a6d4b] hover:bg-[#8a6d4b]/5'
+                        }`}
+                      >
+                        <div>
+                          <div className="mb-3.5 flex h-[68px] items-center justify-center rounded-xl bg-[#8a6d4b]/10">
+                            <HiOutlineAdjustments className="h-7 w-7" />
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-stone-900 leading-tight">
+                              Create Custom Shape
+                            </p>
+                            <span className="shrink-0 rounded-full bg-[#8a6d4b]/15 px-2 py-0.5 text-[10px] font-semibold text-[#8a6d4b]">
+                              Builder
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-stone-500">
+                            Design custom polygon cuts, corner radii, aspect ratios &amp; grid gaps.
+                          </p>
+                        </div>
+
+                        <div className="mt-3 pt-2.5 border-t border-[#8a6d4b]/15 flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#8a6d4b]">
+                            {collectionLayout === 'custom' ? 'Active: Custom Builder' : 'Open Custom Builder'}
+                          </span>
+                          <HiOutlineChevronRight className="h-3.5 w-3.5 text-[#8a6d4b]" />
+                        </div>
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex-1 overflow-y-auto p-4 sm:p-6">

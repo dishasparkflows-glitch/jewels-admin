@@ -24,6 +24,7 @@ import DatePicker from '../../components/common/DatePicker';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { toInputDate } from '../../utils/formatters';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
+import MenuItemSelect from '../../components/common/MenuItemSelect';
 
 export default function CouponsView() {
   const confirm = useConfirm();
@@ -50,6 +51,7 @@ export default function CouponsView() {
   const [totalUsageLimit, setTotalUsageLimit] = useState('');
   const [limitPerUser, setLimitPerUser] = useState('1');
   const [categoryId, setCategoryId] = useState('');
+  const [menuItemIds, setMenuItemIds] = useState([]);
   const { categories, loading: categoriesLoading } = useCategoryLookup();
   const categorySelectOptions = useMemo(() => {
     return [
@@ -143,6 +145,7 @@ export default function CouponsView() {
     setTotalUsageLimit('');
     setLimitPerUser('1');
     setCategoryId('');
+    setMenuItemIds([]);
     setIsModalOpen(true);
   };
 
@@ -175,6 +178,11 @@ export default function CouponsView() {
         : '1'
     );
     setCategoryId(typeof c.categoryId === 'object' ? c.categoryId?._id || '' : c.categoryId || '');
+    setMenuItemIds(
+      Array.isArray(c.menuItemIds)
+        ? c.menuItemIds.map((m) => (typeof m === 'object' ? m?._id : m)).filter(Boolean)
+        : []
+    );
     setIsModalOpen(true);
   };
 
@@ -258,6 +266,7 @@ export default function CouponsView() {
 
       const payload = {
         categoryId: categoryId || null,
+        menuItemIds: Array.isArray(menuItemIds) ? menuItemIds.filter(Boolean) : [],
         coupon: {
           code: couponCode.trim().toUpperCase(),
           description: headline.trim(),
@@ -707,23 +716,43 @@ export default function CouponsView() {
                 </div>
               </div>
 
-              {/* Row 2: Discount Type & Discount Value */}
-              <div>
-                <label className="block text-xs font-bold text-stone-900 mb-1.5">
-                  Category <span className="text-stone-400 font-normal">(Optional)</span>
-                </label>
-                <Dropdown
-                  value={categoryId}
-                  onChange={(value) => setCategoryId(value)}
-                  options={categorySelectOptions}
-                  placeholder={categoriesLoading ? 'Loading categories…' : 'Select a category (optional)'}
-                  disabled={categoriesLoading}
-                  portal={true}
-                  buttonClassName="h-10 w-full rounded-xl text-xs sm:text-[13px] font-medium border border-[#d6cfc2] hover:border-[#bdae99]"
-                />
+              {/* Row 2: Category & Menu Items */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-stone-900 mb-1.5">
+                    Category <span className="text-stone-400 font-normal">(Optional)</span>
+                  </label>
+                  <Dropdown
+                    value={categoryId}
+                    onChange={(value) => {
+                      if (value !== categoryId) {
+                        setMenuItemIds([]);
+                      }
+                      setCategoryId(value);
+                    }}
+                    options={categorySelectOptions}
+                    placeholder={categoriesLoading ? 'Loading categories…' : 'Select a category (optional)'}
+                    disabled={categoriesLoading}
+                    portal={true}
+                    buttonClassName="h-[42px] w-full rounded-xl text-xs sm:text-[13px] font-medium border border-[#d6cfc2] hover:border-[#bdae99]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-900 mb-1.5">
+                    Menu Items <span className="text-stone-400 font-normal">(Optional)</span>
+                  </label>
+                  <MenuItemSelect
+                    key={categoryId || 'all'}
+                    categoryId={categoryId}
+                    value={menuItemIds}
+                    onChange={setMenuItemIds}
+                    placeholder="Select menu items"
+                  />
+                </div>
               </div>
 
-              {/* Row 2: Discount Type & Discount Value */}
+              {/* Row 3: Discount Type & Discount Value */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-stone-900 mb-1.5">
