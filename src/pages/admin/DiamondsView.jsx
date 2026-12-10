@@ -14,6 +14,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { productsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
@@ -197,7 +198,7 @@ export default function DiamondsView() {
       });
     } catch (err) {
       console.error('Failed to delete diamond:', err);
-      toast.error('Failed to delete diamond');
+      await handleDeleteError(confirm, err, 'Failed to delete diamond');
     }
   };
 
@@ -247,8 +248,8 @@ export default function DiamondsView() {
         totalDocs: Math.max(0, (prev.totalDocs || diamonds.length) - count),
       }));
       toast.success(`${count} diamond${count > 1 ? 's' : ''} deleted successfully`);
-    } catch {
-      toast.error('Failed to delete selected diamonds');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete selected diamonds');
     }
   };
 

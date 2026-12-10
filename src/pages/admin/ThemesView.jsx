@@ -16,6 +16,8 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { themesAPI } from '../../api/services';
+import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import DatePicker from '../../components/common/DatePicker';
 import Dropdown from '../../components/common/Dropdown';
@@ -62,6 +64,7 @@ const inputClass =
   'w-full h-10 rounded-xl border border-stone-200 bg-white px-3 text-xs text-stone-800 outline-none transition focus:border-[#8b6c3a] focus:ring-2 focus:ring-[#8b6c3a]/15';
 
 export default function ThemesView() {
+  const confirm = useConfirm();
   const [themes, setThemes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -349,7 +352,7 @@ export default function ThemesView() {
       if (editing?._id === theme._id) setEditing(null);
       await fetchThemes();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not delete theme');
+      await handleDeleteError(confirm, err, 'Could not delete theme');
     } finally {
       setDeletingId(null);
     }

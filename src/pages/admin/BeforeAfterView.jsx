@@ -17,6 +17,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { uploadWithPresignedUrl, deleteUploadedFile } from '../../utils/uploadWithPresignedUrl';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import TableSrNo from '../../components/common/TableSrNo';
@@ -343,7 +344,7 @@ export default function BeforeAfterView() {
       setItems((prev) => prev.filter((i) => i._id !== id));
       setSelectedIds((prev) => prev.filter((i) => i !== id));
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete');
+      await handleDeleteError(confirm, err, 'Failed to delete');
     }
   };
 
@@ -366,8 +367,8 @@ export default function BeforeAfterView() {
       setItems((prev) => prev.filter((i) => !selectedIds.includes(i._id)));
       setSelectedIds([]);
       toast.success(`${count} showcase pairs deleted`);
-    } catch {
-      toast.error('Failed to delete showcase pairs');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete showcase pairs');
     }
   };
 

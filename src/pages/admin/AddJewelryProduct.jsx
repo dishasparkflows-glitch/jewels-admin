@@ -21,16 +21,32 @@ import useProductCareAndSpecs from '../../hooks/useProductCareAndSpecs';
 import { getMediaUrl } from '../../utils/imageUrl';
 import ProductStepFooter from '../../components/common/ProductStepFooter';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
-import { metalColorsAPI, vtoMastersAPI } from '../../api/services';
+import {
+  categoriesAPI,
+  diamondsAPI,
+  gemstoneShapesAPI,
+  gemstoneTypesAPI,
+  metalColorsAPI,
+  productsAPI,
+  uploadAPI,
+  vtoMastersAPI,
+} from '../../api/services';
 import PricingBreakdownModal from '../../components/common/PricingBreakdownModal';
-import { calculateProductPriceAPI } from '../../utils/pricingCalculation';
 
-// Metal Color helpers imported from modular helper file
+// Metal Color & Media helpers imported from modular helper files
 import {
   _metalColorsMasterMap,
   registerMetalColors,
   getSphereStyle,
 } from './addJewelryProduct/metalColorHelpers';
+import {
+  formatMediaSize,
+  isSizeInKb,
+  compressImageAsset,
+  compressVideoAsset,
+  compressLocalVideoFile,
+  sortPurities,
+} from './addJewelryProduct/mediaHelpers';
 
 // Subcomponents for cleaner modular architecture
 import { AddJewelryProductContext } from './addJewelryProduct/AddJewelryProductContext';
@@ -48,251 +64,6 @@ export {
   _metalColorsMasterMap,
   registerMetalColors,
   getSphereStyle,
-};
-
-const formatMediaSize = (bytes = 0) => {
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-};
-
-const isSizeInKb = (sizeOrBytes) => {
-  if (sizeOrBytes == null || sizeOrBytes === '') return false;
-  if (typeof sizeOrBytes === 'number') {
-    return sizeOrBytes > 0 && sizeOrBytes < 1024 * 1024; // Less than 1 MB is in KB
-  }
-  if (typeof sizeOrBytes === 'string') {
-    const s = sizeOrBytes.trim().toLowerCase();
-    if (s.endsWith('kb') || s.includes(' kb')) return true;
-    if (s.endsWith('mb') || s.includes(' mb')) return false;
-    const num = parseFloat(s);
-    return !isNaN(num) && num > 0 && num < 1024 * 1024;
-  }
-  return false;
-};
-
-const compressImageAsset = async (asset, quality, format = 'image/webp') => {
-  const key = getUploadedObjectKey(asset);
-  if (!key.startsWith('products/')) throw new Error('Could not identify this product image for compression');
-  const response = await api.get('/upload/file', { params: { key }, responseType: 'blob' });
-  const original = response.data;
-  const bitmap = await createImageBitmap(original);
-  const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext('2d').drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const compressed = await new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Image compression failed')), format, quality);
-  });
-  const stem = (asset.name || 'product-image').replace(/\.[^.]+$/, '');
-  const extension = format === 'image/jpeg' ? 'jpg' : 'webp';
-  const file = new File([compressed], `${stem}.${extension}`, { type: format });
-  file.originalSize = original.size;
-  return file;
-};
-
-const compressVideoAsset = async (asset, quality) => {
-  if (!window.MediaRecorder || !HTMLVideoElement.prototype.captureStream) {
-    throw new Error('Video compression is not supported by this browser');
-  }
-  const key = getUploadedObjectKey(asset);
-  if (!key.startsWith('products/')) throw new Error('Could not identify this product video for compression');
-
-  const sourceResponse = await api.get('/upload/file', { params: { key }, responseType: 'blob' });
-  const sourceBlob = sourceResponse.data;
-  const sourceUrl = URL.createObjectURL(sourceBlob);
-
-  const video = document.createElement('video');
-  video.muted = true;
-  video.defaultMuted = true;
-  video.playsInline = true;
-  video.preload = 'auto';
-  video.style.position = 'fixed';
-  video.style.top = '-9999px';
-  video.style.left = '-9999px';
-  video.style.opacity = '0';
-  video.style.pointerEvents = 'none';
-  document.body.appendChild(video);
-  video.src = sourceUrl;
-
-  try {
-    await Promise.race([
-      new Promise((resolve, reject) => {
-        video.onloadedmetadata = resolve;
-        video.onerror = () => reject(new Error('Could not load video metadata'));
-      }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Video metadata timeout')), 8000)),
-    ]);
-
-    const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-      .find((type) => MediaRecorder.isTypeSupported(type));
-    if (!mimeType) throw new Error('This browser cannot encode compressed video');
-
-    const duration = Math.max(video.duration || 1, 1);
-    const originalBitrate = (sourceBlob.size * 8) / duration;
-    const recorder = new MediaRecorder(video.captureStream(), {
-      mimeType,
-      videoBitsPerSecond: Math.max(250_000, Math.min(originalBitrate, originalBitrate * quality)),
-    });
-
-    const chunks = [];
-    recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
-    const stopped = new Promise((resolve, reject) => {
-      recorder.onstop = resolve;
-      recorder.onerror = () => reject(new Error('Video recording failed'));
-    });
-
-    recorder.start();
-    try {
-      video.playbackRate = 2.0;
-      await video.play();
-      const maxWaitMs = Math.min(Math.max((duration / 2) * 1000 + 3000, 6000), 20000);
-      await Promise.race([
-        new Promise((resolve) => { video.onended = resolve; }),
-        new Promise((resolve) => setTimeout(resolve, maxWaitMs)),
-      ]);
-    } finally {
-      if (recorder.state !== 'inactive') recorder.stop();
-    }
-
-    await stopped;
-    video.pause();
-    const blob = new Blob(chunks, { type: mimeType });
-    if (!blob.size || blob.size >= sourceBlob.size) {
-      throw new Error('Compressed video was not smaller than original');
-    }
-    const stem = (asset.name || 'product-video').replace(/\.[^.]+$/, '');
-    return new File([blob], `${stem}.webm`, { type: mimeType });
-  } finally {
-    try {
-      video.removeAttribute('src');
-      video.load();
-      if (video.parentNode) video.parentNode.removeChild(video);
-    } catch {
-      // ignore cleanup errors
-    }
-    URL.revokeObjectURL(sourceUrl);
-  }
-};
-
-const compressLocalVideoFile = async (file, qualityRatio = 0.75) => {
-  if (typeof window === 'undefined' || !window.MediaRecorder || !HTMLVideoElement.prototype.captureStream) {
-    return file;
-  }
-  const sourceUrl = URL.createObjectURL(file);
-  const video = document.createElement('video');
-  video.muted = true;
-  video.defaultMuted = true;
-  video.playsInline = true;
-  video.preload = 'auto';
-  video.style.position = 'fixed';
-  video.style.top = '-9999px';
-  video.style.left = '-9999px';
-  video.style.opacity = '0';
-  video.style.pointerEvents = 'none';
-  document.body.appendChild(video);
-  video.src = sourceUrl;
-
-  try {
-    await Promise.race([
-      new Promise((resolve, reject) => {
-        video.onloadedmetadata = resolve;
-        video.onerror = () => reject(new Error('Could not load video metadata'));
-      }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Video metadata timeout')), 8000)),
-    ]);
-
-    const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-      .find((type) => MediaRecorder.isTypeSupported(type));
-    if (!mimeType) return file;
-
-    const duration = Math.max(video.duration || 1, 1);
-    const originalBitrate = (file.size * 8) / duration;
-    const recorder = new MediaRecorder(video.captureStream(), {
-      mimeType,
-      videoBitsPerSecond: Math.max(250_000, Math.min(originalBitrate, originalBitrate * qualityRatio)),
-    });
-
-    const chunks = [];
-    recorder.ondataavailable = (event) => {
-      if (event.data?.size) chunks.push(event.data);
-    };
-
-    const stopped = new Promise((resolve, reject) => {
-      recorder.onstop = resolve;
-      recorder.onerror = () => reject(new Error('Video recording failed'));
-    });
-
-    recorder.start();
-    try {
-      video.playbackRate = 2.0;
-      await video.play();
-      const maxWaitMs = Math.min(Math.max((duration / 2) * 1000 + 3000, 6000), 20000);
-      await Promise.race([
-        new Promise((resolve) => { video.onended = resolve; }),
-        new Promise((resolve) => setTimeout(resolve, maxWaitMs)),
-      ]);
-    } finally {
-      if (recorder.state !== 'inactive') recorder.stop();
-    }
-
-    await stopped;
-    video.pause();
-    const blob = new Blob(chunks, { type: mimeType });
-    if (!blob.size || blob.size >= file.size) {
-      return file;
-    }
-    const stem = (file.name || 'product-video').replace(/\.[^.]+$/, '');
-    const compressedFile = new File([blob], `${stem}.webm`, { type: mimeType });
-    compressedFile.originalSize = file.size;
-    compressedFile.compressedSize = blob.size;
-    compressedFile.wasCompressed = true;
-    compressedFile.savingsPercent = Math.max(0, Math.round((1 - blob.size / file.size) * 100));
-    return compressedFile;
-  } catch (err) {
-    console.warn('[compressLocalVideoFile] Video compression skipped:', err);
-    return file;
-  } finally {
-    try {
-      video.removeAttribute('src');
-      video.load();
-      if (video.parentNode) video.parentNode.removeChild(video);
-    } catch {
-      // ignore
-    }
-    URL.revokeObjectURL(sourceUrl);
-  }
-};
-
-const sortPurities = (list = []) => {
-  const getKaratNum = (item) => {
-    if (typeof item === 'object' && item?.karat !== undefined && item?.karat !== null && Number(item.karat) > 0) {
-      return Number(item.karat);
-    }
-    const name = typeof item === 'string' ? item : item?.name || '';
-    const match = name.match(/(\d+(?:\.\d+)?)/);
-    return match ? parseFloat(match[1]) : 999;
-  };
-
-  return [...list].sort((a, b) => {
-    const orderA = typeof a === 'object' && a?.order !== undefined && a?.order !== null ? Number(a.order) : 0;
-    const orderB = typeof b === 'object' && b?.order !== undefined && b?.order !== null ? Number(b.order) : 0;
-    if (orderA > 0 && orderB > 0 && orderA !== orderB) {
-      return orderA - orderB;
-    }
-    if (orderA > 0 && (!orderB || orderB === 0)) return -1;
-    if (orderB > 0 && (!orderA || orderA === 0)) return 1;
-
-    const karatA = getKaratNum(a);
-    const karatB = getKaratNum(b);
-    if (karatA !== karatB) {
-      return karatA - karatB;
-    }
-
-    const nameA = typeof a === 'string' ? a : a?.name || '';
-    const nameB = typeof b === 'string' ? b : b?.name || '';
-    return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
-  });
 };
 
 export default function AddJewelryProduct() {
@@ -452,7 +223,7 @@ export default function AddJewelryProduct() {
 
     const fetchMasters = async () => {
       try {
-        const res = await api.get('/diamonds/attributes');
+        const res = await diamondsAPI.getAttributes();
         if (!isMounted) return;
         const combinedData = res.data?.data;
         if (combinedData) {
@@ -479,7 +250,7 @@ export default function AddJewelryProduct() {
     step1HydratedId.current = '';
     setProductRecord(null);
     setProductLoading(true);
-    api.get('/products/' + productId, { params: { mode: 'admin' } })
+    productsAPI.getById(productId, { mode: 'admin' })
       .then((response) => {
         if (!cancelled) {
           const rec = response.data?.data?.product || response.data?.data;
@@ -528,8 +299,8 @@ export default function AddJewelryProduct() {
     if (cachedShapes) applyGemstoneShapes(cachedShapes);
 
     Promise.all([
-      api.get('/gemstone-types/lookup').catch(() => ({ data: { data: [] } })),
-      api.get('/gemstone-shapes/lookup').catch(() => ({ data: { data: [] } })),
+      gemstoneTypesAPI.getLookup().catch(() => ({ data: { data: [] } })),
+      gemstoneShapesAPI.getLookup().catch(() => ({ data: { data: [] } })),
     ]).then(([typesRes, shapesRes]) => {
       if (!isMounted) return;
       const types = Array.isArray(typesRes.data?.data)
@@ -682,7 +453,7 @@ export default function AddJewelryProduct() {
       return;
     }
     let cancelled = false;
-    api.get(`/categories/${basicDetails.category}`)
+    categoriesAPI.getById(basicDetails.category)
       .then((res) => {
         if (cancelled) return;
         const cat = res.data?.data || res.data;
@@ -1156,7 +927,7 @@ export default function AddJewelryProduct() {
     });
 
     let cancelled = false;
-    api.post('/upload/file-info', {
+    uploadAPI.getFileInfo({
       keys: missing.map((img) => img.key || img.url),
     }).then((res) => {
       if (cancelled || !res.data) return;
@@ -1641,7 +1412,7 @@ export default function AddJewelryProduct() {
       });
 
       if (updatedColorImageRows.length > 0) {
-        await api.put(`/products/${productId}`, { colorImages: updatedColorImageRows });
+        await productsAPI.update(productId, { colorImages: updatedColorImageRows });
       }
     } catch (syncErr) {
       console.warn('[syncColorImagesToDb] Auto-sync to DB notice:', syncErr?.message);
@@ -1773,7 +1544,7 @@ export default function AddJewelryProduct() {
         contentType: fileContentType(fileToUpload),
       }));
 
-      const presignedRes = await api.post('/upload/presigned-url', {
+      const presignedRes = await uploadAPI.getPresignedUrl({
         module: 'products',
         productId: mediaProductId,
         files: filesPayload,
@@ -2180,7 +1951,7 @@ export default function AddJewelryProduct() {
           });
 
           if (updatedColorImageRows.length > 0) {
-            await api.put(`/products/${productId}`, { colorImages: updatedColorImageRows });
+            await productsAPI.update(productId, { colorImages: updatedColorImageRows });
           }
         } catch (syncErr) {
           console.warn('[handleApplyMediaCompression] Sync to DB notice:', syncErr?.message);
@@ -2514,7 +2285,7 @@ export default function AddJewelryProduct() {
     setComputingPrices(true);
     setIsVariantsPreviewCollapsed(false);
     try {
-      const { data } = await api.post('/products/pricing-preview', pricingInput());
+      const { data } = await productsAPI.getPricingPreview(pricingInput());
       const result = data.data;
       const name = (list, value) => list.find((item) => String(item._id || item.id) === String(value))?.name || '';
       setVariants(result.variants.map((row, index) => {
@@ -2682,7 +2453,8 @@ export default function AddJewelryProduct() {
         __debugVariant: v,
       };
 
-      const result = await calculateProductPriceAPI(payload);
+      const response = await productsAPI.calculatePrice(payload);
+      const result = response.data?.data ?? response.data;
       if (result) {
         setBreakdownData(result);
       }
@@ -3446,9 +3218,9 @@ export default function AddJewelryProduct() {
 
       let targetProductId = productId;
       if (productId) {
-        await api.put('/products/' + productId, payload);
+        await productsAPI.update(productId, payload);
       } else {
-        const createRes = await api.post('/products', payload);
+        const createRes = await productsAPI.create(payload);
         targetProductId =
           createRes?.data?.data?.product?._id ||
           createRes?.data?.data?._id ||
@@ -3479,7 +3251,7 @@ export default function AddJewelryProduct() {
         }
         if (idToFetch) {
           try {
-            const getRes = await api.get('/products/' + idToFetch, { params: { mode: 'admin' } });
+            const getRes = await productsAPI.getById(idToFetch, { mode: 'admin' });
             const freshRec = getRes.data?.data?.product || getRes.data?.data;
             if (freshRec) {
               hydratedProductId.current = '';
@@ -3511,7 +3283,7 @@ export default function AddJewelryProduct() {
     const nextStatus = currentStatus === 'approved' ? 'draft' : 'approved';
     try {
       setTogglingStatus(true);
-      await api.patch(`/products/${productId}/status`, { status: nextStatus });
+      await productsAPI.updateStatus(productId, nextStatus);
       setProductRecord((prev) => (prev ? { ...prev, status: nextStatus } : prev));
       toast.success(
         nextStatus === 'approved'

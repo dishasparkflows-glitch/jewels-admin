@@ -17,6 +17,8 @@ import {
 import { IoCubeOutline, IoDiamondOutline, IoLayersOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { featuredAPI } from '../../api/services';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { formatSlashDate } from '../../utils/formatters';
@@ -456,13 +458,13 @@ export default function CelebrateGiftsView() {
       return;
     }
     try {
-      await api.delete(`/featured/${id}`);
+      await featuredAPI.delete(id);
       toast.success('Campaign group deleted');
       setSelectedIds((prev) => prev.filter((i) => i !== id));
       await fetchFeatured();
     } catch (err) {
       console.error('Delete error:', err);
-      toast.error('Failed to delete campaign group');
+      await handleDeleteError(confirm, err, 'Failed to delete campaign group');
     }
   };
 
@@ -499,12 +501,12 @@ export default function CelebrateGiftsView() {
     if (!isConfirmed) return;
 
     try {
-      await api.post('/featured/bulk-delete', { ids: selectedIds });
+      await featuredAPI.bulkDelete(selectedIds);
       setSelectedIds([]);
       await fetchFeatured();
       toast.success(`${count} item${count > 1 ? 's' : ''} deleted successfully`);
-    } catch {
-      toast.error('Failed to delete showcase items');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete showcase items');
     }
   };
 

@@ -11,11 +11,15 @@ export const authAPI = {
 // ─── Products ─────────────────────────────────────
 export const productsAPI = {
   getAll: (params) => api.get('/products', { params }),
-  getById: (id) => api.get(`/products/${id}`),
+  getById: (id, params) => api.get(`/products/${id}`, { params }),
   create: (data) => api.post('/products', data),
   update: (id, data) => api.put(`/products/${id}`, data),
   delete: (id) => api.delete(`/products/${id}`),
   bulkDelete: (ids) => api.post('/products/bulk-delete', { ids }),
+  calculatePrice: (data) => api.post('/products/calculate', data),
+  getPricingPreview: (data) => api.post('/products/pricing-preview', data),
+  updateStatus: (id, status) => api.patch(`/products/${id}/status`, { status }),
+  getAdminList: (params) => api.get('/products/admin-list', { params }),
   getRecomputeStatus: () => api.get('/products/secret-recompute-publish-status'),
   startRecomputeAll: (passkey) => api.post('/products/secret-recompute-publish-all', { passkey }),
   resetRecomputeStatus: () => api.post('/products/secret-recompute-publish-reset'),
@@ -47,6 +51,8 @@ export const notificationsAPI = {
 // ─── Upload ───────────────────────────────────────
 export const uploadAPI = {
   getPresignedUrl: (data) => api.post('/upload/presigned-url', data),
+  getFileBlob: (key) => api.get('/upload/file', { params: { key }, responseType: 'blob' }),
+  getFileInfo: (data) => api.post('/upload/file-info', data),
   delete: (key) => api.delete('/upload', { data: typeof key === 'object' ? key : { key } }),
 };
 
@@ -78,7 +84,6 @@ export const themesAPI = {
   getLookup: () => api.get('/themes/lookup'),
   saveMedia: (themeId, data) => api.put(`/themes/${themeId}/media`, data),
 };
-export const websiteThemesAPI = themesAPI;
 
 // ─── Top Announcements ────────────────────────────
 export const topAnnouncementsAPI = {
@@ -154,6 +159,7 @@ export const featuredAPI = {
   create: (data) => api.post('/featured', data),
   update: (id, data) => api.put(`/featured/${id}`, data),
   delete: (id) => api.delete(`/featured/${id}`),
+  bulkDelete: (ids) => api.post('/featured/bulk-delete', { ids }),
 };
 
 // ─── Categories ───────────────────────────────────
@@ -161,6 +167,28 @@ export const categoriesAPI = {
   getAll: (params) => api.get('/categories', { params }),
   getLookup: (params) => api.get('/categories/lookup', { params }),
   getById: (id) => api.get(`/categories/${id}`),
+  create: (data) => api.post('/categories', data),
+  update: (id, data) => api.put(`/categories/${id}`, data),
+  delete: (id) => api.delete(`/categories/${id}`),
+  bulkDelete: (ids) => api.post('/categories/bulk-delete', { ids }),
+};
+
+// ─── Settings ─────────────────────────────────────
+export const settingsAPI = {
+  get: () => api.get('/settings'),
+  update: (data) => api.put('/settings', data),
+};
+
+// ─── Product Groups (Ornate ERP) ──────────────────
+export const productGroupsAPI = {
+  getAll: (params) => api.get('/product-groups', { params }),
+  getSummary: (params) => api.get('/product-groups/summary', { params }),
+  getTabCounts: () => api.get('/product-groups/tab-counts'),
+  getById: (id) => api.get(`/product-groups/${id}`),
+  create: (data) => api.post('/product-groups', data),
+  update: (id, data) => api.patch(`/product-groups/${id}`, data),
+  delete: (id) => api.delete(`/product-groups/${id}`),
+  removeProduct: (groupId, productId) => api.delete(`/product-groups/${groupId}/products/${productId}`),
 };
 
 // ─── Static Pages ─────────────────────────────────

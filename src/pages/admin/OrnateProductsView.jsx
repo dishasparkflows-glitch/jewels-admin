@@ -41,6 +41,8 @@ import {
   isAbortError,
 } from '../../utils/requestCache';
 import api from '../../api/axios';
+import { productGroupsAPI, productsAPI } from '../../api/services';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 
 export default function OrnateProductsView() {
   const navigate = useNavigate();
@@ -544,7 +546,7 @@ export default function OrnateProductsView() {
 
     const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
     try {
-      await api.delete(`/products/${id}`);
+      await productsAPI.delete(id);
       toast.success('Product deleted successfully');
       await fetchData({ silent: true });
       await fetchTabCounts();
@@ -554,7 +556,7 @@ export default function OrnateProductsView() {
         });
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not delete product');
+      await handleDeleteError(confirm, err, 'Could not delete product');
     }
   };
 
@@ -590,7 +592,7 @@ export default function OrnateProductsView() {
           // Continue group deletion if member product is already removed
         }
       }
-      const res = await api.delete(`/product-groups/${group._id}`);
+      const res = await productGroupsAPI.delete(group._id);
       const isHard = res.data?.data?.hardDeleted ?? isEmpty;
       toast.success(isHard ? 'Empty group permanently deleted' : isSingle ? 'Product deleted successfully' : 'Group deleted successfully');
       await fetchData({ silent: true });
@@ -601,7 +603,7 @@ export default function OrnateProductsView() {
         });
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not delete');
+      await handleDeleteError(confirm, err, 'Could not delete');
     }
   };
 

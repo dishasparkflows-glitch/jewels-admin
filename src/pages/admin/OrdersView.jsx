@@ -33,6 +33,7 @@ import useDebounce from '../../hooks/useDebounce';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { downloadBlob } from '../../utils/fileDownload';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useTheme } from '../../contexts/ThemeContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
@@ -536,7 +537,7 @@ export default function OrdersView() {
       fetchOrders();
     } catch (err) {
       console.error('Failed to delete order:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete order');
+      await handleDeleteError(confirm, err, 'Failed to delete order');
     }
   };
 
@@ -570,7 +571,7 @@ export default function OrdersView() {
       fetchOrders();
     } catch (err) {
       console.error('Failed to bulk delete orders:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete selected orders');
+      await handleDeleteError(confirm, err, 'Failed to delete selected orders');
     }
   };
 

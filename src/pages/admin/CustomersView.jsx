@@ -16,6 +16,7 @@ import { clearRequestCache } from '../../utils/requestCache';
 import Pagination from '../../components/common/Pagination';
 import useAdminList from '../../hooks/useAdminList';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
@@ -106,7 +107,7 @@ export default function CustomersView() {
       setUsers((prev) => prev.filter((u) => (u._id || u.id) !== id));
       removeFromSelection(id);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not delete customer');
+      await handleDeleteError(confirm, err, 'Could not delete customer');
     }
   };
 
@@ -133,8 +134,8 @@ export default function CustomersView() {
       setUsers((prev) => prev.filter((u) => !selectedIds.has(u._id || u.id)));
       clearSelection();
       toast.success(`${count} customer${count > 1 ? 's' : ''} deleted successfully`);
-    } catch {
-      toast.error('Could not delete selected customers');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Could not delete selected customers');
     }
   };
 

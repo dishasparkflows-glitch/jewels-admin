@@ -17,6 +17,7 @@ import { clearRequestCache } from '../../utils/requestCache';
 import Pagination from '../../components/common/Pagination';
 import useAdminList from '../../hooks/useAdminList';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import DatePicker, { formatDateToISO } from '../../components/common/DatePicker';
 import CountryCodeSelect from '../../components/common/CountryCodeSelect';
 import StatCards from '../../components/common/StatCards';
@@ -228,7 +229,7 @@ export default function AppointmentsView() {
       setServerTotal((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
       toast.success('Appointment deleted');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete appointment');
+      await handleDeleteError(confirm, err, 'Failed to delete appointment');
     }
   };
 
@@ -257,7 +258,7 @@ export default function AppointmentsView() {
       setServerTotal((prev) => (prev !== null ? Math.max(0, prev - idsToDelete.length) : 0));
       toast.success(`${count} appointment${count > 1 ? 's' : ''} deleted successfully`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete selected appointments');
+      await handleDeleteError(confirm, err, 'Failed to delete selected appointments');
     }
   };
 

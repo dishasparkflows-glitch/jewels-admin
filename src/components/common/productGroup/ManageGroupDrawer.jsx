@@ -26,7 +26,9 @@ import ProductPickerModal from '../ProductPickerModal';
 import StatusBadge from '../StatusBadge';
 import TableSrNo from '../TableSrNo';
 import api from '../../../api/axios';
+import { productGroupsAPI } from '../../../api/services';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../../utils/deleteErrorPopup';
 import { openProductPreview } from '../../../utils/productPreview';
 import { money } from '../../../utils/formatters';
 import { getProductImage } from '../../../utils/imageUrl';
@@ -380,12 +382,12 @@ export default function ManageGroupDrawer({
     if (!isConfirmed) return;
 
     try {
-      await api.delete(`/product-groups/${group._id}/products/${productId}`);
+      await productGroupsAPI.removeProduct(group._id, productId);
       toast.success('Product removed from group');
       fetchGroup();
       onRefreshParent?.();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove product');
+      await handleDeleteError(confirm, err, 'Could not remove product');
     }
   };
 

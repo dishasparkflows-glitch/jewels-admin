@@ -17,6 +17,7 @@ import { DeleteActionButton } from '../../components/common/RowActions';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { downloadCsv } from '../../utils/fileDownload';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import {
   getCachedData,
   setCachedData,
@@ -357,18 +358,18 @@ export default function DiamondPricingMasterView() {
     });
     if (!ok) return;
 
-    setCurrentRows((prev) => prev.filter((r) => r.id !== id));
-
-    // If persisted on server, trigger backend delete
+    // If persisted on server, trigger backend delete before removing locally
     if (!String(id).startsWith('new_')) {
       try {
         const endpoint = activeTab === 'center' ? '/center-diamond-prices' : '/side-diamond-prices';
         await api.delete(`${endpoint}/${id}`);
         clearRequestCache('diamond-prices:');
       } catch (err) {
-        console.warn('Backend delete error (ignorable if offline):', err);
+        await handleDeleteError(confirm, err, 'Failed to delete diamond rate');
+        return;
       }
     }
+    setCurrentRows((prev) => prev.filter((r) => r.id !== id));
     toast.success('Diamond rate removed');
   };
 

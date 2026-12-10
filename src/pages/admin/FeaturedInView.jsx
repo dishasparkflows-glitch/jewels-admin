@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { featuredInAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
@@ -250,7 +251,7 @@ export default function FeaturedInView() {
       setSelectedIds((prev) => prev.filter((id) => id !== item._id));
       await fetchItems();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete publication');
+      await handleDeleteError(confirm, err, 'Failed to delete publication');
     }
   };
 
@@ -270,7 +271,7 @@ export default function FeaturedInView() {
       setSelectedIds([]);
       await fetchItems();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Bulk delete failed');
+      await handleDeleteError(confirm, err, 'Bulk delete failed');
     }
   };
 

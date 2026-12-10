@@ -13,6 +13,7 @@ import api from '../../api/axios';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
@@ -132,14 +133,8 @@ export default function CodSequencesView() {
         next.delete(id);
         return next;
       });
-    } catch {
-      setItems((prev) => prev.filter((i) => (i._id || i.id) !== id));
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-      toast.success('COD sequence tier deleted');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete COD sequence tier');
     }
   };
 
@@ -165,8 +160,8 @@ export default function CodSequencesView() {
       setItems((prev) => prev.filter((i) => !selectedIds.has(i._id || i.id)));
       setSelectedIds(new Set());
       toast.success(`${count} COD tier${count > 1 ? 's' : ''} deleted successfully`);
-    } catch {
-      toast.error('Failed to delete COD tiers');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete COD tiers');
     }
   };
 

@@ -9,6 +9,7 @@ import {
 import toast from 'react-hot-toast';
 import { seasonalEffectsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
@@ -254,7 +255,7 @@ export default function SeasonalEffectsView() {
       setSelectedIds((prev) => prev.filter((id) => id !== item._id));
       fetchItems();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete seasonal effect');
+      await handleDeleteError(confirm, err, 'Failed to delete seasonal effect');
     }
   };
 
@@ -274,7 +275,7 @@ export default function SeasonalEffectsView() {
       setSelectedIds([]);
       fetchItems();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete selected effects');
+      await handleDeleteError(confirm, err, 'Failed to delete selected effects');
     }
   };
 

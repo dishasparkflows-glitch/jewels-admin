@@ -9,6 +9,8 @@ import { IoDiamondOutline } from 'react-icons/io5';
 import Modal from '../Modal';
 import Dropdown from '../Dropdown';
 import api from '../../../api/axios';
+import { productGroupsAPI } from '../../../api/services';
+import { extractListItems } from '../../../utils/apiHelpers';
 import { money } from '../../../utils/formatters';
 import { getProductImage } from '../../../utils/imageUrl';
 
@@ -86,8 +88,8 @@ export default function MoveProductModal({
     const fetchOtherGroups = async () => {
       try {
         setLoading(true);
-        const res = await api.get('/product-groups/summary?status=active&limit=200');
-        const items = res.data?.data?.items || res.data?.data || [];
+        const res = await productGroupsAPI.getSummary({ status: 'active', limit: 200 });
+        const items = extractListItems(res);
         const others = items.filter((g) => String(g._id) !== String(sourceGroup?._id));
         setGroups(others);
         if (others.length > 0) {
@@ -95,17 +97,7 @@ export default function MoveProductModal({
         }
       } catch (err) {
         console.error('Failed to load target groups:', err);
-        try {
-          const resFallback = await api.get('/product-groups?status=active&limit=100');
-          const items = resFallback.data?.data?.items || resFallback.data?.data || [];
-          const others = items.filter((g) => String(g._id) !== String(sourceGroup?._id));
-          setGroups(others);
-          if (others.length > 0) {
-            setTargetGroupId(others[0]._id);
-          }
-        } catch {
-          toast.error('Could not load target groups');
-        }
+        toast.error('Could not load target groups');
       } finally {
         setLoading(false);
       }

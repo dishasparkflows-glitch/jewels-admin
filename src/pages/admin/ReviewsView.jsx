@@ -17,6 +17,7 @@ import { clearRequestCache } from '../../utils/requestCache';
 import Pagination from '../../components/common/Pagination';
 import useAdminList from '../../hooks/useAdminList';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import ModuleHeader from '../../components/common/ModuleHeader';
@@ -245,10 +246,8 @@ export default function ReviewsView() {
       toast.success('Review deleted');
       setReviews((prev) => prev.filter((r) => (r._id || r.id) !== id));
       removeFromSelection(id);
-    } catch {
-      setReviews((prev) => prev.filter((r) => (r._id || r.id) !== id));
-      removeFromSelection(id);
-      toast.success('Review deleted');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete review');
     }
   };
 
@@ -275,8 +274,8 @@ export default function ReviewsView() {
       setReviews((prev) => prev.filter((r) => !selectedIds.has(r._id || r.id)));
       clearSelection();
       toast.success(`${count} review${count > 1 ? 's' : ''} deleted successfully`);
-    } catch {
-      toast.error('Failed to delete reviews');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete reviews');
     }
   };
 

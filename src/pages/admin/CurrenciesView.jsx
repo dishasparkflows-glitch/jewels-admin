@@ -9,6 +9,8 @@ import {
 import { TbCoins } from 'react-icons/tb';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { currenciesAPI } from '../../api/services';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import RowActions from '../../components/common/RowActions';
@@ -246,7 +248,7 @@ export default function CurrenciesView() {
     if (!isConfirmed) return;
 
     try {
-      await api.delete(`/currencies/${item._id}`);
+      await currenciesAPI.delete(item._id);
       toast.success(`${item.currencyInfo?.code} deleted successfully`);
       setSelectedIds((prev) => {
         const next = new Set(prev);
@@ -256,7 +258,7 @@ export default function CurrenciesView() {
       setCurrencies((prev) => prev.filter((c) => c._id !== item._id));
     } catch (err) {
       console.error('Delete failed:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete currency');
+      await handleDeleteError(confirm, err, 'Failed to delete currency');
     }
   };
 
@@ -331,13 +333,13 @@ export default function CurrenciesView() {
 
     const idsToDelete = Array.from(selectedIds);
     try {
-      await api.post('/currencies/bulk-delete', { ids: idsToDelete });
+      await currenciesAPI.bulkDelete(idsToDelete);
       setCurrencies((prev) => prev.filter((c) => !selectedIds.has(c._id)));
       setSelectedIds(new Set());
       toast.success(`${count} currenc${count > 1 ? 'ies' : 'y'} deleted successfully`);
     } catch (err) {
       console.error('Failed to delete selected currencies:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete selected currencies');
+      await handleDeleteError(confirm, err, 'Failed to delete selected currencies');
     }
   };
 

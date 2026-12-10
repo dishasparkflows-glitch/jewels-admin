@@ -17,6 +17,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import { DeleteActionButton } from '../../components/common/RowActions';
 import TableSrNo from '../../components/common/TableSrNo';
@@ -156,7 +157,7 @@ export default function CustomInquiriesView() {
       }
     } catch (err) {
       console.error('Delete request failed:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete inquiry');
+      await handleDeleteError(confirm, err, 'Failed to delete inquiry');
     }
   };
 
@@ -190,7 +191,7 @@ export default function CustomInquiriesView() {
       setSelectedIds([]);
     } catch (err) {
       console.error('Failed to bulk delete custom inquiries:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete selected inquiries');
+      await handleDeleteError(confirm, err, 'Failed to delete selected inquiries');
     }
   };
 

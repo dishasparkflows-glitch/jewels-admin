@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import Dropdown from '../../components/common/Dropdown';
 import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
@@ -215,7 +216,7 @@ export default function InstagramPostsView() {
       setSelectedIds((prev) => prev.filter((i) => i !== id));
       fetchPosts();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Delete failed');
+      await handleDeleteError(confirm, err, 'Delete failed');
     }
   };
 
@@ -239,7 +240,7 @@ export default function InstagramPostsView() {
       setSelectedIds([]);
       fetchPosts();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Delete failed');
+      await handleDeleteError(confirm, err, 'Delete failed');
     }
   };
 

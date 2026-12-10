@@ -28,6 +28,7 @@ import ToggleSwitch from '../../components/common/ToggleSwitch';
 import MobileGridList from '../../components/common/MobileGridList';
 import { VITE_FRONT_URL } from '../../config/env';
 import { formatDate, toInputDate } from '../../utils/formatters';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 
 const formatSchedule = (item) => {
   const start = formatDate(item.date?.start || item.startDate) || formatDate(new Date());
@@ -284,7 +285,7 @@ export default function TopAnnouncementView() {
       setSelectedIds((prev) => prev.filter((id) => id !== item._id));
     } catch (err) {
       console.error('Failed to delete announcement:', err);
-      toast.error('Failed to delete announcement');
+      await handleDeleteError(confirm, err, 'Failed to delete announcement');
     }
   };
 
@@ -324,13 +325,14 @@ export default function TopAnnouncementView() {
         selectedIds.map((id) => topAnnouncementsAPI.delete(id))
       );
       const deletedIds = selectedIds.filter((_, idx) => results[idx]?.status === 'fulfilled');
+      const firstRejected = results.find((r) => r?.status === 'rejected')?.reason;
       if (deletedIds.length > 0) {
         setAnnouncements((prev) => prev.filter((a) => !deletedIds.includes(a._id)));
         setSelectedIds((prev) => prev.filter((id) => !deletedIds.includes(id)));
         toast.success(`${deletedIds.length} announcement(s) deleted`);
       }
       if (deletedIds.length < selectedIds.length) {
-        toast.error('Some announcements could not be deleted');
+        await handleDeleteError(confirm, firstRejected, 'Some announcements could not be deleted');
       }
     } finally {
       setBulkDeleting(false);

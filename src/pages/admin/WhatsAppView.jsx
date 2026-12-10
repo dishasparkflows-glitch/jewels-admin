@@ -29,6 +29,7 @@ import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { formatDateParts } from '../../utils/formatters';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 
 export default function WhatsAppView() {
   const confirm = useConfirm();
@@ -283,8 +284,8 @@ export default function WhatsAppView() {
       await api.delete(`/whatsapp/templates/${tmpl._id}`);
       setTemplates((prev) => prev.filter((t) => t._id !== tmpl._id));
       toast.success('Template removed');
-    } catch {
-      toast.error('Failed to delete template');
+    } catch (err) {
+      await handleDeleteError(confirm, err, 'Failed to delete template');
     }
   };
 

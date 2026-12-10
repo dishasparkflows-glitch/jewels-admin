@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import { blogsAPI, blogCategoriesAPI } from '../../api/services';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import RowActions from '../../components/common/RowActions';
@@ -326,7 +327,7 @@ export default function BlogsView() {
       toast.success(`${count} blog article${count > 1 ? 's' : ''} deleted successfully`);
     } catch (err) {
       console.error('Failed to delete selected blog articles:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete selected blog articles');
+      await handleDeleteError(confirm, err, 'Failed to delete selected blog articles');
     }
   };
 
@@ -354,7 +355,7 @@ export default function BlogsView() {
       fetchBlogs();
     } catch (err) {
       console.error('Failed to delete blog:', err);
-      toast.error('Failed to delete blog post');
+      await handleDeleteError(confirm, err, 'Failed to delete blog post');
     }
   };
 

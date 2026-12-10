@@ -20,6 +20,7 @@ import {
 import toast from 'react-hot-toast';
 import { ownersAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useAuth } from '../../contexts/AuthContext';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
@@ -470,7 +471,7 @@ export default function OwnersView() {
         return next;
       });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete owner');
+      await handleDeleteError(confirm, err, 'Failed to delete owner');
     }
   };
 
@@ -497,7 +498,7 @@ export default function OwnersView() {
       setOwners((prev) => prev.filter((o) => !selectedIds.has(o._id)));
       setSelectedIds(new Set());
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete selected owners');
+      await handleDeleteError(confirm, err, 'Failed to delete selected owners');
     }
   };
 

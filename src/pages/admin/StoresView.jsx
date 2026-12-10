@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { storesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import Modal from '../../components/common/Modal';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
@@ -474,7 +475,7 @@ export default function StoresView() {
       removeFromSelection(id);
       await fetchStores();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete store');
+      await handleDeleteError(confirm, err, 'Failed to delete store');
     }
   };
 
@@ -497,7 +498,7 @@ export default function StoresView() {
       clearSelection();
       await fetchStores();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete selected stores');
+      await handleDeleteError(confirm, err, 'Failed to delete selected stores');
     }
   };
 

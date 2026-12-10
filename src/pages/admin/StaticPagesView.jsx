@@ -10,6 +10,7 @@ import {
 import toast from 'react-hot-toast';
 import { staticPagesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useTheme } from '../../contexts/ThemeContext';
 import Modal from '../../components/common/Modal';
 import ModuleHeader from '../../components/common/ModuleHeader';
@@ -185,7 +186,7 @@ export default function StaticPagesView() {
       await fetchPages();
     } catch (err) {
       console.error('Failed to bulk delete pages:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete selected pages');
+      await handleDeleteError(confirm, err, 'Failed to delete selected pages');
     }
   };
 
@@ -365,7 +366,7 @@ export default function StaticPagesView() {
       await fetchPages();
     } catch (err) {
       console.error('Failed to delete page:', err);
-      toast.error(err.response?.data?.message || 'Failed to delete page');
+      await handleDeleteError(confirm, err, 'Failed to delete page');
     }
   };
 

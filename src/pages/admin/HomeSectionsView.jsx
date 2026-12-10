@@ -15,6 +15,8 @@ import {
 } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { homeSectionsAPI } from '../../api/services';
+import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
@@ -297,12 +299,12 @@ export default function HomeSectionsView() {
     if (!ok) return;
 
     try {
-      await api.delete(`/home-sections/${sec._id}`);
+      await homeSectionsAPI.delete(sec._id);
       toast.success('Section deleted successfully');
       setSections((prev) => prev.filter((item) => item._id !== sec._id));
     } catch (err) {
       console.error('Failed to delete section:', err);
-      toast.error('Failed to delete section');
+      await handleDeleteError(confirm, err, 'Failed to delete section');
     }
   };
 
