@@ -28,6 +28,8 @@ import {
 import { galleryAPI } from '../../api/services';
 import PlacementSelect, { PLACEMENT_OPTIONS } from '../common/PlacementSelect';
 import SmartCompressionBanner from '../common/SmartCompressionBanner';
+import MediaAssetPreview from '../common/MediaAssetPreview';
+import { getFileExtension, getMediaKind } from '../../utils/mediaType';
 
 export default function GalleryUploadModal({
   isOpen,
@@ -248,25 +250,17 @@ export default function GalleryUploadModal({
     const rawFiles = Array.from(filesList || []);
     if (!rawFiles.length) return;
 
-    const validImages = [];
-    rawFiles.forEach((file) => {
-      const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file.name);
-      if (isImg) {
-        validImages.push(file);
-      } else {
-        toast.error(`"${file.name}" is not a supported image file.`);
-      }
-    });
-
-    if (!validImages.length) return;
-
-    // Create preliminary entries with preview and compressing state
-    const newItems = validImages.map((file) => {
+    // Create preliminary entries with preview and optimizing state (compress images; pass other files as-is)
+    const newItems = rawFiles.map((file) => {
       const tempId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const kind = getMediaKind(file.name, file.type);
       return {
         id: tempId,
         file,
         name: file.name,
+        mimeType: file.type || '',
+        mediaKind: kind,
+        extLabel: getFileExtension(file.name, file.type),
         originalName: file.name,
         originalSize: file.size,
         compressedSize: file.size,
@@ -343,6 +337,8 @@ export default function GalleryUploadModal({
                   ...f,
                   file: compressed,
                   name: compressed.name || f.name,
+                  mimeType: compressed.type || f.mimeType,
+                  extLabel: getFileExtension(compressed.name || f.name, compressed.type || f.mimeType),
                   compressedSize,
                   savingsPercent,
                   isCompressing: false,
@@ -395,7 +391,7 @@ export default function GalleryUploadModal({
     e?.preventDefault();
 
     if (!selectedFiles.length) {
-      toast.error('Please select at least one image file to upload.');
+      toast.error('Please select at least one file to upload.');
       return;
     }
 
@@ -404,7 +400,7 @@ export default function GalleryUploadModal({
       setUploadProgress(5);
       const total = selectedFiles.length;
       setUploadProgressText(
-        `Preparing to upload ${total} optimized image${total > 1 ? 's' : ''} (${formatBytes(totalCompressedBytes)})...`
+        `Preparing to upload ${total} file${total > 1 ? 's' : ''} (${formatBytes(totalCompressedBytes)})...`
       );
 
       const rawFiles = selectedFiles.map((item) => item.file);
@@ -418,7 +414,7 @@ export default function GalleryUploadModal({
         {
           onFileUploading: (file, index) => {
             const sizeStr = formatBytes(file.size);
-            setUploadProgressText(`Uploading image ${index + 1} of ${total}: ${file.name} (${sizeStr})...`);
+            setUploadProgressText(`Uploading file ${index + 1} of ${total}: ${file.name} (${sizeStr})...`);
           },
         }
       );
@@ -470,10 +466,15 @@ export default function GalleryUploadModal({
       await galleryAPI.uploadAssign(payload);
 
       setUploadProgress(100);
+      const hasAnySavings = totalSavingsBytes > 0;
       toast.success(
         total === 1
-          ? `Image successfully optimized (${formatBytes(totalOriginalBytes)} → ${formatBytes(totalCompressedBytes)}) & assigned!`
-          : `${total} images successfully optimized (${formatBytes(totalOriginalBytes)} → ${formatBytes(totalCompressedBytes)}, ${totalSavingsPercent}% saved) & assigned!`
+          ? hasAnySavings
+            ? `File optimized (${formatBytes(totalOriginalBytes)} → ${formatBytes(totalCompressedBytes)}) & assigned!`
+            : `File uploaded (${formatBytes(totalCompressedBytes)}) & assigned!`
+          : hasAnySavings
+            ? `${total} files uploaded (${formatBytes(totalOriginalBytes)} → ${formatBytes(totalCompressedBytes)}, ${totalSavingsPercent}% saved) & assigned!`
+            : `${total} files uploaded (${formatBytes(totalCompressedBytes)}) & assigned!`
       );
       resetUploadModal();
       onClose();
@@ -803,20 +804,26 @@ export default function GalleryUploadModal({
               {/* Header & Compression Info Banner */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <label className="block text-xs font-bold text-stone-800">
-                  4. Upload Image File{selectedFiles.length > 1 ? 's' : ''} {isTargetMappable ? `& ${targetSingularLabel} Mapping` : ''} <span className="text-rose-500">*</span>
+                  4. Upload Media File{selectedFiles.length > 1 ? 's' : ''} {isTargetMappable ? `& ${targetSingularLabel} Mapping` : ''} <span className="text-rose-500">*</span>
                 </label>
                 {selectedFiles.length > 0 && (
                   <div className="flex items-center gap-1.5 text-[11px]">
-                    <span className="text-stone-400 font-mono line-through" title="Original File Size">
-                      {formatBytes(totalOriginalBytes)}
-                    </span>
-                    <span className="text-stone-300">→</span>
-                    <span className="font-bold font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80 flex items-center gap-1 shadow-2xs">
-                      <span className="text-[10px]">⚡</span> {formatBytes(totalCompressedBytes)} WebP
-                      {totalSavingsPercent > 0 && (
-                        <span className="text-[10px] text-emerald-600 font-semibold">(-{totalSavingsPercent}%)</span>
-                      )}
-                    </span>
+                    {totalSavingsPercent > 0 ? (
+                      <>
+                        <span className="text-stone-400 font-mono line-through" title="Original File Size">
+                          {formatBytes(totalOriginalBytes)}
+                        </span>
+                        <span className="text-stone-300">→</span>
+                        <span className="font-bold font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80 flex items-center gap-1 shadow-2xs">
+                          <span className="text-[10px]">⚡</span> {formatBytes(totalCompressedBytes)}
+                          <span className="text-[10px] text-emerald-600 font-semibold">(-{totalSavingsPercent}%)</span>
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-bold font-mono text-stone-700 bg-stone-100 px-2 py-0.5 rounded-full border border-stone-200">
+                        {formatBytes(totalCompressedBytes)}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -832,7 +839,6 @@ export default function GalleryUploadModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
                 multiple
                 onChange={(e) => {
                   addFiles(e.target.files);
@@ -871,7 +877,10 @@ export default function GalleryUploadModal({
                     <HiOutlineUpload className="h-7 w-7" />
                   </div>
                   <p className="mt-3 text-sm font-bold text-stone-800">
-                    Click or drag and drop images here
+                    Click or drag and drop files or videos here
+                  </p>
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    Supports images, MP4 / videos, PDFs, 3D models &amp; all file types
                   </p>
                   <span className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-stone-200 shadow-2xs text-xs font-semibold text-stone-700 hover:bg-stone-50">
                     Browse Files
@@ -883,7 +892,7 @@ export default function GalleryUploadModal({
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-stone-800">
-                        {selectedFiles.length} Image{selectedFiles.length === 1 ? '' : 's'} Staged
+                        {selectedFiles.length} File{selectedFiles.length === 1 ? '' : 's'} Staged
                       </span>
                       <span className="text-stone-300">•</span>
                       <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
@@ -927,9 +936,12 @@ export default function GalleryUploadModal({
                         className="group relative flex flex-col rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-2xs hover:border-[#8b6c3a]/50 hover:shadow-md transition"
                       >
                         <div className="relative aspect-video w-full bg-stone-100 flex items-center justify-center overflow-hidden">
-                          <img
-                            src={item.previewUrl}
+                          <MediaAssetPreview
+                            url={item.previewUrl}
+                            name={item.name}
+                            mimeType={item.mimeType || item.file?.type}
                             alt={item.name}
+                            mode="thumb"
                             className="w-full h-full object-cover"
                           />
                           <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/65 text-white backdrop-blur-xs shadow-xs">
@@ -947,8 +959,8 @@ export default function GalleryUploadModal({
                               <span>⚡</span> -{item.savingsPercent}%
                             </span>
                           ) : (
-                            <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-stone-700/80 text-white shadow-xs">
-                              WebP
+                            <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-stone-700/80 text-white shadow-xs uppercase">
+                              {item.extLabel || getFileExtension(item.name, item.file?.type)}
                             </span>
                           )}
 
@@ -958,12 +970,14 @@ export default function GalleryUploadModal({
                               onClick={() =>
                                 setPreviewModalData({
                                   url: item.previewUrl,
+                                  name: item.name,
+                                  mimeType: item.mimeType || item.file?.type || '',
                                   title: item.name,
                                   subtitle: `Staged File • ${formatBytes(item.compressedSize || item.size)}`,
                                 })
                               }
                               className="h-6 w-6 rounded-full bg-black/60 hover:bg-[#8b6c3a] text-white flex items-center justify-center transition shadow-xs cursor-pointer opacity-90 hover:opacity-100"
-                              title="Preview image"
+                              title="Preview file"
                             >
                               <HiOutlineEye className="w-3.5 h-3.5" />
                             </button>
@@ -972,7 +986,7 @@ export default function GalleryUploadModal({
                                 type="button"
                                 onClick={() => removeFile(item.id)}
                                 className="h-6 w-6 rounded-full bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center transition shadow-xs cursor-pointer opacity-90 hover:opacity-100"
-                                title="Remove image"
+                                title="Remove file"
                               >
                                 <HiOutlineX className="w-3.5 h-3.5 stroke-[3]" />
                               </button>
@@ -980,25 +994,31 @@ export default function GalleryUploadModal({
                           </div>
                         </div>
 
-                        {/* Card Meta with Original (OG) vs Compressed Size */}
+                        {/* Card Meta with Original vs Compressed / File Size */}
                         <div className="p-2.5 flex flex-col gap-1.5 text-xs bg-white border-t border-stone-100">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-1.5">
                             <span className="truncate font-semibold text-stone-800 text-[11px]" title={item.name}>
                               {item.name}
                             </span>
-                            <span className="text-[9.5px] font-bold text-emerald-700 uppercase bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.2 rounded">
-                              WebP
+                            <span className="shrink-0 text-[9.5px] font-bold text-emerald-700 uppercase bg-emerald-50 border border-emerald-200/60 px-1.5 py-0.2 rounded">
+                              {item.wasCompressed ? 'WebP' : (item.extLabel || getFileExtension(item.name, item.file?.type))}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between text-[10.5px]">
-                            <span className="text-stone-400 font-mono line-through" title="Original size">
-                              {formatBytes(item.originalSize || item.size)}
-                            </span>
-                            <span className="text-stone-300">→</span>
-                            <span className="font-mono font-bold text-emerald-700" title="Compressed WebP size">
-                              {formatBytes(item.compressedSize || item.size)}
-                            </span>
-                          </div>
+                          {item.wasCompressed && item.savingsPercent > 0 ? (
+                            <div className="flex items-center justify-between text-[10.5px]">
+                              <span className="text-stone-400 font-mono line-through" title="Original size">
+                                {formatBytes(item.originalSize || item.size)}
+                              </span>
+                              <span className="text-stone-300">→</span>
+                              <span className="font-mono font-bold text-emerald-700" title="Compressed WebP size">
+                                {formatBytes(item.compressedSize || item.size)}
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="text-[10.5px] font-mono font-semibold text-stone-600">
+                              {formatBytes(item.compressedSize || item.originalSize || item.size)}
+                            </div>
+                          )}
 
                           {/* Target Record Mapping Dropdown for each image */}
                           {isTargetMappable && availableRecords.length > 0 && (
@@ -1067,7 +1087,7 @@ export default function GalleryUploadModal({
                   {selectedFiles.length} file{selectedFiles.length === 1 ? '' : 's'} selected
                 </span>
               ) : (
-                <span>No files selected yet. Drag & drop images above.</span>
+                <span>No files selected yet. Drag &amp; drop files above.</span>
               )}
             </div>
 
@@ -1094,8 +1114,8 @@ export default function GalleryUploadModal({
                   <>
                     <HiOutlineUpload className="h-4 w-4" />
                     {selectedFiles.length > 1
-                      ? `Upload & Assign ${selectedFiles.length} Images (${formatBytes(totalCompressedBytes)})`
-                      : `Upload & Assign Image (${formatBytes(totalCompressedBytes)})`}
+                      ? `Upload & Assign ${selectedFiles.length} Files (${formatBytes(totalCompressedBytes)})`
+                      : `Upload & Assign File (${formatBytes(totalCompressedBytes)})`}
                   </>
                 )}
               </button>
@@ -1135,12 +1155,14 @@ export default function GalleryUploadModal({
               </button>
             </div>
 
-            {/* Image Preview Canvas */}
+            {/* Media Preview Canvas */}
             <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-stone-950/90 overflow-hidden min-h-[240px] sm:min-h-[300px]">
-              <img
-                src={previewModalData.url}
+              <MediaAssetPreview
+                url={previewModalData.url}
+                name={previewModalData.name || previewModalData.title}
+                mimeType={previewModalData.mimeType}
                 alt={previewModalData.title || 'Preview'}
-                className="max-h-[62vh] max-w-full rounded-xl object-contain shadow-2xl"
+                mode="lightbox"
               />
             </div>
 
@@ -1155,7 +1177,7 @@ export default function GalleryUploadModal({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-white transition cursor-pointer"
                 >
                   <HiOutlineExternalLink className="w-3.5 h-3.5" />
-                  <span>Open Full Image</span>
+                  <span>Open File</span>
                 </a>
                 <button
                   type="button"

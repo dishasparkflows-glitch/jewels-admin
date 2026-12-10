@@ -23,6 +23,7 @@ import toast from 'react-hot-toast';
 import { galleryAPI, themesAPI } from '../../api/services';
 import GalleryUploadModal from '../../components/gallery/GalleryUploadModal';
 import GalleryEditModal from '../../components/gallery/GalleryEditModal';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 import Dropdown from '../../components/common/Dropdown';
 import PlacementSelect, { PLACEMENT_OPTIONS } from '../../components/common/PlacementSelect';
 import Pagination from '../../components/common/Pagination';
@@ -70,7 +71,9 @@ function getMediaDisplayInfo(item) {
   }
   if (!fileName || fileName.length > 40 || /^[a-f0-9-]{24,}/i.test(fileName)) {
     const cleanPlacement = (item.typeLabel || item.type || 'media').toLowerCase().replace(/[^a-z0-9]/g, '-');
-    fileName = `${cleanPlacement}-${(item.id || item._id || '').slice(-6) || 'img'}.jpg`;
+    const urlExtMatch = String(url || fileName || '').split(/[?#]/)[0].match(/\.([a-z0-9]{1,10})$/i);
+    const safeExt = urlExtMatch ? urlExtMatch[1].toLowerCase() : 'file';
+    fileName = `${cleanPlacement}-${(item.id || item._id || '').slice(-6) || 'asset'}.${safeExt}`;
   }
 
   return {
@@ -435,7 +438,7 @@ export default function GalleryView() {
         title="Media & Theme Gallery"
         subtitle="Manage promotional banners, product imagery, and active theme media assets."
         onAdd={handleOpenUploadModal}
-        addLabel="Upload Images"
+        addLabel="Upload Media"
         extraActions={
           <span className="inline-flex items-center gap-1.5 w-fit rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 whitespace-nowrap">
             Live: {activeThemeObj?.name || 'diwali 2026'}
@@ -696,7 +699,7 @@ export default function GalleryView() {
               className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#8b6f4e] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#785e40] transition cursor-pointer"
             >
               <HiOutlinePlus className="h-4 w-4" />
-              Upload New Image
+              Upload New Media
             </button>
           </div>
         ) : viewMode === 'list' ? (
@@ -713,7 +716,13 @@ export default function GalleryView() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="h-11 w-14 overflow-hidden rounded-lg border border-stone-200 bg-stone-100 shrink-0">
-                        <img src={item.url} alt={item.name} className="h-full w-full object-cover" />
+                        <MediaAssetPreview
+                          url={item.url}
+                          name={item.key || item.url}
+                          alt={item.name}
+                          mode="thumb"
+                          className="h-full w-full object-cover"
+                        />
                       </div>
                       <div className="min-w-0">
                         <p className="font-semibold text-stone-900 text-xs truncate">{item.typeLabel || item.type}</p>
@@ -774,9 +783,11 @@ export default function GalleryView() {
                           onClick={() => setPreviewItem(item)}
                           className="h-10 w-14 cursor-pointer overflow-hidden rounded-lg border border-stone-200 bg-stone-100 shadow-2xs group"
                         >
-                          <img
-                            src={item.url}
+                          <MediaAssetPreview
+                            url={item.url}
+                            name={item.key || item.url}
                             alt={item.name}
+                            mode="thumb"
                             className="h-full w-full object-cover transition group-hover:scale-105"
                           />
                         </div>
@@ -882,10 +893,12 @@ export default function GalleryView() {
                     className="relative aspect-[16/10] w-full bg-stone-100 overflow-hidden cursor-pointer group/media"
                     title="Click to preview image"
                   >
-                    <img
-                      src={item.url}
+                    <MediaAssetPreview
+                      url={item.url}
+                      name={fileName}
                       alt={fileName}
-                      loading="lazy"
+                      mode="thumb"
+                      imgProps={{ loading: 'lazy' }}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
 
@@ -1061,9 +1074,11 @@ export default function GalleryView() {
               {/* Modal Body: Image & Metadata */}
               <div className="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6 md:flex-row gap-4 sm:gap-6">
                 <div className="flex flex-1 items-center justify-center rounded-2xl bg-stone-100/70 p-4 border border-stone-200">
-                  <img
-                    src={previewItem.url}
-                    alt={previewItem.name}
+                  <MediaAssetPreview
+                    url={previewItem.url}
+                    name={previewItem.key || previewItem.url}
+                    alt={previewItem.name || previewItem.typeLabel || 'Media Preview'}
+                    mode="lightbox"
                     className="max-h-[60vh] max-w-full rounded-xl object-contain shadow-sm"
                   />
                 </div>
@@ -1123,7 +1138,7 @@ export default function GalleryView() {
                       className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-stone-800 transition text-center"
                     >
                       <HiOutlineExternalLink className="h-4 w-4" />
-                      Open Full Image in New Tab
+                      Open File in New Tab
                     </a>
                   </div>
                 </div>

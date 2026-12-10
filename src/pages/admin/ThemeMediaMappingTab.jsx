@@ -26,6 +26,7 @@ import GalleryMediaPickerModal from '../../components/common/GalleryMediaPickerM
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { SrNoBadge } from '../../components/common/TableSrNo';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const BANNER_TYPES = [
   {
@@ -532,9 +533,10 @@ export default function ThemeMediaMappingTab({
                                     >
                                       {bannerTiles.slice(0, 4).map((tile, i) => (
                                         <div key={tile._id || i} className="relative w-full h-full overflow-hidden rounded-xs bg-stone-800">
-                                          <img
-                                            src={getMediaUrl(tile.imageUrl || tile.originalUrl)}
+                                          <MediaAssetPreview
+                                            url={getMediaUrl(tile.imageUrl || tile.originalUrl)}
                                             alt={`Tile ${tile.order || i + 1}`}
+                                            mode="thumb"
                                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                           />
                                         </div>
@@ -562,9 +564,10 @@ export default function ThemeMediaMappingTab({
                                       title="Click to select image from Gallery Media Picker"
                                     >
                                       {currentEffectiveImg ? (
-                                        <img
-                                          src={getMediaUrl(currentEffectiveImg)}
+                                        <MediaAssetPreview
+                                          url={getMediaUrl(currentEffectiveImg)}
                                           alt={bTitle}
+                                          mode="thumb"
                                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                         />
                                       ) : (
@@ -850,9 +853,10 @@ export default function ThemeMediaMappingTab({
                                                 title="Click to map image from gallery"
                                               >
                                                 {tileEffectiveImg ? (
-                                                  <img
-                                                    src={getMediaUrl(tileEffectiveImg)}
+                                                  <MediaAssetPreview
+                                                    url={getMediaUrl(tileEffectiveImg)}
                                                     alt={`Tile ${tile.order} - ${catName}`}
+                                                    mode="thumb"
                                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                                   />
                                                 ) : (
@@ -1066,9 +1070,10 @@ export default function ThemeMediaMappingTab({
                                 title="Click to select image from Gallery Media Picker"
                               >
                                 {currentCover ? (
-                                  <img
-                                    src={getMediaUrl(currentCover)}
+                                  <MediaAssetPreview
+                                    url={getMediaUrl(currentCover)}
                                     alt={item.name}
+                                    mode="thumb"
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (

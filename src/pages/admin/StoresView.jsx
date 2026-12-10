@@ -34,6 +34,7 @@ import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { extractListItems } from '../../utils/apiHelpers';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { VITE_FRONT_URL } from '../../config/env';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
@@ -777,7 +778,7 @@ export default function StoresView() {
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-stone-100 border border-stone-200/70 flex items-center justify-center shrink-0 overflow-hidden">
                             {imageSrc ? (
-                              <img src={imageSrc} alt={store.name} className="w-full h-full object-cover" />
+                              <MediaAssetPreview url={getMediaUrl(imageSrc)} alt={store.name} mode="thumb" className="w-full h-full object-cover" />
                             ) : (
                               <HiOutlineOfficeBuilding className="w-4 h-4 text-[#8b6f4e]" />
                             )}
@@ -1226,9 +1227,10 @@ export default function StoresView() {
                 <div className="flex items-center gap-3">
                   {formData.image?.url ? (
                     <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200 bg-white shrink-0">
-                      <img
-                        src={getMediaUrl(formData.image.url)}
+                      <MediaAssetPreview
+                        url={getMediaUrl(formData.image.url)}
                         alt="Store preview"
+                        mode="thumb"
                         className="w-full h-full object-cover"
                       />
                       <button
@@ -1303,7 +1305,6 @@ export default function StoresView() {
       <input
         type="file"
         ref={fileInputRef}
-        accept="image/*"
         onChange={handleImageFileChange}
         hidden
         className="hidden"

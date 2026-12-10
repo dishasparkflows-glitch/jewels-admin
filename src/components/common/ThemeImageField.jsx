@@ -4,6 +4,8 @@ import api from '../../api/axios';
 import Dropdown from './Dropdown';
 import { formatBytes, uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
+import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from './MediaAssetPreview';
 
 // Both the module forms and theme editor use this same record/slot mapping.
 export default function ThemeImageField({ module, recordId, slots, children, themeId: fixedThemeId, selectedThemeId, onThemeChange, onPendingChange, onSaved }) {
@@ -39,7 +41,6 @@ export default function ThemeImageField({ module, recordId, slots, children, the
     return () => { cancelled = true; };
   }, [themeId, recordId]);
   const save = async (slot, file) => {
-    if (file && !file.type.startsWith('image/')) { toast.error('Choose an image file'); return; }
     setBusy(true);
     try {
       const upload = file ? await uploadWithPresignedUrl(file, 'website-themes') : null;
@@ -75,14 +76,23 @@ export default function ThemeImageField({ module, recordId, slots, children, the
         const url = mapping?.asset?.url || pendingImages[slot.key]?.url || slot.url;
         return <div key={slot.key} className="space-y-2">
           {slots.length > 1 && <p className="text-xs font-semibold text-stone-700">{slot.label}</p>}
-          {url && <img src={url} alt={slot.label} onError={(e) => { e.currentTarget.style.display = 'none'; }} className="h-28 w-full rounded-lg object-contain bg-white" />}
+          {url && (
+            <div className="h-28 w-full rounded-lg overflow-hidden bg-white border border-stone-200/80 flex items-center justify-center">
+              <MediaAssetPreview
+                url={getMediaUrl(url)}
+                alt={slot.label}
+                mode="thumb"
+                className="h-full w-full object-contain"
+              />
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <label
               {...getUploadTriggerProps(null, { disabled: busy || !canEditThemeImages })}
               className={`rounded-lg bg-[#8b6f4e] px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40 ${busy || !canEditThemeImages ? 'opacity-50' : 'cursor-pointer'}`}
             >
-              {busy ? 'Uploading…' : url ? 'Change theme image' : 'Upload theme image'}
-              <input type="file" accept="image/*" className="hidden" disabled={busy || !canEditThemeImages} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) save(slot.key, file); }} />
+              {busy ? 'Uploading…' : url ? 'Change theme media' : 'Upload theme media'}
+              <input type="file" className="hidden" disabled={busy || !canEditThemeImages} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) save(slot.key, file); }} />
             </label>
             {mapping && <button type="button" disabled={busy} className="text-xs text-red-600" onClick={() => save(slot.key, null)}>Use default</button>}
           </div>

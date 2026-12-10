@@ -7,6 +7,7 @@ import {
   HiOutlineExternalLink,
 } from 'react-icons/hi';
 import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../common/MediaAssetPreview';
 
 export default function DynamicRecordViewModal({
   viewingRecord,
@@ -61,13 +62,16 @@ export default function DynamicRecordViewModal({
           if (!mediaUrl) return null;
           return (
             <div className="w-full h-44 rounded-xl overflow-hidden bg-stone-50 border border-stone-200/60 flex items-center justify-center image-preview-container">
-              <img
-                src={mediaUrl}
+              <MediaAssetPreview
+                url={mediaUrl}
                 alt={getRowLabel(viewingRecord)}
+                mode="thumb"
                 className="w-full h-full object-contain"
-                onError={(e) => {
-                  const container = e.currentTarget.closest('.image-preview-container');
-                  if (container) container.style.display = 'none';
+                imgProps={{
+                  onError: (e) => {
+                    const container = e.currentTarget.closest('.image-preview-container');
+                    if (container) container.style.display = 'none';
+                  },
                 }}
               />
             </div>
@@ -168,16 +172,21 @@ export default function DynamicRecordViewModal({
                   !viewingRecord.icon.startsWith('/') ? (
                   <span className="text-base">{viewingRecord.icon}</span>
                 ) : (
-                  <img
-                    src={getMediaUrl(
-                      typeof viewingRecord.icon === 'object'
-                        ? viewingRecord.icon.url
-                        : viewingRecord.icon
-                    )}
-                    alt="Icon"
-                    className="w-5 h-5 object-contain"
-                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                  />
+                  <div className="w-5 h-5 shrink-0 overflow-hidden rounded flex items-center justify-center">
+                    <MediaAssetPreview
+                      url={getMediaUrl(
+                        typeof viewingRecord.icon === 'object'
+                          ? viewingRecord.icon.url
+                          : viewingRecord.icon
+                      )}
+                      alt="Icon"
+                      mode="thumb"
+                      className="w-5 h-5 object-contain"
+                      imgProps={{
+                        onError: (e) => { e.currentTarget.style.display = 'none'; },
+                      }}
+                    />
+                  </div>
                 )}
                 <span className="text-xs font-mono text-stone-600 truncate max-w-[180px]">
                   {typeof viewingRecord.icon === 'object'
@@ -209,12 +218,17 @@ export default function DynamicRecordViewModal({
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {viewingRecord.images.map((img, i) => (
                   <div key={i} className="flex items-center gap-1.5 px-2 py-1 bg-white rounded-lg border border-stone-200 shadow-2xs">
-                    <img
-                      src={getMediaUrl(img.url || img)}
-                      alt={img.title || `Image ${i + 1}`}
-                      className="w-6 h-6 rounded object-cover"
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    />
+                    <div className="w-6 h-6 rounded overflow-hidden shrink-0">
+                      <MediaAssetPreview
+                        url={getMediaUrl(img.url || img)}
+                        alt={img.title || `Image ${i + 1}`}
+                        mode="thumb"
+                        className="w-6 h-6 rounded object-cover"
+                        imgProps={{
+                          onError: (e) => { e.currentTarget.style.display = 'none'; },
+                        }}
+                      />
+                    </div>
                     <span className="text-[11px] font-medium text-stone-700">
                       {img.title || `Image #${i + 1}`}
                     </span>
@@ -255,13 +269,16 @@ export default function DynamicRecordViewModal({
                           className="w-16 h-11 rounded-lg overflow-hidden border border-stone-200 shrink-0 cursor-pointer group/vd relative hover:border-[#8b6f4e]/60 transition-all"
                           title="Click to view full preview"
                         >
-                          <img
-                            src={getMediaUrl(pImg)}
+                          <MediaAssetPreview
+                            url={getMediaUrl(pImg)}
                             alt={p.title}
+                            mode="thumb"
                             className="w-full h-full object-cover transition-transform group-hover/vd:scale-105"
-                            onError={(e) => {
-                              e.currentTarget.onerror = null;
-                              e.currentTarget.src = 'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
+                            imgProps={{
+                              onError: (e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = 'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
+                              },
                             }}
                           />
                           <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/vd:opacity-100 transition-opacity flex items-center justify-center text-white">

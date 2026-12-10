@@ -16,6 +16,55 @@ export {
 
 export const MAX_IMAGE_DIMENSION = 2400;
 
+const UPLOAD_EXTENSION_MIME_MAP = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  svg: 'image/svg+xml',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  avi: 'video/x-msvideo',
+  mkv: 'video/x-matroska',
+  ogv: 'video/ogg',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  m4a: 'audio/mp4',
+  pdf: 'application/pdf',
+  json: 'application/json',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  xml: 'application/xml',
+  zip: 'application/zip',
+  rar: 'application/x-rar-compressed',
+  '7z': 'application/x-7z-compressed',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json',
+  usdz: 'model/vnd.usdz+zip',
+};
+
+function resolveUploadContentType(file) {
+  const rawType = (file?.type || '').split(';')[0].trim().toLowerCase();
+  if (rawType) return rawType;
+  const name = String(file?.name || '');
+  const extMatch = name.match(/\.([a-z0-9]+)$/i);
+  const ext = extMatch ? extMatch[1].toLowerCase() : '';
+  return UPLOAD_EXTENSION_MIME_MAP[ext] || 'application/octet-stream';
+}
+
 export const DEFAULT_UPLOAD_COMPRESSION_SETTINGS = {
   enabled: true,
   quality: 82,
@@ -207,29 +256,13 @@ export async function uploadWithPresignedUrl(file, moduleName = 'banner', onProg
   }
 
   // Infer safe content type from (possibly compressed) file
-  const rawType = (fileToUpload.type || '').split(';')[0].trim().toLowerCase();
-  const contentType =
-    rawType ||
-    (/\.pdf$/i.test(fileToUpload.name)
-      ? 'application/pdf'
-      : /\.png$/i.test(fileToUpload.name)
-      ? 'image/png'
-      : /\.webp$/i.test(fileToUpload.name)
-      ? 'image/webp'
-      : /\.mp4$/i.test(fileToUpload.name)
-      ? 'video/mp4'
-      : /\.webm$/i.test(fileToUpload.name)
-      ? 'video/webm'
-      : /\.(mov|m4v)$/i.test(fileToUpload.name)
-      ? 'video/quicktime'
-      : /\.avif$/i.test(fileToUpload.name)
-      ? 'image/avif'
-      : 'image/jpeg');
+  const contentType = resolveUploadContentType(fileToUpload);
 
   // Request Upload Key & uploadUrl from backend using logical module and contentType
   const res = await api.post('/upload/presigned-url', {
     module: moduleName,
     contentType,
+    filename: fileToUpload.name || file.name || '',
     ...(options.productId ? { productId: options.productId } : {}),
     ...(options.subfolder ? { subfolder: options.subfolder } : {}),
   });
@@ -309,21 +342,12 @@ export async function uploadFilesWithPresignedUrls(files, moduleName = 'products
     })
   );
 
-  const fileContentType = (file) => {
-    const rawType = (file.type || '').split(';')[0].trim().toLowerCase();
-    return rawType || (
-      /\.png$/i.test(file.name) ? 'image/png'
-        : /\.webp$/i.test(file.name) ? 'image/webp'
-          : /\.mp4$/i.test(file.name) ? 'video/mp4'
-            : /\.webm$/i.test(file.name) ? 'video/webm'
-              : /\.(mov|m4v)$/i.test(file.name) ? 'video/quicktime'
-                : 'image/jpeg'
-    );
-  };
-
   const response = await api.post('/upload/presigned-url', {
     module: moduleName,
-    files: selectedFiles.map((file) => ({ name: file.name, contentType: fileContentType(file) })),
+    files: selectedFiles.map((file) => ({
+      name: file.name,
+      contentType: resolveUploadContentType(file),
+    })),
     ...(options.productId ? { productId: options.productId } : {}),
     ...(options.subfolder ? { subfolder: options.subfolder } : {}),
   });
@@ -341,7 +365,7 @@ export async function uploadFilesWithPresignedUrls(files, moduleName = 'products
       options.onFileUploading(file, index, upload, rawItems[index]);
     }
     await axios.put(upload.uploadUrl, file, {
-      headers: { 'Content-Type': upload.contentType || fileContentType(file) },
+      headers: { 'Content-Type': upload.contentType || resolveUploadContentType(file) },
       onUploadProgress: (event) => {
         if (onProgress && event.total) onProgress(index, Math.round((event.loaded * 100) / event.total));
       },

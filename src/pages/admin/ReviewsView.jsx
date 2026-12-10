@@ -30,6 +30,8 @@ import Dropdown from '../../components/common/Dropdown';
 import { openProductPreview } from '../../utils/productPreview';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
 import { formatDate as formatDisplayDate } from '../../utils/formatters';
+import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const REVIEW_STATUS_OPTIONS = [
   { value: 'approved', label: 'Approved' },
@@ -156,10 +158,6 @@ export default function ReviewsView() {
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (!file.type.startsWith('image/')) {
-        toast.error('Please select a valid image file');
-        return;
-      }
       setImageFile(file);
       setImagePreview(URL.createObjectURL(file));
     }
@@ -605,14 +603,17 @@ export default function ReviewsView() {
                               >
                                 {prodImg && (
                                   <div className="w-8 h-8 rounded-md bg-stone-100 border border-stone-200 overflow-hidden shrink-0 flex items-center justify-center group-hover/prod:border-[#8b6f4e] transition-colors">
-                                    <img
-                                      src={prodImg}
+                                    <MediaAssetPreview
+                                      url={getMediaUrl(prodImg)}
                                       alt={rev.productId.basicInfo?.title || 'Product'}
+                                      mode="thumb"
                                       className="w-full h-full object-cover group-hover/prod:scale-105 transition-transform"
-                                      onError={(e) => {
-                                        if (e.currentTarget?.parentElement) {
-                                          e.currentTarget.parentElement.style.display = 'none';
-                                        }
+                                      imgProps={{
+                                        onError: (e) => {
+                                          if (e.currentTarget?.parentElement) {
+                                            e.currentTarget.parentElement.style.display = 'none';
+                                          }
+                                        },
                                       }}
                                     />
                                   </div>
@@ -883,9 +884,12 @@ export default function ReviewsView() {
                       className="relative group w-14 h-14 rounded-lg overflow-hidden bg-white border border-stone-200 shrink-0 shadow-2xs cursor-pointer"
                       title="Click to preview image"
                     >
-                      <img
-                        src={imagePreview}
+                      <MediaAssetPreview
+                        url={imagePreview?.startsWith('blob:') ? imagePreview : getMediaUrl(imagePreview)}
+                        name={imageFile?.name}
+                        mimeType={imageFile?.type}
                         alt="Review Preview"
+                        mode="thumb"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       />
                       <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white pointer-events-none">
@@ -929,7 +933,6 @@ export default function ReviewsView() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
                   onChange={handleImageChange}
                   className="hidden"
                 />
@@ -984,11 +987,14 @@ export default function ReviewsView() {
                 <span className="text-xs font-bold text-stone-500">Reviewer</span>
                 <div className="flex items-center gap-2 min-w-0">
                   {viewingReview.image?.url && (
-                    <img
-                      src={viewingReview.image.url}
-                      alt={viewingReview.reviewerName}
-                      className="w-6 h-6 rounded-full object-cover border border-stone-200 shrink-0"
-                    />
+                    <div className="w-6 h-6 rounded-full overflow-hidden border border-stone-200 shrink-0">
+                      <MediaAssetPreview
+                        url={getMediaUrl(viewingReview.image.url)}
+                        alt={viewingReview.reviewerName}
+                        mode="thumb"
+                        className="w-6 h-6 rounded-full object-cover"
+                      />
+                    </div>
                   )}
                   <span className="font-bold text-stone-900 text-xs sm:text-[13px] truncate">{viewingReview.reviewerName}</span>
                 </div>
@@ -1029,9 +1035,10 @@ export default function ReviewsView() {
                 <div className="pt-2 border-t border-stone-200/50">
                   <span className="text-xs font-bold text-stone-500 block mb-1.5">Attached Photo</span>
                   <div className="rounded-xl overflow-hidden border border-stone-200 max-h-48 bg-white flex items-center justify-center">
-                    <img
-                      src={viewingReview.image.url}
+                    <MediaAssetPreview
+                      url={getMediaUrl(viewingReview.image.url)}
                       alt={viewingReview.reviewTitle || 'Review attachment'}
+                      mode="thumb"
                       className="max-h-48 w-full object-contain"
                     />
                   </div>

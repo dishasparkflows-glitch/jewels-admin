@@ -9,6 +9,8 @@ import {
   HiOutlineChevronRight,
   HiOutlineExternalLink,
 } from 'react-icons/hi';
+import MediaAssetPreview from './MediaAssetPreview';
+import { getMediaKind } from '../../utils/mediaType';
 
 /**
  * Universal Luxury Image Preview Modal
@@ -60,7 +62,9 @@ export default function ImagePreviewModal({
 
   const currentItem = normalizedGallery[currentIndex] || null;
   const currentUrl = currentItem?.url || imageUrl;
-  const currentTitle = currentItem?.title || title || 'Image Preview';
+  const currentTitle = currentItem?.title || title || 'Media Preview';
+  const currentKind = getMediaKind(currentUrl);
+  const isImageKind = currentKind === 'image';
 
   // Zoom handlers
   const handleZoomIn = (e) => {
@@ -291,74 +295,87 @@ export default function ImagePreviewModal({
             </button>
           )}
 
-          {/* Scaled & Panned Image */}
-          <div
-            style={{
-              transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomScale})`,
-              transformOrigin: 'center center',
-              transition: isDragging ? 'none' : 'transform 0.15s cubic-bezier(0.2, 0, 0, 1)',
-              cursor: zoomScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
-            }}
-            onDoubleClick={handleDoubleClick}
-            className="w-full h-full flex items-center justify-center p-4 sm:p-8 pb-16 sm:pb-20 select-none"
-          >
-            <img
-              src={currentUrl}
-              alt={currentTitle}
-              draggable={false}
-              className="max-w-full max-h-full w-auto h-auto object-contain rounded-xl shadow-lg bg-white ring-1 ring-stone-900/5 pointer-events-none select-none"
-            />
-          </div>
+          {/* Scaled & Panned Media */}
+          {isImageKind ? (
+            <>
+              <div
+                style={{
+                  transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomScale})`,
+                  transformOrigin: 'center center',
+                  transition: isDragging ? 'none' : 'transform 0.15s cubic-bezier(0.2, 0, 0, 1)',
+                  cursor: zoomScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
+                }}
+                onDoubleClick={handleDoubleClick}
+                className="w-full h-full flex items-center justify-center p-4 sm:p-8 pb-16 sm:pb-20 select-none"
+              >
+                <img
+                  src={currentUrl}
+                  alt={currentTitle}
+                  draggable={false}
+                  className="max-w-full max-h-full w-auto h-auto object-contain rounded-xl shadow-lg bg-white ring-1 ring-stone-900/5 pointer-events-none select-none"
+                />
+              </div>
 
-          {/* ─── Floating Zoom Control Bar ─── */}
-          <div
-            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/95 border border-stone-200/80 text-stone-700 shadow-lg backdrop-blur-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Zoom Out Button (-) */}
-            <button
-              type="button"
-              onClick={handleZoomOut}
-              disabled={zoomScale <= 0.5}
-              className="w-8 h-8 rounded-full hover:bg-stone-100 active:scale-95 flex items-center justify-center text-stone-600 hover:text-stone-900 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-              title="Zoom Out (-)"
-            >
-              <HiOutlineMinus className="w-4 h-4 stroke-[2.2]" />
-            </button>
+              {/* ─── Floating Zoom Control Bar ─── */}
+              <div
+                className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/95 border border-stone-200/80 text-stone-700 shadow-lg backdrop-blur-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Zoom Out Button (-) */}
+                <button
+                  type="button"
+                  onClick={handleZoomOut}
+                  disabled={zoomScale <= 0.5}
+                  className="w-8 h-8 rounded-full hover:bg-stone-100 active:scale-95 flex items-center justify-center text-stone-600 hover:text-stone-900 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Zoom Out (-)"
+                >
+                  <HiOutlineMinus className="w-4 h-4 stroke-[2.2]" />
+                </button>
 
-            {/* Reset / Percentage Display */}
-            <button
-              type="button"
-              onClick={handleResetZoom}
-              className="px-2.5 h-8 rounded-full hover:bg-stone-100 text-xs font-mono font-semibold text-stone-800 flex items-center justify-center cursor-pointer transition-colors min-w-[48px]"
-              title="Click to reset (100%)"
-            >
-              {Math.round(zoomScale * 100)}%
-            </button>
+                {/* Reset / Percentage Display */}
+                <button
+                  type="button"
+                  onClick={handleResetZoom}
+                  className="px-2.5 h-8 rounded-full hover:bg-stone-100 text-xs font-mono font-semibold text-stone-800 flex items-center justify-center cursor-pointer transition-colors min-w-[48px]"
+                  title="Click to reset (100%)"
+                >
+                  {Math.round(zoomScale * 100)}%
+                </button>
 
-            {/* Zoom In Button (+) */}
-            <button
-              type="button"
-              onClick={handleZoomIn}
-              disabled={zoomScale >= 4}
-              className="w-8 h-8 rounded-full hover:bg-stone-100 active:scale-95 flex items-center justify-center text-stone-600 hover:text-stone-900 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-              title="Zoom In (+)"
-            >
-              <HiOutlinePlus className="w-4 h-4 stroke-[2.2]" />
-            </button>
+                {/* Zoom In Button (+) */}
+                <button
+                  type="button"
+                  onClick={handleZoomIn}
+                  disabled={zoomScale >= 4}
+                  className="w-8 h-8 rounded-full hover:bg-stone-100 active:scale-95 flex items-center justify-center text-stone-600 hover:text-stone-900 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Zoom In (+)"
+                >
+                  <HiOutlinePlus className="w-4 h-4 stroke-[2.2]" />
+                </button>
 
-            <div className="w-px h-4 bg-stone-200 mx-1" />
+                <div className="w-px h-4 bg-stone-200 mx-1" />
 
-            {/* Reset to 1:1 Icon */}
-            <button
-              type="button"
-              onClick={handleResetZoom}
-              className="w-8 h-8 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-900 flex items-center justify-center transition-colors cursor-pointer"
-              title="Reset zoom to 100% (0)"
-            >
-              <HiOutlineRefresh className="w-4 h-4" />
-            </button>
-          </div>
+                {/* Reset to 1:1 Icon */}
+                <button
+                  type="button"
+                  onClick={handleResetZoom}
+                  className="w-8 h-8 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-900 flex items-center justify-center transition-colors cursor-pointer"
+                  title="Reset zoom to 100% (0)"
+                >
+                  <HiOutlineRefresh className="w-4 h-4" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="w-full h-full flex items-center justify-center p-4 sm:p-8">
+              <MediaAssetPreview
+                url={currentUrl}
+                name={currentTitle}
+                alt={currentTitle}
+                mode="lightbox"
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>,

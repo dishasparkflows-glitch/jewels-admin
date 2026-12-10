@@ -40,6 +40,7 @@ import { getMediaUrl } from '../../utils/imageUrl';
 import { openProductPreview } from '../../utils/productPreview';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const routeMap = {
   // ─── 1. Catalog Products ──────────────────────────
@@ -1266,7 +1267,7 @@ const DynamicModuleView = () => {
                           className="w-11 h-11 rounded-lg bg-[#faf6f0] border border-stone-200/90 overflow-hidden flex items-center justify-center shrink-0"
                         >
                           {thumbUrl ? (
-                            <img src={thumbUrl} alt={rowLabel} className="w-full h-full object-contain p-0.5" loading="lazy" />
+                            <MediaAssetPreview url={thumbUrl} alt={rowLabel} mode="thumb" className="w-full h-full object-contain p-0.5" imgProps={{ loading: 'lazy' }} />
                           ) : isEmoji ? (
                             <span className="text-base">{row.icon}</span>
                           ) : (
@@ -1531,17 +1532,20 @@ const DynamicModuleView = () => {
                               title={thumbUrl ? 'Click to preview image' : undefined}
                             >
                               {thumbUrl ? (
-                                <img
-                                  src={thumbUrl}
+                                <MediaAssetPreview
+                                  url={thumbUrl}
                                   alt={rowLabel}
+                                  mode="thumb"
                                   className="w-full h-full object-contain p-0.5 group-hover:scale-105 transition-transform duration-300"
-                                  loading="lazy"
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = 'none';
-                                    if (e.currentTarget.parentElement) {
-                                      e.currentTarget.parentElement.innerHTML =
-                                        '<span class="text-[9px] text-stone-400 font-medium select-none">No Img</span>';
-                                    }
+                                  imgProps={{
+                                    loading: 'lazy',
+                                    onError: (e) => {
+                                      e.currentTarget.style.display = 'none';
+                                      if (e.currentTarget.parentElement) {
+                                        e.currentTarget.parentElement.innerHTML =
+                                          '<span class="text-[9px] text-stone-400 font-medium select-none">No Img</span>';
+                                      }
+                                    },
                                   }}
                                 />
                               ) : isEmoji ? (

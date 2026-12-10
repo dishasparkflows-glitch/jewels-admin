@@ -31,6 +31,8 @@ import ToggleSwitch from '../../components/common/ToggleSwitch';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import { useAdminPageSize } from '../../utils/adminPagination';
+import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 export default function BeforeAfterView() {
   const confirm = useConfirm();
@@ -191,16 +193,18 @@ export default function BeforeAfterView() {
     // Capture the existing image before replacement
     const prevImage = type === 'before' ? beforeImage : afterImage;
 
-    // Set local preview immediately
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (type === 'before') {
-        setBeforePreview(reader.result);
-      } else {
-        setAfterPreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    // Set local preview immediately for images only (avoid reading large videos into base64)
+    if (file.type?.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (type === 'before') {
+          setBeforePreview(reader.result);
+        } else {
+          setAfterPreview(reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
 
     try {
       if (type === 'before') setUploadingBefore(true);
@@ -542,13 +546,12 @@ export default function BeforeAfterView() {
                         >
                           {item.beforeImage?.url ? (
                             <>
-                              <img
-                                src={item.beforeImage.url}
+                              <MediaAssetPreview
+                                url={getMediaUrl(item.beforeImage.url)}
                                 alt="Before Transformation"
+                                mode="thumb"
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                }}
+                                imgProps={{ onError: (e) => { e.target.style.display = 'none'; } }}
                               />
                               <button
                                 type="button"
@@ -582,13 +585,12 @@ export default function BeforeAfterView() {
                         >
                           {item.afterImage?.url ? (
                             <>
-                              <img
-                                src={item.afterImage.url}
+                              <MediaAssetPreview
+                                url={getMediaUrl(item.afterImage.url)}
                                 alt="After Transformation"
+                                mode="thumb"
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                }}
+                                imgProps={{ onError: (e) => { e.target.style.display = 'none'; } }}
                               />
                               <button
                                 type="button"
@@ -685,9 +687,13 @@ export default function BeforeAfterView() {
                         className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer shrink-0"
                       />
                       <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <img src={item.beforeImage?.url} alt="Before" className="w-8 h-10 rounded object-cover border border-stone-200" />
+                        <div className="w-8 h-10 rounded overflow-hidden border border-stone-200">
+                          <MediaAssetPreview url={getMediaUrl(item.beforeImage?.url)} alt="Before" mode="thumb" className="w-full h-full object-cover" />
+                        </div>
                         <span className="text-stone-300 font-bold">›</span>
-                        <img src={item.afterImage?.url} alt="After" className="w-8 h-10 rounded object-cover border border-stone-200" />
+                        <div className="w-8 h-10 rounded overflow-hidden border border-stone-200">
+                          <MediaAssetPreview url={getMediaUrl(item.afterImage?.url)} alt="After" mode="thumb" className="w-full h-full object-cover" />
+                        </div>
                       </div>
                       <div className="min-w-0">
                         <p className="font-semibold text-stone-900 text-xs line-clamp-2">{item.alt || 'Showcase Pair'}</p>
@@ -785,9 +791,10 @@ export default function BeforeAfterView() {
                             className="relative w-8 h-10 rounded bg-stone-100 border border-stone-200 overflow-hidden shadow-2xs shrink-0 cursor-pointer hover:border-[#8b6f4e] group/thumb"
                             title="Preview Before Image"
                           >
-                            <img
-                              src={item.beforeImage?.url}
+                            <MediaAssetPreview
+                              url={getMediaUrl(item.beforeImage?.url)}
                               alt="Before"
+                              mode="thumb"
                               className="w-full h-full object-cover transition-transform group-hover/thumb:scale-105"
                             />
                             <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[7px] font-bold text-center uppercase">B</span>
@@ -806,9 +813,10 @@ export default function BeforeAfterView() {
                             className="relative w-8 h-10 rounded bg-stone-100 border border-[#8b6f4e]/40 overflow-hidden shadow-2xs shrink-0 cursor-pointer hover:border-[#8b6f4e] group/thumb"
                             title="Preview After Image"
                           >
-                            <img
-                              src={item.afterImage?.url}
+                            <MediaAssetPreview
+                              url={getMediaUrl(item.afterImage?.url)}
                               alt="After"
+                              mode="thumb"
                               className="w-full h-full object-cover transition-transform group-hover/thumb:scale-105"
                             />
                             <span className="absolute bottom-0 inset-x-0 bg-[#8b6f4e] text-white text-[7px] font-bold text-center uppercase">A</span>
@@ -910,22 +918,22 @@ export default function BeforeAfterView() {
 
                   {beforePreview ? (
                     <div className="relative group rounded-xl overflow-hidden border border-stone-200 bg-stone-50 flex items-center justify-center h-44 shadow-2xs">
-                      <img
-                        src={beforePreview}
+                      <MediaAssetPreview
+                        url={beforePreview.startsWith('data:') ? beforePreview : getMediaUrl(beforePreview)}
                         alt="Before Preview"
+                        mode="thumb"
                         className="max-h-full max-w-full object-contain"
                       />
                       <label
                         {...getUploadTriggerProps(() => beforeFileRef.current?.click(), { disabled: uploadingBefore })}
-                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center text-white cursor-pointer transition-all gap-1.5 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]"
+                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center text-white cursor-pointer transition-all gap-1.5 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-[#8b6f4e] z-10"
                       >
                         <HiOutlineUpload className="w-4 h-4" />
-                        <span>{uploadingBefore ? 'Replacing Image...' : 'Replace Image'}</span>
+                        <span>{uploadingBefore ? 'Replacing Media...' : 'Replace Media'}</span>
                         <input
                           type="file"
                           ref={beforeFileRef}
                           className="hidden"
-                          accept="image/*"
                           disabled={uploadingBefore}
                           onChange={(e) => handleImageUpload(e, 'before')}
                         />
@@ -958,7 +966,6 @@ export default function BeforeAfterView() {
                         type="file"
                         ref={beforeFileRef}
                         className="hidden"
-                        accept="image/*"
                         onChange={(e) => handleImageUpload(e, 'before')}
                         required={!editingItem}
                       />
@@ -974,22 +981,22 @@ export default function BeforeAfterView() {
 
                   {afterPreview ? (
                     <div className="relative group rounded-xl overflow-hidden border border-stone-200 bg-stone-50 flex items-center justify-center h-44 shadow-2xs">
-                      <img
-                        src={afterPreview}
+                      <MediaAssetPreview
+                        url={afterPreview.startsWith('data:') ? afterPreview : getMediaUrl(afterPreview)}
                         alt="After Preview"
+                        mode="thumb"
                         className="max-h-full max-w-full object-contain"
                       />
                       <label
                         {...getUploadTriggerProps(() => afterFileRef.current?.click(), { disabled: uploadingAfter })}
-                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center text-white cursor-pointer transition-all gap-1.5 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]"
+                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center text-white cursor-pointer transition-all gap-1.5 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-[#8b6f4e] z-10"
                       >
                         <HiOutlineUpload className="w-4 h-4" />
-                        <span>{uploadingAfter ? 'Replacing Image...' : 'Replace Image'}</span>
+                        <span>{uploadingAfter ? 'Replacing Media...' : 'Replace Media'}</span>
                         <input
                           type="file"
                           ref={afterFileRef}
                           className="hidden"
-                          accept="image/*"
                           disabled={uploadingAfter}
                           onChange={(e) => handleImageUpload(e, 'after')}
                         />
@@ -1022,7 +1029,6 @@ export default function BeforeAfterView() {
                         type="file"
                         ref={afterFileRef}
                         className="hidden"
-                        accept="image/*"
                         onChange={(e) => handleImageUpload(e, 'after')}
                         required={!editingItem}
                       />
@@ -1142,9 +1148,10 @@ export default function BeforeAfterView() {
                   Before Transformation
                 </span>
                 <div className="aspect-[3/4] max-h-72 rounded-xl bg-stone-100 border border-stone-200 overflow-hidden flex items-center justify-center">
-                  <img
-                    src={viewingItem.beforeImage?.url}
+                  <MediaAssetPreview
+                    url={getMediaUrl(viewingItem.beforeImage?.url)}
                     alt="Before"
+                    mode="thumb"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -1154,9 +1161,10 @@ export default function BeforeAfterView() {
                   After Transformation
                 </span>
                 <div className="aspect-[3/4] max-h-72 rounded-xl bg-stone-100 border border-[#8b6f4e]/30 overflow-hidden flex items-center justify-center">
-                  <img
-                    src={viewingItem.afterImage?.url}
+                  <MediaAssetPreview
+                    url={getMediaUrl(viewingItem.afterImage?.url)}
                     alt="After"
+                    mode="thumb"
                     className="w-full h-full object-cover"
                   />
                 </div>

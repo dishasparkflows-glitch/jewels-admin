@@ -25,6 +25,8 @@ import { DeleteActionButton } from '../../components/common/RowActions';
 import { SrNoBadge } from '../../components/common/TableSrNo';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { useTheme } from '../../contexts/ThemeContext';
+import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const STARTER_CARATS = [0.5, 1, 1.5, 2];
 
@@ -902,19 +904,23 @@ export default function AddDiamonds() {
             <input
               type="file"
               ref={fileInputRef}
-              accept="image/*"
               className="hidden"
               onChange={handleGlobalImageUpload}
             />
 
             {globalImage ? (
               <div className="flex items-center gap-2 p-1.5 border border-[#8b6f4e]/30 bg-[#faf6f0] rounded-xl h-[40px]">
-                <img
-                  src={globalImage}
-                  alt="Global Diamond"
-                  onClick={() => openImagePreview(globalImage, { title: 'Global Diamond Image' })}
-                  className="w-7 h-7 rounded-lg object-cover border border-stone-200 shrink-0 cursor-zoom-in"
-                />
+                <div
+                  onClick={() => openImagePreview(getMediaUrl(globalImage), { title: 'Global Diamond Media' })}
+                  className="w-7 h-7 rounded-lg overflow-hidden border border-stone-200 shrink-0 cursor-zoom-in"
+                >
+                  <MediaAssetPreview
+                    url={getMediaUrl(globalImage)}
+                    alt="Global Diamond"
+                    mode="thumb"
+                    className="w-7 h-7 object-cover"
+                  />
+                </div>
                 <span className="text-xs text-stone-700 truncate font-medium flex-1">Uploaded</span>
                 <button
                   type="button"
@@ -1288,18 +1294,20 @@ export default function AddDiamonds() {
                       <td className="text-center align-middle px-1">
                         <input
                           type="file"
-                          accept="image/*"
                           className="hidden"
                           ref={(el) => (rowFileInputRefs.current[v.id] = el)}
                           onChange={(e) => handleRowImageUpload(v.id, e)}
                         />
                         <div className="relative inline-block group/img">
                           {displayImg ? (
-                            <img
-                              src={displayImg}
-                              alt={v.title}
-                              className="w-9 h-9 rounded-lg object-cover border border-stone-200 mx-auto shadow-2xs"
-                            />
+                            <div className="w-9 h-9 rounded-lg overflow-hidden border border-stone-200 mx-auto shadow-2xs">
+                              <MediaAssetPreview
+                                url={getMediaUrl(displayImg)}
+                                alt={v.title}
+                                mode="thumb"
+                                className="w-9 h-9 object-cover"
+                              />
+                            </div>
                           ) : (
                             <div className="w-9 h-9 rounded-lg bg-stone-100 border border-dashed border-stone-300 flex items-center justify-center text-stone-400 mx-auto">
                               <HiOutlinePhotograph className="w-4 h-4" />

@@ -33,6 +33,7 @@ import Modal from './Modal';
 import ToggleSwitch from './ToggleSwitch';
 import MobileGridList from './MobileGridList';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
+import MediaAssetPreview from './MediaAssetPreview';
 
 /**
  * Standardized Visual Badge with initials fallback
@@ -77,11 +78,12 @@ function VisualEntityBadge({ name = '', imageUrl, prefix = 'ITEM', className = '
   if (resolvedSrc && !imgError) {
     return (
       <div className={`${className} rounded-lg bg-stone-50 border border-stone-200/80 p-0.5 flex items-center justify-center overflow-hidden shadow-2xs`}>
-        <img
-          src={resolvedSrc}
+        <MediaAssetPreview
+          url={resolvedSrc}
           alt={name}
+          mode="thumb"
           className="w-full h-full object-contain"
-          onError={() => setImgError(true)}
+          imgProps={{ onError: () => setImgError(true) }}
         />
       </div>
     );
@@ -1269,17 +1271,20 @@ export default function ConfigEntityView({
               </label>
               <div className="flex flex-wrap items-center gap-3">
                 {iconUrl ? (
-                  <div className="relative w-14 h-14 rounded-xl border border-stone-200 bg-stone-50 p-1 flex items-center justify-center overflow-hidden">
-                    <img
-                      src={getMediaUrl(iconUrl)}
+                  <div
+                    onClick={() =>
+                      openImagePreview(getMediaUrl(iconUrl), {
+                        title: `${name || singularTitle} Media`,
+                      })
+                    }
+                    className="relative w-14 h-14 rounded-xl border border-stone-200 bg-stone-50 p-1 flex items-center justify-center overflow-hidden cursor-pointer"
+                    title="Click to preview media"
+                  >
+                    <MediaAssetPreview
+                      url={getMediaUrl(iconUrl)}
                       alt="Preview"
-                      onClick={() =>
-                        openImagePreview(getMediaUrl(iconUrl), {
-                          title: `${name || singularTitle} Icon`,
-                        })
-                      }
-                      className="w-full h-full object-contain cursor-pointer"
-                      title="Click to preview icon"
+                      mode="thumb"
+                      className="w-full h-full object-contain"
                     />
                     {!viewingItem && (
                       <button
@@ -1304,7 +1309,6 @@ export default function ConfigEntityView({
                         type="file"
                         ref={fileInputRef}
                         onChange={handleIconUpload}
-                        accept="image/*,.png,.jpg,.jpeg,.webp,.svg,.gif,.avif"
                         className="hidden"
                         id="entity-icon-upload"
                       />
@@ -1346,17 +1350,20 @@ export default function ConfigEntityView({
                       type="button"
                       onClick={() =>
                         openImagePreview(getMediaUrl(iconUrl), {
-                          title: `${name || singularTitle} Icon`,
+                          title: `${name || singularTitle} Media`,
                         })
                       }
-                      title="Click to preview full image"
+                      title="Click to preview full media"
                       className="group relative w-28 h-24 rounded-xl border border-stone-200 bg-stone-50 hover:bg-white hover:border-[#8b6f4e]/50 p-2 flex flex-col items-center justify-center gap-1 cursor-pointer transition overflow-hidden"
                     >
-                      <img
-                        src={getMediaUrl(iconUrl)}
-                        alt="Preview"
-                        className="w-full h-14 object-contain transition-transform duration-200 group-hover:scale-105"
-                      />
+                      <div className="w-full h-14 overflow-hidden flex items-center justify-center">
+                        <MediaAssetPreview
+                          url={getMediaUrl(iconUrl)}
+                          alt="Preview"
+                          mode="thumb"
+                          className="w-full h-14 object-contain transition-transform duration-200 group-hover:scale-105"
+                        />
+                      </div>
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-600 group-hover:text-[#8b6f4e]">
                         <HiOutlineEye className="w-3.5 h-3.5 text-[#8b6f4e]" />
                         <span>Preview</span>

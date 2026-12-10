@@ -20,6 +20,8 @@ import PlacementSelect, { PLACEMENT_LABELS } from '../../components/common/Place
 import useDebounce from '../../hooks/useDebounce';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { copyToClipboard } from '../../utils/clipboard';
+import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 
 
@@ -120,7 +122,7 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
 
     setUploading(true);
     const toastId = toast.loading(
-      `Uploading ${files.length} image${files.length > 1 ? 's' : ''} for ${currentThemeName || 'this theme'}…`
+      `Uploading ${files.length} file${files.length > 1 ? 's' : ''} for ${currentThemeName || 'this theme'}…`
     );
 
     try {
@@ -237,7 +239,6 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
               ref={fileInputRef}
               onChange={handleFileUpload}
               multiple
-              accept="image/*"
               className="hidden"
             />
           </div>
@@ -300,13 +301,16 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
                 onClick={() => setPreviewItem(item)}
                 className="group relative flex flex-col rounded-xl border border-stone-200/90 bg-white shadow-2xs hover:shadow-md hover:border-stone-300 transition-all overflow-hidden cursor-pointer"
               >
-                {/* Media Image Box (16:10 aspect ratio) */}
+                {/* Media Box (16:10 aspect ratio) */}
                 <div className="relative aspect-[16/10] w-full bg-stone-100 overflow-hidden">
-                  <img
-                    src={mediaUrl}
+                  <MediaAssetPreview
+                    url={getMediaUrl(mediaUrl)}
+                    name={fileName}
+                    mimeType={item.mimeType}
                     alt={fileName}
-                    loading="lazy"
+                    mode="thumb"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    imgProps={{ loading: 'lazy' }}
                   />
 
                   {/* Top-Left: Placement Badge */}
@@ -434,9 +438,12 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
               </div>
 
               <div className="flex items-center justify-center overflow-auto max-h-[72vh] rounded-xl bg-stone-50/50 border border-stone-200/60 overflow-hidden">
-                <img
-                  src={previewItem.url || previewItem.image?.url}
+                <MediaAssetPreview
+                  url={getMediaUrl(previewItem.url || previewItem.image?.url)}
+                  name={getMediaFileName(previewItem)}
+                  mimeType={previewItem.mimeType}
                   alt={getMediaFileName(previewItem)}
+                  mode="lightbox"
                   className="max-h-[72vh] w-auto max-w-full object-contain"
                 />
               </div>

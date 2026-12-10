@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { getMediaKind } from '../../utils/mediaType';
+import MediaAssetPreview from './MediaAssetPreview';
 
 /**
  * Clean, luxury "No Img" placeholder box matching user design:
@@ -22,7 +24,7 @@ export function NoImagePlaceholder({
         backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.08)',
         ...style,
       }}
-      title="No image available"
+      title="No media available"
     >
       <span className={textClassName}>No Img</span>
     </div>
@@ -30,8 +32,9 @@ export function NoImagePlaceholder({
 }
 
 /**
- * Universal Admin Image with automatic fallback:
+ * Universal Admin Media with automatic fallback:
  * - If src is missing/empty/falsy -> renders NoImagePlaceholder directly
+ * - If src is non-image (video/audio/pdf/file) -> delegates to MediaAssetPreview
  * - If image fails to load (onError) -> renders NoImagePlaceholder seamlessly
  */
 export default function AdminImage({
@@ -60,6 +63,23 @@ export default function AdminImage({
         style={style}
         onClick={onClick}
       />
+    );
+  }
+
+  if (getMediaKind(src) !== 'image') {
+    return (
+      <div
+        className={`${containerClassName} ${rounded}`}
+        style={style}
+        onClick={onClick}
+      >
+        <MediaAssetPreview
+          url={src}
+          alt={alt}
+          mode="thumb"
+          className={className}
+        />
+      </div>
     );
   }
 

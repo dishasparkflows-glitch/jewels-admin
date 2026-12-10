@@ -427,11 +427,13 @@ export const COLLECTION_LAYOUT_OPTIONS = [
     hint: 'Stepped 3D layered carousel',
     preview: (
       <div className="relative flex items-center justify-center h-10 w-full">
-        <div className="absolute left-1 h-5 w-4 rounded-[2px] bg-current opacity-25" />
-        <div className="absolute left-3.5 h-7 w-6 rounded-[2px] bg-current opacity-45" />
-        <div className="relative z-10 h-9 w-11 rounded-[3px] bg-current opacity-85 shadow-xs" />
-        <div className="absolute right-3.5 h-7 w-6 rounded-[2px] bg-current opacity-45" />
-        <div className="absolute right-1 h-5 w-4 rounded-[2px] bg-current opacity-25" />
+        <div className="relative flex items-center justify-center w-36 max-w-full h-full">
+          <div className="absolute left-0.5 h-5 w-5 rounded-[2px] bg-current opacity-25" />
+          <div className="absolute left-5 h-7 w-8 rounded-[2px] bg-current opacity-45" />
+          <div className="relative z-10 h-9 w-12 rounded-[3px] bg-current opacity-85 shadow-xs" />
+          <div className="absolute right-5 h-7 w-8 rounded-[2px] bg-current opacity-45" />
+          <div className="absolute right-0.5 h-5 w-5 rounded-[2px] bg-current opacity-25" />
+        </div>
       </div>
     ),
   },
@@ -520,24 +522,6 @@ export const COLLECTION_STYLE_GROUPS = [
     ),
   },
   {
-    id: 'sliders_carousel',
-    label: 'Interactive Sliders',
-    description: 'Stepped 3D Coverflow decks, horizontal scroll tracks & wide spotlight sliders.',
-    keys: ['signature_spotlight', 'coverflow_carousel', 'horizontal_filmstrip'],
-    preview: (
-      <div className="flex items-center gap-0.5 h-11 w-full">
-        <span className="text-[9px] opacity-60 leading-none">‹</span>
-        <div className="flex flex-1 gap-1 h-full">
-          <div className="flex-1 rounded-[2px] bg-current opacity-75 relative overflow-hidden">
-            <div className="absolute left-1.5 bottom-1.5 h-0.5 w-1/2 rounded-full bg-white/80" />
-          </div>
-          <div className="w-4 rounded-[2px] bg-current opacity-40" />
-        </div>
-        <span className="text-[9px] opacity-60 leading-none">›</span>
-      </div>
-    ),
-  },
-  {
     id: 'panoramic_strips',
     label: 'Full-Width Panoramic',
     description: 'Stacked widescreen strips displaying full-bleed collection rows.',
@@ -550,4 +534,10 @@ export const COLLECTION_STYLE_GROUPS = [
       </div>
     ),
   },
+];
+
+export const STANDALONE_COLLECTION_LAYOUT_KEYS = [
+  'signature_spotlight',
+  'coverflow_carousel',
+  'horizontal_filmstrip',
 ];

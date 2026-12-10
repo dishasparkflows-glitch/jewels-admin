@@ -26,6 +26,7 @@ import usePagination from '../../hooks/usePagination';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const INITIAL_FORM = {
   name: '',
@@ -452,9 +453,10 @@ export default function FeaturedInView() {
                     <td className="py-3 px-3">
                       <div className="inline-flex h-10 w-28 items-center justify-center rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1 overflow-hidden">
                         {item.logo?.url ? (
-                          <img
-                            src={getMediaUrl(item.logo.url)}
+                          <MediaAssetPreview
+                            url={getMediaUrl(item.logo.url)}
                             alt={item.name}
+                            mode="thumb"
                             className="max-h-full max-w-full object-contain"
                           />
                         ) : (
@@ -520,9 +522,10 @@ export default function FeaturedInView() {
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="h-10 w-24 shrink-0 flex items-center justify-center rounded-lg border border-stone-200 bg-stone-50 px-2 overflow-hidden">
                     {item.logo?.url && (
-                      <img
-                        src={getMediaUrl(item.logo.url)}
+                      <MediaAssetPreview
+                        url={getMediaUrl(item.logo.url)}
                         alt={item.name}
+                        mode="thumb"
                         className="max-h-full max-w-full object-contain"
                       />
                     )}
@@ -602,9 +605,10 @@ export default function FeaturedInView() {
             <div className="flex items-center gap-3">
               <div className="flex h-16 w-40 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 p-2 overflow-hidden">
                 {formData.logoUrl ? (
-                  <img
-                    src={getMediaUrl(formData.logoUrl)}
+                  <MediaAssetPreview
+                    url={getMediaUrl(formData.logoUrl)}
                     alt="Logo preview"
+                    mode="thumb"
                     className="max-h-full max-w-full object-contain"
                   />
                 ) : (
@@ -617,7 +621,6 @@ export default function FeaturedInView() {
                   id="featured-in-logo-input"
                   ref={logoInputRef}
                   type="file"
-                  accept="image/*,.svg"
                   onChange={handleLogoUpload}
                   className="hidden"
                 />

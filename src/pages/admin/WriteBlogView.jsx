@@ -18,6 +18,8 @@ import DatePicker from '../../components/common/DatePicker';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
 import { formatBytes, slugify, toInputDate } from '../../utils/formatters';
 import { useTheme } from '../../contexts/ThemeContext';
+import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 export default function WriteBlogView() {
   const { companyName } = useTheme();
@@ -574,18 +576,18 @@ export default function WriteBlogView() {
             <input
               type="file"
               ref={fileInputRef}
-              accept="image/png,image/jpeg,image/webp"
               className="hidden"
               onChange={handleImageFileChange}
             />
 
-            {/* Image Preview Box */}
+            {/* Media Preview Box */}
             {formData.image?.url ? (
               <div className="space-y-3">
                 <div className="relative rounded-xl overflow-hidden border border-stone-200 aspect-[16/10] bg-stone-100 group shadow-2xs">
-                  <img
-                    src={formData.image.url}
+                  <MediaAssetPreview
+                    url={getMediaUrl(formData.image.url)}
                     alt={formData.image.alt || 'Featured Preview'}
+                    mode="thumb"
                     className="w-full h-full object-cover"
                   />
 

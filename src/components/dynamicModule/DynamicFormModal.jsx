@@ -11,6 +11,7 @@ import {
   HiOutlineFolder,
 } from 'react-icons/hi';
 import ThemeImageField from '../common/ThemeImageField';
+import MediaAssetPreview from '../common/MediaAssetPreview';
 import Dropdown from '../common/Dropdown';
 import { EditActionButton, DeleteActionButton } from '../common/RowActions';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
@@ -349,11 +350,12 @@ export default function DynamicFormModal({
                                     className="w-20 h-20 rounded-xl border border-stone-100 bg-[#FAF4ED]/50 p-2 flex items-center justify-center overflow-hidden shadow-2xs mb-2.5 cursor-pointer group/icon relative hover:border-[#8b6f4e]/50 transition-all"
                                     title="Click to zoom in"
                                   >
-                                    <img
-                                      src={getMediaUrl(iconUrl)}
+                                    <MediaAssetPreview
+                                      url={getMediaUrl(iconUrl)}
                                       alt="Category Icon"
+                                      mode="thumb"
                                       className="w-full h-full object-contain transition-transform group-hover/icon:scale-105"
-                                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                      imgProps={{ onError: (e) => { e.currentTarget.style.display = 'none'; } }}
                                     />
                                     <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/icon:opacity-100 transition-opacity flex items-center justify-center text-white">
                                       <HiOutlineEye className="w-4 h-4" />
@@ -367,7 +369,6 @@ export default function DynamicFormModal({
                                       <span>Change</span>
                                       <input
                                         type="file"
-                                        accept="image/png, image/jpeg, image/svg+xml, image/webp"
                                         className="hidden"
                                         onChange={(e) => {
                                           const file = e.target.files?.[0];
@@ -395,7 +396,6 @@ export default function DynamicFormModal({
                                 >
                                   <input
                                     type="file"
-                                    accept="image/png, image/jpeg, image/svg+xml, image/webp"
                                     className="hidden"
                                     onChange={(e) => {
                                       const file = e.target.files?.[0];
@@ -443,11 +443,12 @@ export default function DynamicFormModal({
                                     className="w-full h-24 rounded-lg overflow-hidden border border-stone-200 shadow-2xs mb-2.5 bg-stone-100 cursor-pointer group/banner relative hover:border-[#8b6f4e]/50 transition-all"
                                     title="Click to zoom in"
                                   >
-                                    <img
-                                      src={getMediaUrl(bannerUrl)}
+                                    <MediaAssetPreview
+                                      url={getMediaUrl(bannerUrl)}
                                       alt="Banner preview"
+                                      mode="thumb"
                                       className="w-full h-full object-cover transition-transform group-hover/banner:scale-105"
-                                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                      imgProps={{ onError: (e) => { e.currentTarget.style.display = 'none'; } }}
                                     />
                                     <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/banner:opacity-100 transition-opacity flex items-center justify-center text-white">
                                       <HiOutlineEye className="w-4 h-4" />
@@ -461,7 +462,6 @@ export default function DynamicFormModal({
                                       <span>Change</span>
                                       <input
                                         type="file"
-                                        accept="image/*"
                                         className="hidden"
                                         onChange={(e) => {
                                           const file = e.target.files?.[0];
@@ -489,7 +489,6 @@ export default function DynamicFormModal({
                                 >
                                   <input
                                     type="file"
-                                    accept="image/*"
                                     className="hidden"
                                     onChange={(e) => {
                                       const file = e.target.files?.[0];
@@ -545,11 +544,12 @@ export default function DynamicFormModal({
                                       className="w-full h-24 rounded-lg overflow-hidden border border-stone-200 shadow-2xs mb-2.5 bg-stone-50 p-1 flex items-center justify-center cursor-pointer group/size relative hover:border-[#8b6f4e]/50 transition-all"
                                       title="Click to zoom in"
                                     >
-                                      <img
-                                        src={getMediaUrl(sizeChartUrl)}
+                                      <MediaAssetPreview
+                                        url={getMediaUrl(sizeChartUrl)}
                                         alt="Size Chart preview"
+                                        mode="thumb"
                                         className="w-full h-full object-contain transition-transform group-hover/size:scale-105"
-                                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                        imgProps={{ onError: (e) => { e.currentTarget.style.display = 'none'; } }}
                                       />
                                       <div className="absolute inset-0 bg-black/25 opacity-0 group-hover/size:opacity-100 transition-opacity flex items-center justify-center text-white">
                                         <HiOutlineEye className="w-4 h-4" />
@@ -573,7 +573,6 @@ export default function DynamicFormModal({
                                       <span>Change</span>
                                       <input
                                         type="file"
-                                        accept="image/*,application/pdf,.pdf"
                                         className="hidden"
                                         onChange={(e) => {
                                           const file = e.target.files?.[0];
@@ -601,7 +600,6 @@ export default function DynamicFormModal({
                                 >
                                   <input
                                     type="file"
-                                    accept="image/*,application/pdf,.pdf"
                                     className="hidden"
                                     onChange={(e) => {
                                       const file = e.target.files?.[0];
@@ -675,7 +673,6 @@ export default function DynamicFormModal({
                                   bannerFileInputRefs.current[index] = el;
                                 }}
                                 type="file"
-                                accept="image/*"
                                 className="hidden"
                                 disabled={isUploadingThis}
                                 onChange={(e) => {
@@ -699,14 +696,17 @@ export default function DynamicFormModal({
                                   className="w-16 h-12 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden shrink-0 group/p relative cursor-pointer hover:border-[#8b6f4e]/60 transition-all"
                                   title="Click to view full preview"
                                 >
-                                  <img
-                                    src={getMediaUrl(bannerImg)}
+                                  <MediaAssetPreview
+                                    url={getMediaUrl(bannerImg)}
                                     alt={banner.title || 'Banner'}
+                                    mode="thumb"
                                     className="w-full h-full object-cover transition-transform group-hover/p:scale-105"
-                                    onError={(e) => {
-                                      e.currentTarget.onerror = null;
-                                      e.currentTarget.src =
-                                        'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
+                                    imgProps={{
+                                      onError: (e) => {
+                                        e.currentTarget.onerror = null;
+                                        e.currentTarget.src =
+                                          'https://placehold.co/100x70/f5efe6/8b6f4e?text=Banner';
+                                      },
                                     }}
                                   />
                                   {isUploadingThis ? (
@@ -1130,17 +1130,20 @@ export default function DynamicFormModal({
                         >
                           <div className="space-y-2 pt-1">
                             {hasBanner ? (
-                              <div className="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100 group shadow-2xs">
-                                <img
+                              <div className="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100 group shadow-2xs h-28">
+                                <MediaAssetPreview
                                   key={bannerUrl}
-                                  src={getMediaUrl(bannerUrl)}
+                                  url={getMediaUrl(bannerUrl)}
                                   alt="Banner preview"
+                                  mode="thumb"
                                   className="w-full h-28 object-cover"
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = 'none';
-                                  }}
-                                  onLoad={(e) => {
-                                    e.currentTarget.style.display = 'block';
+                                  imgProps={{
+                                    onError: (e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    },
+                                    onLoad: (e) => {
+                                      e.currentTarget.style.display = 'block';
+                                    },
                                   }}
                                 />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -1152,7 +1155,6 @@ export default function DynamicFormModal({
                                     <span>Change</span>
                                     <input
                                       type="file"
-                                      accept="image/*"
                                       className="hidden"
                                       onChange={(e) => {
                                         const file = e.target.files?.[0];
@@ -1183,7 +1185,6 @@ export default function DynamicFormModal({
                               >
                                 <input
                                   type="file"
-                                  accept="image/*"
                                   className="hidden"
                                   disabled={uploadingField === field.name}
                                   onChange={(e) => {
@@ -1246,16 +1247,19 @@ export default function DynamicFormModal({
                               {uploadingField === field.name ? (
                                 <div className="w-5 h-5 rounded-full border-2 border-stone-300 border-t-[#8b6f4e] animate-spin" />
                               ) : hasIcon ? (
-                                <img
+                                <MediaAssetPreview
                                   key={iconUrl}
-                                  src={getMediaUrl(iconUrl)}
+                                  url={getMediaUrl(iconUrl)}
                                   alt="Category Icon"
+                                  mode="thumb"
                                   className="w-full h-full object-contain p-1.5"
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = 'none';
-                                  }}
-                                  onLoad={(e) => {
-                                    e.currentTarget.style.display = 'block';
+                                  imgProps={{
+                                    onError: (e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    },
+                                    onLoad: (e) => {
+                                      e.currentTarget.style.display = 'block';
+                                    },
                                   }}
                                 />
                               ) : (
@@ -1280,7 +1284,6 @@ export default function DynamicFormModal({
                               )}
                               <input
                                 type="file"
-                                accept="image/png, image/jpeg, image/svg+xml, image/webp"
                                 className="hidden"
                                 disabled={uploadingField === field.name}
                                 onChange={(e) => {

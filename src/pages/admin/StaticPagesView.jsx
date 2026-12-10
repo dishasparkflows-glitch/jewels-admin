@@ -26,6 +26,7 @@ import useSelection from '../../hooks/useSelection';
 import { slugify, formatDateParts } from '../../utils/formatters';
 import { extractListItems } from '../../utils/apiHelpers';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const EMPTY_CERTIFICATE = {
   title: '',
@@ -1035,7 +1036,6 @@ export default function StaticPagesView() {
                 <input
                   ref={slotDocInputRef}
                   type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.webp,.avif,application/pdf,image/*"
                   onChange={handleUploadSlotDocument}
                   className="hidden"
                 />
@@ -1069,7 +1069,6 @@ export default function StaticPagesView() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {documentItems.map((cert, index) => {
                     const hasFile = Boolean(cert?.url);
-                    const isPdf = /\.pdf(\?|$)/i.test(cert.url || cert.name || '');
                     const isUploadingSlot = uploadingDocIdx === index;
 
                     return (
@@ -1148,17 +1147,15 @@ export default function StaticPagesView() {
                         ) : (
                           <div className="rounded-lg border border-stone-200/80 bg-white p-2.5 space-y-2">
                             <div className="flex items-center gap-2.5 min-w-0">
-                              {isPdf ? (
-                                <div className="w-9 h-9 rounded-lg bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
-                                  <HiOutlineDocumentText className="w-4 h-4" />
-                                </div>
-                              ) : (
-                                <img
-                                  src={cert.url}
+                              <div className="w-10 h-10 rounded-lg overflow-hidden border border-stone-200 bg-stone-50 shrink-0">
+                                <MediaAssetPreview
+                                  url={cert.url}
+                                  name={cert.name}
                                   alt={cert.title || cert.name || `Certificate ${index + 1}`}
-                                  className="w-10 h-10 rounded-lg object-cover border border-stone-200 bg-stone-50 shrink-0"
+                                  mode="thumb"
+                                  className="w-10 h-10 object-cover"
                                 />
-                              )}
+                              </div>
 
                               <div className="min-w-0 flex-1">
                                 <p className="text-[11px] font-semibold text-stone-800 truncate">

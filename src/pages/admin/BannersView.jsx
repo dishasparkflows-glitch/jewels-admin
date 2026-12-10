@@ -33,6 +33,7 @@ import Dropdown from '../../components/common/Dropdown';
 import {
   COLLECTION_LAYOUT_OPTIONS,
   COLLECTION_STYLE_GROUPS,
+  STANDALONE_COLLECTION_LAYOUT_KEYS,
 } from '../../config/collectionLayouts';
 import {
   DEFAULT_CUSTOM_LAYOUT_CONFIG,
@@ -51,6 +52,7 @@ import { savePendingThemeMedia } from '../../utils/savePendingThemeMedia';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import GalleryMediaPickerModal from '../../components/common/GalleryMediaPickerModal';
 import ImageUploadDropzone from '../../components/common/ImageUploadDropzone';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { EditActionButton, DeleteActionButton } from '../../components/common/RowActions';
 
@@ -564,10 +566,6 @@ export default function BannersView() {
   // Upload handler for Desktop or Mobile
   const handleFileUpload = async (file, targetDevice) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file (JPG, PNG, WebP)');
-      return;
-    }
 
     const isDesktop = targetDevice === 'desktop';
     if (isDesktop) setIsUploadingDesktop(true);
@@ -596,7 +594,7 @@ export default function BannersView() {
       }
     } catch (err) {
       console.error('Upload failed:', err);
-      toast.error(err.response?.data?.message || err.message || 'Image upload failed');
+      toast.error(err.response?.data?.message || err.message || 'Media upload failed');
     } finally {
       if (isDesktop) {
         setIsUploadingDesktop(false);
@@ -611,10 +609,6 @@ export default function BannersView() {
   // Upload handler for collection tile
   const handleCollectionSlotUpload = async (file, slotIndex) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file');
-      return;
-    }
     setUploadingCollectionSlot(slotIndex);
     try {
       const res = await uploadWithPresignedUrl(file, 'banners');
@@ -627,7 +621,7 @@ export default function BannersView() {
         };
         return next;
       });
-      toast.success(`Tile ${slotIndex + 1} image uploaded`);
+      toast.success(`Tile ${slotIndex + 1} media uploaded`);
     } catch (err) {
       toast.error(err.message || 'Upload failed');
     } finally {
@@ -1073,7 +1067,12 @@ export default function BannersView() {
                       />
                       <div className="w-14 h-10 rounded-lg bg-stone-100 border border-stone-200 overflow-hidden flex items-center justify-center shrink-0">
                         {assetUrl ? (
-                          <img src={assetUrl} alt={bTitle} className="w-full h-full object-cover" />
+                          <MediaAssetPreview
+                            url={getMediaUrl(assetUrl)}
+                            alt={bTitle}
+                            mode="thumb"
+                            className="w-full h-full object-cover"
+                          />
                         ) : (
                           <HiOutlinePhotograph className="w-4 h-4 text-stone-400" />
                         )}
@@ -1206,9 +1205,10 @@ export default function BannersView() {
                             className="w-28 sm:w-32 h-14 rounded-xl border border-stone-200/90 overflow-hidden bg-stone-900 relative shadow-2xs cursor-pointer group flex items-center justify-center shrink-0"
                           >
                             {assetUrl ? (
-                              <img
-                                src={getMediaUrl(assetUrl)}
+                              <MediaAssetPreview
+                                url={getMediaUrl(assetUrl)}
                                 alt={bTitle}
+                                mode="thumb"
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             ) : (
@@ -1329,19 +1329,17 @@ export default function BannersView() {
           </div>
         </div>
 
-        {/* Hidden inputs for image uploading */}
+        {/* Hidden inputs for media uploading */}
         <input
           ref={desktopInputRef}
           type="file"
           onChange={(e) => handleFileUpload(e.target.files?.[0], 'desktop')}
-          accept="image/png, image/jpeg, image/webp"
           className="hidden"
         />
         <input
           ref={mobileInputRef}
           type="file"
           onChange={(e) => handleFileUpload(e.target.files?.[0], 'mobile')}
-          accept="image/png, image/jpeg, image/webp"
           className="hidden"
         />
         <input
@@ -1352,7 +1350,6 @@ export default function BannersView() {
               handleCollectionSlotUpload(e.target.files?.[0], uploadingCollectionSlot);
             }
           }}
-          accept="image/png, image/jpeg, image/webp"
           className="hidden"
         />
 
@@ -1750,12 +1747,13 @@ export default function BannersView() {
 
                               {tileUrl ? (
                                 <div className="relative aspect-square rounded-lg overflow-hidden border border-stone-200 bg-stone-900 group">
-                                  <img
-                                    src={getMediaUrl(tileUrl)}
-                                    alt={`Tile ${slotIdx + 1}`}
+                                  <MediaAssetPreview
+                                    url={getMediaUrl(tileUrl)}
+                                    alt={tile.title || `Tile ${slotIdx + 1}`}
+                                    mode="thumb"
                                     className="w-full h-full object-cover"
                                   />
-                                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 p-1">
+                                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 p-1 z-20">
                                     <button
                                       type="button"
                                       onClick={() => openMediaPicker('collection', slotIdx)}
@@ -1779,7 +1777,7 @@ export default function BannersView() {
                                       onClick={() => openMediaPicker('collection', slotIdx)}
                                       className="px-2 py-1 rounded-lg border border-stone-300 bg-white text-[10px] font-semibold text-stone-700 hover:text-[#8a6d4b] hover:border-[#8a6d4b] transition cursor-pointer shadow-2xs"
                                     >
-                                      Choose Image
+                                      Choose Media
                                     </button>
                                   </div>
                                 )}
@@ -1880,7 +1878,7 @@ export default function BannersView() {
                       Storefront Display Layout &amp; Shape
                     </h3>
                     <p className="text-[11px] sm:text-xs text-stone-500">
-                      Choose from {COLLECTION_STYLE_GROUPS.length} layout styles, pick a shape variant, or build a custom shape.
+                      Choose a grouped layout style, select a slider showcase directly, or build a custom shape.
                     </p>
                   </div>
                 </div>
@@ -1899,7 +1897,7 @@ export default function BannersView() {
                           : 'text-stone-500 hover:text-stone-800'
                       }`}
                     >
-                      Styles ({COLLECTION_STYLE_GROUPS.length})
+                      Styles ({COLLECTION_STYLE_GROUPS.length + STANDALONE_COLLECTION_LAYOUT_KEYS.length})
                     </button>
                     <button
                       type="button"
@@ -2009,7 +2007,7 @@ export default function BannersView() {
                       );
                     })()
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                       {COLLECTION_STYLE_GROUPS.map((group) => {
                         const isGroupActive = group.keys.includes(collectionLayout);
                         const activeOpt = isGroupActive
@@ -2028,11 +2026,11 @@ export default function BannersView() {
                             }`}
                           >
                             <div>
-                              <div className="mb-3.5 rounded-xl border border-stone-100 bg-stone-50/70 p-3">
-                                {group.preview}
+                              <div className="mb-3 rounded-xl border border-stone-100 bg-stone-50/70 p-2.5 flex items-center justify-center min-h-[64px]">
+                                <div className="w-full">{activeOpt?.preview || group.preview}</div>
                               </div>
                               <div className="flex items-center justify-between gap-2">
-                                <p className="text-sm font-bold text-stone-900 leading-tight">
+                                <p className="text-[13px] font-bold text-stone-900 leading-tight">
                                   {group.label}
                                 </p>
                                 <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
@@ -2062,6 +2060,56 @@ export default function BannersView() {
                         );
                       })}
 
+                      {STANDALONE_COLLECTION_LAYOUT_KEYS.map((key) => {
+                        const opt = COLLECTION_LAYOUT_OPTIONS.find((o) => o.key === key);
+                        if (!opt) return null;
+                        const isSelected = collectionLayout === opt.key;
+
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => {
+                              setCollectionLayout(opt.key);
+                              setIsLayoutPickerOpen(false);
+                            }}
+                            className={`group flex flex-col justify-between text-left rounded-2xl border p-4 transition-all cursor-pointer ${
+                              isSelected
+                                ? 'border-[#8a6d4b] bg-[#8a6d4b]/8 text-[#8a6d4b] ring-1 ring-[#8a6d4b] shadow-xs'
+                                : 'border-stone-200 bg-white text-stone-600 hover:border-[#8a6d4b]/50 hover:shadow-sm'
+                            }`}
+                          >
+                            <div>
+                              <div className="mb-3 rounded-xl border border-stone-100 bg-stone-50/70 p-2.5 flex items-center justify-center min-h-[64px]">
+                                <div className="w-full">{opt.preview}</div>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-[13px] font-bold text-stone-900 leading-tight">
+                                  {opt.label}
+                                </p>
+                                <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
+                                  Slider
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-[11px] leading-relaxed text-stone-500">
+                                {opt.hint}
+                              </p>
+                            </div>
+
+                            <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[11px] font-semibold ${
+                                  isSelected ? 'text-[#8a6d4b]' : 'text-stone-400'
+                                }`}
+                              >
+                                {isSelected ? 'Selected' : 'Select style'}
+                              </span>
+                              <HiOutlineChevronRight className="h-3.5 w-3.5 text-[#8a6d4b] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                            </div>
+                          </button>
+                        );
+                      })}
+
                       <button
                         type="button"
                         onClick={() => setLayoutPickerTab('custom')}
@@ -2072,11 +2120,11 @@ export default function BannersView() {
                         }`}
                       >
                         <div>
-                          <div className="mb-3.5 flex h-[68px] items-center justify-center rounded-xl bg-[#8a6d4b]/10">
+                          <div className="mb-3 flex h-[64px] items-center justify-center rounded-xl bg-[#8a6d4b]/10">
                             <HiOutlineAdjustments className="h-7 w-7" />
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-bold text-stone-900 leading-tight">
+                            <p className="text-[13px] font-bold text-stone-900 leading-tight">
                               Create Custom Shape
                             </p>
                             <span className="shrink-0 rounded-full bg-[#8a6d4b]/15 px-2 py-0.5 text-[10px] font-semibold text-[#8a6d4b]">

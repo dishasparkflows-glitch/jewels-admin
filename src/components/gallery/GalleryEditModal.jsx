@@ -11,6 +11,7 @@ import { IoSparklesOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import Dropdown from '../common/Dropdown';
 import PlacementSelect, { PLACEMENT_OPTIONS } from '../common/PlacementSelect';
+import MediaAssetPreview from '../common/MediaAssetPreview';
 import { galleryAPI } from '../../api/services';
 
 export default function GalleryEditModal({
@@ -143,12 +144,14 @@ export default function GalleryEditModal({
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative group/preview shrink-0 block overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xs"
-              title="Click to preview full image"
+              className="relative group/preview shrink-0 block h-14 w-20 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xs"
+              title="Click to preview full file"
             >
-              <img
-                src={item.url}
+              <MediaAssetPreview
+                url={item.url}
+                name={item.key || item.url}
                 alt={item.name}
+                mode="thumb"
                 className="h-14 w-20 object-cover transition-transform group-hover/preview:scale-105"
               />
               <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/preview:opacity-100 transition-opacity flex items-center justify-center">
@@ -156,7 +159,7 @@ export default function GalleryEditModal({
               </div>
             </a>
             <div className="flex-1 min-w-0">
-              <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">Image Asset</span>
+              <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">Media Asset</span>
               <p className="text-xs font-bold text-stone-900 truncate">{item.typeLabel || item.type}</p>
             </div>
             <a

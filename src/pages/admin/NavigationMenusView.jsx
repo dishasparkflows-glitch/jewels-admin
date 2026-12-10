@@ -2006,7 +2006,6 @@ export default function NavigationMenusView() {
                           <input
                             ref={itemFileInputRef}
                             type="file"
-                            accept="image/*"
                             className="hidden"
                             onChange={handleUploadItemIcon}
                           />
@@ -2248,7 +2247,6 @@ export default function NavigationMenusView() {
                           <input
                             ref={bannerFileInputRef}
                             type="file"
-                            accept="image/*"
                             className="hidden"
                             onChange={handleUploadBannerImage}
                           />

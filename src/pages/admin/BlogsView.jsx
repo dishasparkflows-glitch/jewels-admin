@@ -27,6 +27,8 @@ import { useNavigate } from 'react-router-dom';
 import Dropdown from '../../components/common/Dropdown';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
+import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 export default function BlogsView() {
   const navigate = useNavigate();
@@ -513,7 +515,9 @@ export default function BlogsView() {
                       className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer accent-[#8b6f4e] shrink-0"
                     />
                     {imageUrl ? (
-                      <img src={imageUrl} alt={blogTitle} className="w-10 h-10 rounded-lg object-cover border border-stone-200 shrink-0" />
+                      <div className="w-10 h-10 rounded-lg overflow-hidden border border-stone-200 shrink-0">
+                        <MediaAssetPreview url={getMediaUrl(imageUrl)} alt={blogTitle} mode="thumb" className="w-10 h-10 object-cover" />
+                      </div>
                     ) : (
                       <div className="w-10 h-10 rounded-lg bg-stone-100 border border-stone-200 flex items-center justify-center shrink-0">
                         <HiOutlineDocumentText className="w-4 h-4 text-stone-400" />
@@ -635,11 +639,14 @@ export default function BlogsView() {
                       <td className="py-3.5 px-4 font-semibold text-stone-900 max-w-sm">
                         <div className="flex items-center gap-3">
                           {imageUrl ? (
-                            <img
-                              src={imageUrl}
-                              alt={blogTitle}
-                              className="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0 shadow-2xs"
-                            />
+                            <div className="w-12 h-12 rounded-xl overflow-hidden border border-stone-200 shrink-0 shadow-2xs">
+                              <MediaAssetPreview
+                                url={getMediaUrl(imageUrl)}
+                                alt={blogTitle}
+                                mode="thumb"
+                                className="w-12 h-12 object-cover"
+                              />
+                            </div>
                           ) : (
                             <div
                               className="w-12 h-12 rounded-xl border flex items-center justify-center shrink-0"
@@ -892,10 +899,11 @@ export default function BlogsView() {
                 </label>
 
                 {formData.image?.url ? (
-                  <div className="relative rounded-xl overflow-hidden border border-stone-200 group">
-                    <img
-                      src={formData.image.url}
+                  <div className="relative rounded-xl overflow-hidden border border-stone-200 group h-36">
+                    <MediaAssetPreview
+                      url={getMediaUrl(formData.image.url)}
                       alt="Featured Preview"
+                      mode="thumb"
                       className="w-full h-36 object-cover"
                     />
                     <div className="absolute inset-0 bg-stone-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -937,7 +945,6 @@ export default function BlogsView() {
                 <input
                   type="file"
                   ref={fileInputRef}
-                  accept="image/*"
                   className="hidden"
                   onChange={handleFeaturedImageUpload}
                 />
@@ -1111,9 +1118,10 @@ export default function BlogsView() {
             {/* Featured Image */}
             {previewBlog.image?.url && (
               <div className="rounded-2xl overflow-hidden shadow-md max-h-[420px]">
-                <img
-                  src={previewBlog.image.url}
+                <MediaAssetPreview
+                  url={getMediaUrl(previewBlog.image.url)}
                   alt={previewBlog.basicInfo?.title}
+                  mode="thumb"
                   className="w-full h-full object-cover"
                 />
               </div>

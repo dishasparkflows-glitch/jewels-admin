@@ -38,6 +38,7 @@ import useCategoryLookup from '../../hooks/useCategoryLookup';
 import ProductPickerModal from '../../components/common/ProductPickerModal';
 import GalleryMediaPickerModal from '../../components/common/GalleryMediaPickerModal';
 import ImageUploadDropzone from '../../components/common/ImageUploadDropzone';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 
@@ -673,7 +674,7 @@ export default function CelebrateGiftsView() {
                     />
                     <div className="w-11 h-8 rounded-md overflow-hidden bg-stone-100 border border-stone-200/80 flex items-center justify-center shrink-0">
                       {item.image?.url ? (
-                        <img src={getMediaUrl(item.image.url)} alt={title} className="w-full h-full object-cover" />
+                        <MediaAssetPreview url={getMediaUrl(item.image.url)} alt={title} mode="thumb" className="w-full h-full object-cover" />
                       ) : (
                         <HiOutlinePhotograph className="w-4 h-4 text-stone-400" />
                       )}
@@ -776,9 +777,10 @@ export default function CelebrateGiftsView() {
                         title={item.image?.url ? 'Click to view full image preview' : 'No image'}
                       >
                         {item.image?.url ? (
-                          <img
-                            src={getMediaUrl(item.image.url)}
+                          <MediaAssetPreview
+                            url={getMediaUrl(item.image.url)}
                             alt={item.name}
+                            mode="thumb"
                             className="w-full h-full object-cover group-hover:opacity-95"
                           />
                         ) : (
@@ -1470,9 +1472,10 @@ export default function CelebrateGiftsView() {
                   className="w-full h-full cursor-pointer group relative"
                   title="Click to zoom in"
                 >
-                  <img
-                    src={getMediaUrl(viewingItem.image.url)}
+                  <MediaAssetPreview
+                    url={getMediaUrl(viewingItem.image.url)}
                     alt={viewingItem.name}
+                    mode="thumb"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white gap-1.5 text-xs font-semibold">

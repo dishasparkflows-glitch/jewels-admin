@@ -33,6 +33,7 @@ import {
 } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 const INITIAL_EDIT_FORM = {
   imageUrl: '',
@@ -170,9 +171,9 @@ export default function HappyClientsView() {
   };
 
   const handleBatchFilesSelected = async (fileList) => {
-    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+    const files = Array.from(fileList || []).filter(Boolean);
     if (files.length === 0) {
-      toast.error('Please select image files (JPG, PNG, WEBP)');
+      toast.error('Please select files to upload');
       return;
     }
 
@@ -189,9 +190,9 @@ export default function HappyClientsView() {
         status: 'active',
       }));
       setQueuedItems((prev) => [...prev, ...nextEntries]);
-      toast.success(`Uploaded ${nextEntries.length} photo${nextEntries.length === 1 ? '' : 's'}`);
+      toast.success(`Uploaded ${nextEntries.length} file${nextEntries.length === 1 ? '' : 's'}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to upload photos');
+      toast.error(err.response?.data?.message || err.message || 'Failed to upload files');
     } finally {
       setUploadingBatch(false);
     }
@@ -556,9 +557,10 @@ export default function HappyClientsView() {
                       <td className="py-3 px-3">
                         <div className="h-16 w-14 rounded-lg border border-stone-200 bg-stone-50 overflow-hidden">
                           {item.image?.url ? (
-                            <img
-                              src={getMediaUrl(item.image.url)}
+                            <MediaAssetPreview
+                              url={getMediaUrl(item.image.url)}
                               alt={item.caption || item.clientName || 'Happy Client'}
+                              mode="thumb"
                               className="h-full w-full object-cover"
                             />
                           ) : (
@@ -659,9 +661,10 @@ export default function HappyClientsView() {
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="h-14 w-12 shrink-0 rounded-lg border border-stone-200 bg-stone-50 overflow-hidden">
                     {item.image?.url && (
-                      <img
-                        src={getMediaUrl(item.image.url)}
+                      <MediaAssetPreview
+                        url={getMediaUrl(item.image.url)}
                         alt={item.caption || item.clientName || 'Happy Client'}
+                        mode="thumb"
                         className="h-full w-full object-cover"
                       />
                     )}
@@ -721,7 +724,6 @@ export default function HappyClientsView() {
             id="happy-clients-batch-input"
             ref={batchInputRef}
             type="file"
-            accept="image/*"
             multiple
             className="hidden"
             onChange={(e) => {
@@ -751,7 +753,7 @@ export default function HappyClientsView() {
                 : 'Click or drag & drop multiple client photos here'}
             </p>
             <p className="text-xs text-stone-500 mt-1">
-              Supports selecting multiple JPG, PNG, or WEBP images at once (4:5 portrait ratio recommended)
+              Supports selecting multiple images, videos, or media files at once
             </p>
           </div>
 
@@ -773,9 +775,10 @@ export default function HappyClientsView() {
                   </button>
 
                   <div className="w-20 h-24 shrink-0 rounded-lg border border-stone-200 overflow-hidden bg-stone-50">
-                    <img
-                      src={getMediaUrl(item.imageUrl)}
+                    <MediaAssetPreview
+                      url={getMediaUrl(item.imageUrl)}
                       alt={`Queued ${idx + 1}`}
+                      mode="thumb"
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -848,9 +851,10 @@ export default function HappyClientsView() {
           <div className="flex items-center gap-4">
             <div className="w-24 h-28 shrink-0 rounded-xl border border-stone-200 overflow-hidden bg-stone-50">
               {editForm.imageUrl && (
-                <img
-                  src={getMediaUrl(editForm.imageUrl)}
+                <MediaAssetPreview
+                  url={getMediaUrl(editForm.imageUrl)}
                   alt="Preview"
+                  mode="thumb"
                   className="w-full h-full object-cover"
                 />
               )}
@@ -860,7 +864,6 @@ export default function HappyClientsView() {
                 id="happy-clients-single-input"
                 ref={singleInputRef}
                 type="file"
-                accept="image/*"
                 className="hidden"
                 onChange={handleSingleImageUpload}
               />

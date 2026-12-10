@@ -7,6 +7,7 @@ import {
 } from 'react-icons/hi';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
+import MediaAssetPreview from './MediaAssetPreview';
 
 export default function ImageUploadDropzone({
   label,
@@ -21,7 +22,7 @@ export default function ImageUploadDropzone({
   uploadProgress = 0,
   disabled = false,
   chooseButtonText = 'Choose Media',
-  accept = 'image/jpeg,image/png,image/webp,image/*,video/mp4,video/webm',
+  accept,
   className = '',
 }) {
   const fileInputRef = useRef(null);
@@ -66,8 +67,6 @@ export default function ImageUploadDropzone({
     }
   };
 
-  const isVideo = typeof value === 'string' && /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(value);
-
   return (
     <div className={`space-y-1.5 ${className}`}>
       {label && (
@@ -76,30 +75,31 @@ export default function ImageUploadDropzone({
         </label>
       )}
 
+      {onFileSelect && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          {...(accept ? { accept } : {})}
+          onChange={handleFileInputChange}
+          className="hidden"
+          disabled={disabled || uploading}
+        />
+      )}
+
       {value ? (
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3 bg-stone-50/80 border border-stone-200/90 rounded-2xl shadow-2xs">
-          {/* ─── Compact Image Box with Click-to-Preview ─── */}
+          {/* ─── Compact Media Box with Click-to-Preview ─── */}
           <div
             onClick={handlePreviewClick}
             className="w-32 h-32 sm:w-36 sm:h-36 rounded-xl border border-stone-200 bg-stone-900 overflow-hidden relative group cursor-pointer shrink-0 shadow-2xs hover:border-[var(--theme-primary,#8b6f4e)] hover:shadow-md transition-all"
             title="Click to view full preview"
           >
-            {isVideo ? (
-              <video
-                src={getMediaUrl(value)}
-                className="w-full h-full object-cover"
-                autoPlay
-                loop
-                muted
-                playsInline
-              />
-            ) : (
-              <img
-                src={getMediaUrl(value)}
-                alt={alt}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-            )}
+            <MediaAssetPreview
+              url={getMediaUrl(value)}
+              alt={alt}
+              mode="thumb"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
 
             {/* Hover overlay with Eye Icon */}
             <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-1 pointer-events-none">
@@ -110,12 +110,12 @@ export default function ImageUploadDropzone({
             </div>
           </div>
 
-          {/* ─── Image Details & Action Controls ─── */}
+          {/* ─── Media Details & Action Controls ─── */}
           <div className="flex-1 min-w-0 space-y-2.5">
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-stone-800 truncate">
-                  {label || 'Image'} Uploaded
+                  {label || 'Media'} Uploaded
                 </span>
               </div>
             </div>
@@ -226,16 +226,6 @@ export default function ImageUploadDropzone({
             </>
           )}
 
-          {onFileSelect && (
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={accept}
-              onChange={handleFileInputChange}
-              className="hidden"
-              disabled={disabled || uploading}
-            />
-          )}
         </div>
       )}
     </div>

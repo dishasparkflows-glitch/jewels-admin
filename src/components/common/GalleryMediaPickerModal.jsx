@@ -13,6 +13,7 @@ import Dropdown from './Dropdown';
 import PlacementSelect, { PLACEMENT_OPTIONS } from './PlacementSelect';
 import Pagination from './Pagination';
 import GalleryUploadModal from '../gallery/GalleryUploadModal';
+import MediaAssetPreview from './MediaAssetPreview';
 import api from '../../api/axios';
 import { themesAPI } from '../../api/services';
 import { getMediaUrl } from '../../utils/imageUrl';
@@ -470,11 +471,13 @@ export default function GalleryMediaPickerModal({
                         : 'border-stone-200/90 hover:border-[var(--theme-primary,#8a6d4b)] hover:shadow-md hover:-translate-y-0.5'
                     }`}
                   >
-                    {/* Image Thumbnail */}
+                    {/* Media Thumbnail */}
                     <div className="relative aspect-[16/10] bg-stone-900 overflow-hidden">
-                      <img
-                        src={getMediaUrl(imgUrl)}
+                      <MediaAssetPreview
+                        url={getMediaUrl(imgUrl)}
+                        name={img.key || imgTitle}
                         alt={imgTitle}
+                        mode="thumb"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
 

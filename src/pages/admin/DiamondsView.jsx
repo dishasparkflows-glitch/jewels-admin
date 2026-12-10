@@ -17,6 +17,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import { getMediaUrl } from '../../utils/imageUrl';
+import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { openDiamondPreview } from '../../utils/productPreview';
 import Pagination from '../../components/common/Pagination';
@@ -718,7 +719,7 @@ export default function DiamondsView() {
                           className="w-11 h-11 rounded-lg bg-[#faf6f0] border border-stone-200/90 overflow-hidden flex items-center justify-center shrink-0"
                         >
                           {thumbUrl ? (
-                            <img src={thumbUrl} alt={item.basicInfo?.title || 'Diamond'} className="w-full h-full object-cover" loading="lazy" />
+                            <MediaAssetPreview url={getMediaUrl(thumbUrl)} alt={item.basicInfo?.title || 'Diamond'} mode="thumb" className="w-full h-full object-cover" imgProps={{ loading: 'lazy' }} />
                           ) : (
                             <span className="text-[9px] text-stone-400 font-medium">No Img</span>
                           )}
@@ -908,17 +909,20 @@ export default function DiamondsView() {
                             title={thumbUrl ? 'Click to preview image' : undefined}
                           >
                             {thumbUrl ? (
-                              <img
-                                src={thumbUrl}
+                              <MediaAssetPreview
+                                url={getMediaUrl(thumbUrl)}
                                 alt={item.basicInfo?.title || item.title}
+                                mode="thumb"
                                 className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                                loading="lazy"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                  if (e.currentTarget.parentElement) {
-                                    e.currentTarget.parentElement.innerHTML =
-                                      '<span class="text-[9px] text-stone-400 font-medium select-none">No Img</span>';
-                                  }
+                                imgProps={{
+                                  loading: 'lazy',
+                                  onError: (e) => {
+                                    e.currentTarget.style.display = 'none';
+                                    if (e.currentTarget.parentElement) {
+                                      e.currentTarget.parentElement.innerHTML =
+                                        '<span class="text-[9px] text-stone-400 font-medium select-none">No Img</span>';
+                                    }
+                                  },
                                 }}
                               />
                             ) : (
@@ -1168,9 +1172,10 @@ export default function DiamondsView() {
                   <div className="relative w-28 h-28 rounded-2xl bg-stone-50 border-2 border-dashed border-stone-200 overflow-hidden flex items-center justify-center group hover:border-[#8b6f4e]/50 transition-colors">
                     {editImageUrl ? (
                       <>
-                        <img
-                          src={editImageUrl}
+                        <MediaAssetPreview
+                          url={getMediaUrl(editImageUrl)}
                           alt="Diamond"
+                          mode="thumb"
                           className="w-full h-full object-cover"
                         />
                         <button
@@ -1200,7 +1205,6 @@ export default function DiamondsView() {
                   <input
                     ref={editFileInputRef}
                     type="file"
-                    accept="image/*"
                     onChange={handleEditImageUpload}
                     className="hidden"
                   />
