@@ -1026,7 +1026,6 @@ export default function ConfigEntityView({
                   const isSelected = selectedIds.has(it._id);
                   const isViewing = viewingItem?._id === it._id;
                   const rowImageUrl = it.image?.url || (typeof it.image === 'string' ? it.image : '');
-                  const shortRef = it?._id ? `REF-${String(it._id).slice(-6).toUpperCase()}` : '';
 
                   return (
                     <tr
@@ -1079,9 +1078,9 @@ export default function ConfigEntityView({
                           <span className="text-[13px] font-semibold text-stone-900 group-hover:text-[#7a5d3b] transition-colors">
                             {it.name}
                           </span>
-                          {(it.slug || shortRef) && (
+                          {it.slug && (
                             <span className="text-[10px] font-mono text-stone-400 mt-0.5">
-                              {it.slug || shortRef}
+                              {it.slug}
                             </span>
                           )}
                         </div>

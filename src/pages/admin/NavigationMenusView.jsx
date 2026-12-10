@@ -96,7 +96,6 @@ export default function NavigationMenusView() {
   // State
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const [categorySearch, setCategorySearch] = useState('');
   const [loadingCategories, setLoadingCategories] = useState(true);
 
   // Sections & items for active category
@@ -825,14 +824,6 @@ export default function NavigationMenusView() {
     }
   }
 
-  // Filtered categories for left sidebar
-  const filteredCategories = useMemo(() => {
-    if (!categorySearch.trim()) return categories;
-    return categories.filter((c) =>
-      (c.name || '').toLowerCase().includes(categorySearch.toLowerCase().trim())
-    );
-  }, [categories, categorySearch]);
-
   const menuSummary = useMemo(() => {
     const allItems = Object.values(itemsBySection).flat();
     const activeItems = allItems.filter((it) => (it?.status || 'active') === 'active').length;
@@ -926,37 +917,15 @@ export default function NavigationMenusView() {
             </span>
           </div>
 
-          <div className="p-3 space-y-2.5">
-            {/* Search Box */}
-            <div className="relative">
-              <HiOutlineSearch className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Filter menu categories..."
-                value={categorySearch}
-                onChange={(e) => setCategorySearch(e.target.value)}
-                className="w-full h-8.5 rounded-lg border border-stone-200/90 bg-stone-50/70 pl-8 pr-7 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[var(--theme-primary,#85583f)] focus:bg-white transition-all"
-              />
-              {categorySearch && (
-                <button
-                  type="button"
-                  onClick={() => setCategorySearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer"
-                  title="Clear search"
-                >
-                  <HiOutlineX className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
+          <div className="p-3">
             {/* Categories List */}
             <div className="space-y-1 max-h-[640px] overflow-y-auto pr-0.5">
               {loadingCategories ? (
                 <div className="py-10 text-center text-xs text-stone-400">Loading menu items…</div>
-              ) : filteredCategories.length === 0 ? (
+              ) : categories.length === 0 ? (
                 <div className="py-8 text-center text-xs text-stone-400">No categories match.</div>
               ) : (
-                filteredCategories.map((cat, idx) => {
+                categories.map((cat, idx) => {
                   const isSelected = selectedCategory?._id === cat._id;
                   const isVisible = (cat.status || 'active') === 'active';
                   const bannerCount = Array.isArray(cat.promoBanners) ? cat.promoBanners.length : 0;

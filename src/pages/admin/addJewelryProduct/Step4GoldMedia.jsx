@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   HiOutlinePhotograph,
   HiOutlineCheck,
-  HiOutlineCheckCircle,
   HiOutlinePlus,
   HiOutlineCube,
   HiOutlineStar,
@@ -13,7 +12,6 @@ import {
   HiOutlineEye,
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
-  HiOutlineExclamationCircle,
 } from 'react-icons/hi';
 import ColorStatusToggle from '../../../components/common/ColorStatusToggle';
 import { getMediaUrl } from '../../../utils/imageUrl';
@@ -84,29 +82,6 @@ export default function Step4GoldMedia() {
   const activeVto = vtoConfigs[activeMediaColor] || {};
   const isVtoConfigured = Boolean(activeVto.isConfigured);
 
-  // Portfolio readiness KPIs across all metal colors
-  const portfolioStats = useMemo(() => {
-    const targetColors = isSilverProduct ? [''] : productColors;
-    let totalAssets = 0;
-    let colorsWithMedia = 0;
-    let vtoReadyCount = 0;
-
-    targetColors.forEach((c) => {
-      const count = (mediaImages[c] || []).length + (mediaVideos[c] || []).length;
-      totalAssets += count;
-      if (count > 0) colorsWithMedia += 1;
-      if (vtoConfigs[c]?.isConfigured) vtoReadyCount += 1;
-    });
-
-    return {
-      totalColors: targetColors.length,
-      colorsWithMedia,
-      missingMediaColors: Math.max(0, targetColors.length - colorsWithMedia),
-      totalAssets,
-      vtoReadyCount,
-    };
-  }, [isSilverProduct, productColors, mediaImages, mediaVideos, vtoConfigs]);
-
   const activeSphere = useMemo(() => {
     const matched =
       colorsList.find((c) => c.name?.toLowerCase() === (activeMediaColor || '').toLowerCase()) ||
@@ -147,40 +122,6 @@ export default function Step4GoldMedia() {
             </p>
           </div>
         </div>
-
-        {/* Portfolio Readiness KPIs */}
-        {!isSilverProduct && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold tabular-nums ${
-                portfolioStats.missingMediaColors === 0 && portfolioStats.totalColors > 0
-                  ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
-                  : 'bg-amber-50/90 border-amber-200/80 text-amber-800'
-              }`}
-            >
-              {portfolioStats.missingMediaColors === 0 ? (
-                <HiOutlineCheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              ) : (
-                <HiOutlineExclamationCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              )}
-              <span>
-                {portfolioStats.colorsWithMedia}/{portfolioStats.totalColors} Variants Covered
-              </span>
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-200/90 bg-white text-[11px] font-semibold text-stone-700 tabular-nums">
-              <HiOutlinePhotograph className="w-3.5 h-3.5 text-stone-400" />
-              <span>{portfolioStats.totalAssets} Total Assets</span>
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-stone-200/90 bg-white text-[11px] font-semibold text-stone-700 tabular-nums">
-              <HiOutlineCube className="w-3.5 h-3.5 text-stone-400" />
-              <span>
-                {portfolioStats.vtoReadyCount}/{portfolioStats.totalColors} VTO
-              </span>
-            </span>
-          </div>
-        )}
       </div>
 
       {/* ─── Master-Detail ERP Asset Workbench ─── */}

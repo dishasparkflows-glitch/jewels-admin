@@ -273,7 +273,11 @@ export default function GroupCard({
 
               {/* On/Off Switch */}
               <Tooltip
-                content={isActive ? 'Click to deactivate group' : 'Click to activate group'}
+                content={
+                  isActive
+                    ? 'Active (Approved) — Click to mark group & products as Draft'
+                    : 'Draft — Click to activate group & approve products'
+                }
                 position="top"
               >
                 <button
@@ -346,7 +350,11 @@ export default function GroupCard({
 
             {/* On/Off Toggle Switch */}
             <Tooltip
-              content={isActive ? 'Click to deactivate group' : 'Click to activate group'}
+              content={
+                isActive
+                  ? 'Active (Approved) — Click to mark group & products as Draft'
+                  : 'Draft — Click to activate group & approve products'
+              }
               position="bottom"
             >
               <button

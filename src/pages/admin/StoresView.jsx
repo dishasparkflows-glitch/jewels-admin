@@ -867,7 +867,7 @@ export default function StoresView() {
       <Modal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
-        maxWidth="max-w-3xl"
+        maxWidth="max-w-4xl"
         title={isCreatingNew ? 'Add New Store Location' : `Edit Store: ${formData.name}`}
         subtitle="Configure State, City, Area hierarchy, contact info, and directions."
         footer={
@@ -892,343 +892,410 @@ export default function StoresView() {
         }
       >
         <div className="space-y-4 pt-1">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Store / Showroom Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g. CG Road Flagship Boutique"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
+          {/* ─── Section 1: Store Identity & Region ─── */}
+          <section className="rounded-2xl border border-stone-200/85 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
+            <div className="flex items-start gap-3 pb-3 border-b border-stone-100">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-bold text-stone-700">
+                1
+              </span>
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                  Store Identity &amp; Region
+                </h4>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  Name the showroom and define its State, City, and Area hierarchy.
+                </p>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Country</label>
-              <input
-                type="text"
-                value={formData.location.country}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: { ...formData.location, country: e.target.value } })
-                }
-                placeholder="India"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Store / Showroom Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g. CG Road Flagship Boutique"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                State <span className="text-red-500">*</span>
-              </label>
-              <Dropdown
-                value={formData.location.state}
-                onChange={(val) =>
-                  setFormData({ ...formData, location: { ...formData.location, state: val } })
-                }
-                options={modalStateOptions}
-                placeholder="Select state..."
-                searchable
-                searchPlaceholder="Search state..."
-                portal
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Country</label>
+                <input
+                  type="text"
+                  value={formData.location.country}
+                  onChange={(e) =>
+                    setFormData({ ...formData, location: { ...formData.location, country: e.target.value } })
+                  }
+                  placeholder="India"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  State <span className="text-red-500">*</span>
+                </label>
+                <Dropdown
+                  value={formData.location.state}
+                  onChange={(val) =>
+                    setFormData({ ...formData, location: { ...formData.location, state: val } })
+                  }
+                  options={modalStateOptions}
+                  placeholder="Select state..."
+                  searchable
+                  searchPlaceholder="Search state..."
+                  portal
+                  size="sm"
+                  buttonClassName="h-[34px] px-3.5 text-xs rounded-xl bg-white border-stone-200 text-stone-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  City <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  list="store-city-suggestions"
+                  value={formData.location.city}
+                  onChange={(e) =>
+                    setFormData({ ...formData, location: { ...formData.location, city: e.target.value } })
+                  }
+                  placeholder="e.g. New Delhi"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+                <datalist id="store-city-suggestions">
+                  {cityOptions.map((ct) => <option key={ct} value={ct} />)}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Area / Locality <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  list="store-area-suggestions"
+                  value={formData.location.area}
+                  onChange={(e) =>
+                    setFormData({ ...formData, location: { ...formData.location, area: e.target.value } })
+                  }
+                  placeholder="e.g. Connaught Place"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+                <datalist id="store-area-suggestions">
+                  {areaSuggestions.map((ar) => <option key={ar} value={ar} />)}
+                </datalist>
+              </div>
+            </div>
+          </section>
+
+          {/* ─── Section 2: Address & Map Coordinates ─── */}
+          <section className="rounded-2xl border border-stone-200/85 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
+            <div className="flex items-start gap-3 pb-3 border-b border-stone-100">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-bold text-stone-700">
+                2
+              </span>
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                  Address &amp; Map Coordinates
+                </h4>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  Full street address and map directions link for visitors.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Address Line 1 <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.location.address.line1}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      location: {
+                        ...formData.location,
+                        address: { ...formData.location.address, line1: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder="e.g. N-12, Inner Circle"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Address Line 2</label>
+                <input
+                  type="text"
+                  value={formData.location.address.line2}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      location: {
+                        ...formData.location,
+                        address: { ...formData.location.address, line2: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder="e.g. Block N, Connaught Place"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+              <div className="sm:col-span-3">
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Landmark</label>
+                <input
+                  type="text"
+                  value={formData.location.address.landmark}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      location: {
+                        ...formData.location,
+                        address: { ...formData.location.address, landmark: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder="Optional nearby landmark"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Pincode</label>
+                <input
+                  type="text"
+                  value={formData.location.address.pincode}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      location: {
+                        ...formData.location,
+                        address: { ...formData.location.address, pincode: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder="110001"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Google Maps URL</label>
+                <input
+                  type="url"
+                  value={formData.location.mapUrl}
+                  onChange={(e) =>
+                    setFormData({ ...formData, location: { ...formData.location, mapUrl: e.target.value } })
+                  }
+                  placeholder="https://maps.google.com/?q=..."
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Latitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  value={formData.location.coordinates.latitude}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      location: {
+                        ...formData.location,
+                        coordinates: { ...formData.location.coordinates, latitude: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder="28.6315"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Longitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  value={formData.location.coordinates.longitude}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      location: {
+                        ...formData.location,
+                        coordinates: { ...formData.location.coordinates, longitude: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder="77.2167"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* ─── Section 3: Contact & Store Hours ─── */}
+          <section className="rounded-2xl border border-stone-200/85 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
+            <div className="flex items-start gap-3 pb-3 border-b border-stone-100">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-bold text-stone-700">
+                3
+              </span>
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                  Contact &amp; Store Hours
+                </h4>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  Customer phone, concierge email, and opening schedule.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div className="sm:col-span-3">
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Phone Number</label>
+                <input
+                  type="text"
+                  value={formData.contact.phone}
+                  onChange={(e) =>
+                    setFormData({ ...formData, contact: { ...formData.contact, phone: e.target.value } })
+                  }
+                  placeholder="+91 11 4890 4422"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+
+              <div className="sm:col-span-4">
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Store Email</label>
+                <input
+                  type="email"
+                  value={formData.contact.email}
+                  onChange={(e) =>
+                    setFormData({ ...formData, contact: { ...formData.contact, email: e.target.value } })
+                  }
+                  placeholder="delhi.cp@neirah.in"
+                  className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
+                />
+              </div>
+
+              <div className="sm:col-span-5">
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">Store Timings</label>
+                <StoreTimingsPicker
+                  value={formData.timings}
+                  onChange={(timings) => setFormData({ ...formData, timings })}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* ─── Section 4: Visual Assets & Visibility ─── */}
+          <section className="rounded-2xl border border-stone-200/85 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
+            <div className="flex items-start gap-3 pb-3 border-b border-stone-100">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-bold text-stone-700">
+                4
+              </span>
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                  Visual Assets &amp; Visibility
+                </h4>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  Boutique showcase imagery, state landmark icon, and storefront display status.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+              <div className="rounded-xl border border-stone-200/80 bg-stone-50/50 p-3.5 flex flex-col justify-between gap-2.5">
+                <label className="block text-xs font-bold text-stone-700">Boutique Photo (Optional)</label>
+                <div className="flex items-center gap-3">
+                  {formData.image?.url ? (
+                    <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200 bg-white shrink-0">
+                      <img
+                        src={getMediaUrl(formData.image.url)}
+                        alt="Store preview"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, image: { url: '', key: '' } }))}
+                        className="absolute top-1 right-1 p-0.5 rounded-full bg-black/60 text-white hover:bg-black cursor-pointer"
+                      >
+                        <HiOutlineX className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-xs font-semibold text-stone-700 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <HiOutlineUpload className="w-4 h-4 text-[#8b6f4e]" />
+                    <span>{uploadingImage ? 'Uploading...' : formData.image?.url ? 'Replace Image' : 'Upload Store Photo'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-stone-200/80 bg-stone-50/50 p-3.5 flex flex-col justify-between gap-2">
+                <label className="block text-xs font-bold text-stone-700">State Icon (PNG / SVG)</label>
+                <div className="flex items-center gap-3">
+                  {formData.stateIcon?.url ? (
+                    <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200 bg-white p-2 shrink-0 flex items-center justify-center">
+                      <img
+                        src={getMediaUrl(formData.stateIcon.url)}
+                        alt="State icon preview"
+                        className="w-full h-full object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, stateIcon: { url: '', key: '' } }))}
+                        className="absolute top-1 right-1 p-0.5 rounded-full bg-black/60 text-white hover:bg-black cursor-pointer"
+                      >
+                        <HiOutlineX className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={uploadingStateIcon}
+                    onClick={() => stateIconInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-xs font-semibold text-stone-700 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <HiOutlineUpload className="w-4 h-4 text-[#8b6f4e]" />
+                    <span>{uploadingStateIcon ? 'Uploading...' : formData.stateIcon?.url ? 'Replace Icon' : 'Upload State Icon'}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-stone-400">SVG or PNG landmark icon for {formData.location.state || 'this state'}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 bg-stone-50 px-4 py-3 rounded-xl border border-stone-200/80">
+              <div>
+                <span className="block text-xs font-bold text-stone-800">Active Status</span>
+                <span className="block text-[11px] text-stone-500">Show this store on the storefront locator</span>
+              </div>
+              <ToggleSwitch
                 size="sm"
-                buttonClassName="h-[34px] px-3.5 text-xs rounded-xl bg-white border-stone-200 text-stone-900"
+                checked={formData.status === 'active'}
+                onChange={(val) => setFormData({ ...formData, status: val ? 'active' : 'inactive' })}
               />
             </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                City <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                list="store-city-suggestions"
-                value={formData.location.city}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: { ...formData.location, city: e.target.value } })
-                }
-                placeholder="e.g. New Delhi"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-              <datalist id="store-city-suggestions">
-                {cityOptions.map((ct) => <option key={ct} value={ct} />)}
-              </datalist>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Area / Locality <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                list="store-area-suggestions"
-                value={formData.location.area}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: { ...formData.location, area: e.target.value } })
-                }
-                placeholder="e.g. Connaught Place"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-              <datalist id="store-area-suggestions">
-                {areaSuggestions.map((ar) => <option key={ar} value={ar} />)}
-              </datalist>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Address Line 1 <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.location.address.line1}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    location: {
-                      ...formData.location,
-                      address: { ...formData.location.address, line1: e.target.value },
-                    },
-                  })
-                }
-                placeholder="e.g. N-12, Inner Circle"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Address Line 2</label>
-              <input
-                type="text"
-                value={formData.location.address.line2}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    location: {
-                      ...formData.location,
-                      address: { ...formData.location.address, line2: e.target.value },
-                    },
-                  })
-                }
-                placeholder="e.g. Block N, Connaught Place"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
-            <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Landmark</label>
-              <input
-                type="text"
-                value={formData.location.address.landmark}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    location: {
-                      ...formData.location,
-                      address: { ...formData.location.address, landmark: e.target.value },
-                    },
-                  })
-                }
-                placeholder="Optional nearby landmark"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Pincode</label>
-              <input
-                type="text"
-                value={formData.location.address.pincode}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    location: {
-                      ...formData.location,
-                      address: { ...formData.location.address, pincode: e.target.value },
-                    },
-                  })
-                }
-                placeholder="110001"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-            <div className="sm:col-span-3">
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Phone Number</label>
-              <input
-                type="text"
-                value={formData.contact.phone}
-                onChange={(e) =>
-                  setFormData({ ...formData, contact: { ...formData.contact, phone: e.target.value } })
-                }
-                placeholder="+91 11 4890 4422"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-
-            <div className="sm:col-span-4">
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Store Email</label>
-              <input
-                type="email"
-                value={formData.contact.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, contact: { ...formData.contact, email: e.target.value } })
-                }
-                placeholder="delhi.cp@neirah.in"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-
-            <div className="sm:col-span-5">
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Store Timings</label>
-              <StoreTimingsPicker
-                value={formData.timings}
-                onChange={(timings) => setFormData({ ...formData, timings })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Google Maps URL</label>
-              <input
-                type="url"
-                value={formData.location.mapUrl}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: { ...formData.location, mapUrl: e.target.value } })
-                }
-                placeholder="https://maps.google.com/?q=..."
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Latitude</label>
-              <input
-                type="number"
-                step="any"
-                value={formData.location.coordinates.latitude}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    location: {
-                      ...formData.location,
-                      coordinates: { ...formData.location.coordinates, latitude: e.target.value },
-                    },
-                  })
-                }
-                placeholder="28.6315"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Longitude</label>
-              <input
-                type="number"
-                step="any"
-                value={formData.location.coordinates.longitude}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    location: {
-                      ...formData.location,
-                      coordinates: { ...formData.location.coordinates, longitude: e.target.value },
-                    },
-                  })
-                }
-                placeholder="77.2167"
-                className="w-full px-3.5 py-2 text-xs text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/20 focus:border-[#8b6f4e]"
-              />
-            </div>
-          </div>
-
-          {/* Image, State Icon & Toggles */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 items-start">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">Boutique Photo (Optional)</label>
-              <div className="flex items-center gap-3">
-                {formData.image?.url ? (
-                  <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-stone-200 shrink-0">
-                    <img
-                      src={getMediaUrl(formData.image.url)}
-                      alt="Store preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, image: { url: '', key: '' } }))}
-                      className="absolute top-1 right-1 p-0.5 rounded-full bg-black/60 text-white hover:bg-black cursor-pointer"
-                    >
-                      <HiOutlineX className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={uploadingImage}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <HiOutlineUpload className="w-4 h-4 text-[#8b6f4e]" />
-                  <span>{uploadingImage ? 'Uploading...' : formData.image?.url ? 'Replace Image' : 'Upload Store Photo'}</span>
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1.5">State Icon (PNG / SVG)</label>
-              <div className="flex items-center gap-3">
-                {formData.stateIcon?.url ? (
-                  <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-stone-200 bg-stone-50 p-2 shrink-0 flex items-center justify-center">
-                    <img
-                      src={getMediaUrl(formData.stateIcon.url)}
-                      alt="State icon preview"
-                      className="w-full h-full object-contain"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, stateIcon: { url: '', key: '' } }))}
-                      className="absolute top-1 right-1 p-0.5 rounded-full bg-black/60 text-white hover:bg-black cursor-pointer"
-                    >
-                      <HiOutlineX className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={uploadingStateIcon}
-                  onClick={() => stateIconInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <HiOutlineUpload className="w-4 h-4 text-[#8b6f4e]" />
-                  <span>{uploadingStateIcon ? 'Uploading...' : formData.stateIcon?.url ? 'Replace Icon' : 'Upload State Icon'}</span>
-                </button>
-              </div>
-              <p className="text-[11px] text-stone-400 mt-1">SVG or PNG landmark icon for {formData.location.state || 'this state'}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 bg-stone-50 px-4 py-3 rounded-xl border border-stone-200/80">
-            <div>
-              <span className="block text-xs font-bold text-stone-800">Active Status</span>
-              <span className="block text-[11px] text-stone-500">Show this store on the storefront locator</span>
-            </div>
-            <ToggleSwitch
-              size="sm"
-              checked={formData.status === 'active'}
-              onChange={(val) => setFormData({ ...formData, status: val ? 'active' : 'inactive' })}
-            />
-          </div>
+          </section>
         </div>
       </Modal>
 

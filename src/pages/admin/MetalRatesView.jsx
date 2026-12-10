@@ -46,7 +46,7 @@ export default function MetalRatesView() {
   const fetchRates = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/goldprice');
+      const res = await api.get('/gold-rates');
       const data = res.data?.data;
       if (data) {
         const g24 = Number(data.base24KRate) || 0;
@@ -222,7 +222,7 @@ export default function MetalRatesView() {
         silverRate: Number(formSilver) || 0,
       };
 
-      const res = await api.put('/goldprice', payload);
+      const res = await api.put('/gold-rates', payload);
       const updated = res.data?.data;
       if (updated) {
         setBase24KRate(Number(updated.base24KRate) || 0);
@@ -397,7 +397,7 @@ export default function MetalRatesView() {
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-stone-200/80 bg-[#f4f5f7] text-[11px] font-bold text-stone-600 uppercase tracking-wider">
+              <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
                 <th className="py-3 pl-5 pr-2 text-center w-14 whitespace-nowrap">SR NO</th>
                 <th className="py-3 px-4 whitespace-nowrap">METAL / VARIANT</th>
                 <th className="py-3 px-4 whitespace-nowrap">PURITY</th>

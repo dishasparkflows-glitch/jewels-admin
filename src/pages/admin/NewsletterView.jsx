@@ -23,7 +23,6 @@ import ToggleSwitch from '../../components/common/ToggleSwitch';
 import { EditActionButton, DeleteActionButton } from '../../components/common/RowActions';
 import MobileGridList from '../../components/common/MobileGridList';
 import Modal from '../../components/common/Modal';
-import Dropdown from '../../components/common/Dropdown';
 import CountryCodeSelect from '../../components/common/CountryCodeSelect';
 import { downloadBlob } from '../../utils/fileDownload';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -34,26 +33,11 @@ const STATUS_TABS = [
   { value: 'unsubscribed', label: 'Unsubscribed' },
 ];
 
-const SOURCE_OPTIONS = [
-  { value: 'admin', label: 'Admin' },
-  { value: 'footer', label: 'Footer' },
-  { value: 'popup', label: 'Popup' },
-  { value: 'checkout', label: 'Checkout' },
-  { value: 'landing', label: 'Landing' },
-  { value: 'other', label: 'Other' },
-];
-
-const SOURCE_FILTER_OPTIONS = [
-  { value: 'all', label: 'All Sources' },
-  ...SOURCE_OPTIONS,
-];
-
 const EMPTY_FORM = {
   name: '',
   email: '',
   whatsappCountryCode: '+91',
   whatsappNumber: '',
-  source: 'admin',
   welcomeCouponCode: '',
   status: 'subscribed',
 };
@@ -87,7 +71,6 @@ export default function NewsletterView() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [sourceFilter, setSourceFilter] = useState('all');
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useAdminPageSize();
@@ -132,7 +115,6 @@ export default function NewsletterView() {
       };
       if (debouncedSearch) params.search = debouncedSearch;
       if (statusFilter !== 'all') params.status = statusFilter;
-      if (sourceFilter !== 'all') params.source = sourceFilter;
 
       const res = await newsletterAPI.getAll(params);
       const body = res?.data;
@@ -156,7 +138,7 @@ export default function NewsletterView() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [currentPage, pageSize, debouncedSearch, statusFilter, sourceFilter]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter]);
 
   useEffect(() => {
     fetchSubscribers();
@@ -179,7 +161,6 @@ export default function NewsletterView() {
       const params = {};
       if (debouncedSearch) params.search = debouncedSearch;
       if (statusFilter !== 'all') params.status = statusFilter;
-      if (sourceFilter !== 'all') params.source = sourceFilter;
 
       const res = await newsletterAPI.exportCsv(params);
       const filename = `newsletter-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -206,7 +187,6 @@ export default function NewsletterView() {
       email: sub?.email || '',
       whatsappCountryCode: `+${rawCc || '91'}`,
       whatsappNumber: sub?.whatsapp?.number || '',
-      source: sub?.source || 'footer',
       welcomeCouponCode: sub?.welcomeCouponCode || '',
       status: sub?.status || 'subscribed',
     });
@@ -241,7 +221,6 @@ export default function NewsletterView() {
         countryCode: waCountryDigits,
         number: waDigits,
       },
-      source: formData.source || 'admin',
       welcomeCouponCode: formData.welcomeCouponCode.trim().toUpperCase(),
       status: formData.status,
     };
@@ -390,7 +369,7 @@ export default function NewsletterView() {
     <div className="space-y-4">
       <ModuleHeader
         title="Newsletter Subscribers"
-        subtitle="Manage storefront email & WhatsApp subscribers, signup sources, and welcome coupons"
+        subtitle="Manage storefront email & WhatsApp subscribers and welcome coupons"
         onAdd={handleOpenAdd}
         addLabel="Add Subscriber"
         extraActions={
@@ -449,19 +428,6 @@ export default function NewsletterView() {
                     </button>
                   );
                 })}
-              </div>
-
-              {/* Source Filter */}
-              <div className="w-36">
-                <Dropdown
-                  value={sourceFilter}
-                  onChange={(val) => {
-                    setSourceFilter(val);
-                    setCurrentPage(1);
-                  }}
-                  options={SOURCE_FILTER_OPTIONS}
-                  buttonClassName="w-full h-[38px] px-3 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 flex items-center justify-between cursor-pointer"
-                />
               </div>
 
               {/* Bulk Delete */}
@@ -534,9 +500,6 @@ export default function NewsletterView() {
 
                 <div className="flex items-center justify-between pt-2 border-t border-stone-100">
                   <div className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-stone-100 text-stone-700">
-                      {sub.source || 'footer'}
-                    </span>
                     {sub.welcomeCouponCode && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/70">
                         <HiOutlineTicket className="w-3 h-3" />
@@ -572,7 +535,6 @@ export default function NewsletterView() {
                 <th className="py-3 px-3 text-center w-16 whitespace-nowrap">Sr No</th>
                 <th className="py-3 px-4 whitespace-nowrap">Subscriber</th>
                 <th className="py-3 px-4 whitespace-nowrap">WhatsApp</th>
-                <th className="py-3 px-4 whitespace-nowrap">Source</th>
                 <th className="py-3 px-4 whitespace-nowrap">Welcome Coupon</th>
                 <th className="py-3 px-4 whitespace-nowrap">Subscribed</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
@@ -582,13 +544,13 @@ export default function NewsletterView() {
             <tbody className="divide-y divide-stone-100 text-xs sm:text-[13px]">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-stone-400">
+                  <td colSpan={8} className="py-12 text-center text-stone-400">
                     Loading subscribers...
                   </td>
                 </tr>
               ) : subscribers.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-stone-400">
+                  <td colSpan={8} className="py-12 text-center text-stone-400">
                     No newsletter subscribers found. Click <strong>Add Subscriber</strong> to add one.
                   </td>
                 </tr>
@@ -635,11 +597,6 @@ export default function NewsletterView() {
                         ) : (
                           <span className="text-stone-300">—</span>
                         )}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-stone-100 text-stone-700 border border-stone-200/70">
-                          {sub.source || 'footer'}
-                        </span>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         {sub.welcomeCouponCode ? (
@@ -757,18 +714,6 @@ export default function NewsletterView() {
                 className="flex-1 h-10 px-3 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Signup Source
-            </label>
-            <Dropdown
-              value={formData.source}
-              onChange={(val) => setFormData((prev) => ({ ...prev, source: val }))}
-              options={SOURCE_OPTIONS}
-              buttonClassName="w-full h-10 px-3 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-800 flex items-center justify-between cursor-pointer"
-            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

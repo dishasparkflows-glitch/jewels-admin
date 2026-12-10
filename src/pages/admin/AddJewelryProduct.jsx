@@ -553,7 +553,7 @@ export default function AddJewelryProduct() {
     title: '',
     sku: '',
     category: '',
-    promoBanner: [],
+    promoBannerIds: [],
     gender: [],
     gemstoneTypes: [],
     gemstoneShapes: [],
@@ -582,7 +582,7 @@ export default function AddJewelryProduct() {
     const collIds = allCatIds.filter((id) => (collectionCategories || []).some((c) => String(c?._id) === id));
     const categoryId = regMatch || allCatIds.find((id) => !collIds.includes(id)) || allCatIds[0] || '';
 
-    const rawPromo = productRecord.promoBanner || basicInfo.promoBanner || [];
+    const rawPromo = productRecord.promoBannerIds || [];
     const promoArr = (Array.isArray(rawPromo) ? rawPromo : [rawPromo]).filter(Boolean).map(String);
 
     setSelectedCollectionIds(collIds);
@@ -591,7 +591,7 @@ export default function AddJewelryProduct() {
       title: basicInfo.title || '',
       sku: basicInfo.sku || '',
       category: categoryId ? String(categoryId) : '',
-      promoBanner: promoArr,
+      promoBannerIds: promoArr,
       gender: (() => {
         const rawGender = basicInfo.gender ?? productRecord.gender ?? [];
         return (Array.isArray(rawGender) ? rawGender : [rawGender]).filter(Boolean).map((g) => {
@@ -696,11 +696,11 @@ export default function AddJewelryProduct() {
     };
   }, [basicDetails.category, categoryList]);
 
-  // If basicDetails.promoBanner contains legacy title strings instead of ObjectIds, resolve them to IDs
+  // If basicDetails.promoBannerIds contains legacy title strings instead of ObjectIds, resolve them to IDs
   useEffect(() => {
     if (!categoryPromoBanners || categoryPromoBanners.length === 0) return;
     setBasicDetails((prev) => {
-      const currentPromo = Array.isArray(prev.promoBanner) ? prev.promoBanner : [];
+      const currentPromo = Array.isArray(prev.promoBannerIds) ? prev.promoBannerIds : [];
       if (currentPromo.length === 0) return prev;
       let hasChanges = false;
       const resolved = currentPromo.map((val) => {
@@ -713,7 +713,7 @@ export default function AddJewelryProduct() {
         }
         return val;
       });
-      return hasChanges ? { ...prev, promoBanner: resolved } : prev;
+      return hasChanges ? { ...prev, promoBannerIds: resolved } : prev;
     });
   }, [categoryPromoBanners]);
 
@@ -2365,7 +2365,6 @@ export default function AddJewelryProduct() {
     labourAmt: 0,
     diamondAmt: 0,
     stockQty: 0,
-    isSold: false,
   });
 
   // ─── Step 5: SEO & Publish ──────────────────────────────
@@ -3383,7 +3382,7 @@ export default function AddJewelryProduct() {
             }).filter(Boolean)
         : [];
         const genderArr = (basicDetails.gender || []).filter(Boolean);
-        const promoArr = (basicDetails.promoBanner || []).filter(Boolean);
+        const promoArr = (basicDetails.promoBannerIds || []).filter(Boolean);
         const gtArr = (basicDetails.gemstoneTypes || []).map((v) => (typeof v === 'object' && v ? v._id || v.value : v)).filter(Boolean);
         const gsArr = (basicDetails.gemstoneShapes || []).map((v) => (typeof v === 'object' && v ? v._id || v.value : v)).filter(Boolean);
         const payload = {
@@ -3407,14 +3406,13 @@ export default function AddJewelryProduct() {
               : (productRecord?.demoMetrics?.reviewCount ?? 0),
         },
         gender: genderArr,
-        promoBanner: promoArr,
+        promoBannerIds: promoArr,
         basicInfo: compactObject({
           title: activeTitle,
           sku: activeSku || undefined,
           slug: activeSlug,
           description: activeDesc,
           gender: genderArr,
-          promoBanner: promoArr,
           gemstoneTypes: gtArr,
           gemstoneShapes: gsArr,
         }),

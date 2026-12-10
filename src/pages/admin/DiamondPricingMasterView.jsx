@@ -751,7 +751,7 @@ export default function DiamondPricingMasterView() {
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs min-w-[820px]">
             <thead>
-              <tr className="border-b border-stone-200 bg-[#faf8f5] text-[10.5px] font-bold text-stone-600 uppercase tracking-wider">
+              <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-16 text-center font-bold whitespace-nowrap">SR NO</th>
                 <th className="py-3.5 px-4 min-w-[160px] font-bold">SHAPE</th>
                 <th className="py-3.5 px-4 min-w-[140px] font-bold">COLOR</th>

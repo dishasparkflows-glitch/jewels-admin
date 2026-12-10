@@ -7,6 +7,11 @@ import {
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
   HiOutlineCheck,
+  HiOutlineTrash,
+  HiOutlineSpeakerphone,
+  HiOutlineCheckCircle,
+  HiOutlinePause,
+  HiOutlineGlobeAlt,
 } from 'react-icons/hi';
 import { MdDragIndicator } from 'react-icons/md';
 import toast from 'react-hot-toast';
@@ -14,6 +19,8 @@ import { topAnnouncementsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import Modal from '../../components/common/Modal';
 import ModuleHeader from '../../components/common/ModuleHeader';
+import StatCards from '../../components/common/StatCards';
+import SearchFilterBar from '../../components/common/SearchFilterBar';
 import DatePicker from '../../components/common/DatePicker';
 import RowActions from '../../components/common/RowActions';
 import { SrNoBadge } from '../../components/common/TableSrNo';
@@ -41,8 +48,12 @@ export default function TopAnnouncementView() {
   // Live preview slider index
   const [previewIndex, setPreviewIndex] = useState(0);
 
-  // Drag and drop state
+  // Drag and drop, filter & selection state
   const [draggedIndex, setDraggedIndex] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
 
   // Add / Edit Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -95,6 +106,20 @@ export default function TopAnnouncementView() {
   const activeAnnouncements = useMemo(() => {
     return announcements.filter((a) => a.status === 'active');
   }, [announcements]);
+
+  const inactiveCount = announcements.length - activeAnnouncements.length;
+  const canReorder = !searchQuery.trim() && statusFilter === 'all';
+
+  const visibleAnnouncements = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return announcements.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (!q) return true;
+      const msg = (item.message || '').toLowerCase();
+      const lnk = (item.link || '').toLowerCase();
+      return msg.includes(q) || lnk.includes(q);
+    });
+  }, [announcements, searchQuery, statusFilter]);
 
   // Keep preview index in bounds
   useEffect(() => {
@@ -256,19 +281,74 @@ export default function TopAnnouncementView() {
       await topAnnouncementsAPI.delete(item._id);
       toast.success('Announcement deleted');
       setAnnouncements((prev) => prev.filter((a) => a._id !== item._id));
+      setSelectedIds((prev) => prev.filter((id) => id !== item._id));
     } catch (err) {
       console.error('Failed to delete announcement:', err);
       toast.error('Failed to delete announcement');
     }
   };
 
-  // Drag and drop reordering
+  const allSelected =
+    visibleAnnouncements.length > 0 &&
+    visibleAnnouncements.every((item) => selectedIds.includes(item._id));
+
+  const toggleSelectAll = () => {
+    const visibleIds = visibleAnnouncements.map((item) => item._id).filter(Boolean);
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const toggleSelectRow = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0 || bulkDeleting) return;
+    const confirmed = await confirm({
+      title: `Delete ${selectedIds.length} Announcement(s)`,
+      message: `Are you sure you want to delete ${selectedIds.length} selected announcement(s)? This cannot be undone.`,
+      confirmText: 'Delete Selected',
+      confirmVariant: 'danger',
+      type: 'danger',
+    });
+    if (!confirmed) return;
+
+    try {
+      setBulkDeleting(true);
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => topAnnouncementsAPI.delete(id))
+      );
+      const deletedIds = selectedIds.filter((_, idx) => results[idx]?.status === 'fulfilled');
+      if (deletedIds.length > 0) {
+        setAnnouncements((prev) => prev.filter((a) => !deletedIds.includes(a._id)));
+        setSelectedIds((prev) => prev.filter((id) => !deletedIds.includes(id)));
+        toast.success(`${deletedIds.length} announcement(s) deleted`);
+      }
+      if (deletedIds.length < selectedIds.length) {
+        toast.error('Some announcements could not be deleted');
+      }
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  // Drag and drop reordering (enabled only when unfiltered)
   const handleDragStart = (e, index) => {
+    if (!canReorder) {
+      e.preventDefault();
+      return;
+    }
     setDraggedIndex(index);
     e.dataTransfer.effectAllowed = 'move';
   };
 
   const handleDragOver = (e, index) => {
+    if (!canReorder) return;
     e.preventDefault();
     if (draggedIndex === null || draggedIndex === index) return;
 
@@ -283,6 +363,10 @@ export default function TopAnnouncementView() {
   };
 
   const handleDragEnd = async () => {
+    if (!canReorder || draggedIndex === null) {
+      setDraggedIndex(null);
+      return;
+    }
     setDraggedIndex(null);
     try {
       const itemsToUpdate = announcements.map((it, idx) => ({
@@ -313,317 +397,489 @@ export default function TopAnnouncementView() {
   };
 
   return (
-    <div className="space-y-5 pb-12 font-sans animate-fadeIn">
+    <div className="space-y-4 sm:space-y-5 pb-12 font-sans animate-fadeIn">
       {/* ─── Top Page Header ─── */}
       <ModuleHeader
-        title="Top Announcement Bar (Header Banner)"
-        subtitle="Manage promotional header bar messages, direction, and visibility."
+        title="Top Announcement Bar"
+        subtitle="Manage promotional header bar messages, slide direction, schedule, and storefront visibility."
+        onAdd={handleOpenAdd}
+        addLabel="Add Announcement"
         extraActions={
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="rounded-2xl border border-stone-200/90 bg-white px-3 py-2 shadow-2xs">
-              <p className="mb-1 text-[11px] font-semibold text-stone-700">Display direction</p>
-              <div className="flex gap-1">
-                {[
-                  { value: 'horizontal', label: 'Left to right' },
-                  { value: 'vertical', label: 'Top to bottom' },
-                ].map((option) => (
-                  <button key={option.value} type="button" disabled={savingSettings} onClick={() => handleDisplayDirectionChange(option.value)} style={settings.displayDirection === option.value ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined} className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${settings.displayDirection === option.value ? 'text-white shadow-xs' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {/* Enable Announcement Bar Switch */}
-            <div className="flex items-center gap-3 bg-white border border-stone-200/90 rounded-2xl px-4 py-2 shadow-2xs">
-              <div className="flex flex-col text-right">
-                <span className="text-[13px] font-semibold text-stone-800 leading-tight">
-                  Enable Announcement Bar
-                </span>
-                <span className="text-[11px] text-stone-400 leading-tight">
-                  Shows at the top of website header
-                </span>
-              </div>
-              <ToggleSwitch
-                checked={Boolean(settings.isEnabled)}
-                onChange={() => handleToggleGlobal(!settings.isEnabled)}
-                disabled={savingSettings}
-                size="md"
-                ariaLabel="Enable Announcement Bar"
-              />
-            </div>
-
-            {/* View on Website Button */}
-            <button
-              type="button"
-              onClick={handleViewOnWebsite}
-              className="flex items-center gap-2 px-4 h-9 sm:h-[42px] bg-[#fbf5ed] hover:bg-[#f5ebd9] border border-[#e8d7be] text-[#8b6f4e] font-semibold text-xs sm:text-[13px] rounded-xl transition-all shadow-2xs hover:shadow-xs active:scale-98 cursor-pointer whitespace-nowrap"
-            >
-              <HiOutlineEye className="w-4 h-4 text-[#8b6f4e]" />
-              <span>View on Website</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleViewOnWebsite}
+            title="Preview announcement bar on live website"
+            className="inline-flex items-center gap-2 h-9 sm:h-[42px] px-3.5 sm:px-4 bg-white hover:bg-[#fbf5ed] border border-stone-200/90 hover:border-[#d8c09e] text-stone-700 hover:text-[#8b6f4e] font-semibold text-xs sm:text-[13px] rounded-xl transition-all shadow-2xs active:scale-98 cursor-pointer whitespace-nowrap"
+          >
+            <HiOutlineEye className="w-4 h-4 text-[#8b6f4e] shrink-0" />
+            <span>View Site</span>
+          </button>
         }
       />
 
-      {/* ─── Live Preview Banner Card (Matches User Screenshot) ─── */}
-      <div className="bg-[#fbf4eb] border border-[#ecdcc3] rounded-xl px-4 py-2 shadow-2xs transition-all relative overflow-hidden">
-        <div className="flex items-center justify-between gap-3">
-          {/* Prev Arrow */}
-          <button
-            type="button"
-            onClick={() => {
-              if (activeAnnouncements.length > 0) {
-                setPreviewIndex(
-                  (prev) => (prev - 1 + activeAnnouncements.length) % activeAnnouncements.length
-                );
-              }
-            }}
-            disabled={activeAnnouncements.length <= 1}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-200/50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            title="Previous preview message"
-          >
-            <HiOutlineChevronLeft className="w-3.5 h-3.5" />
-          </button>
+      {/* ─── Summary Stats Row ─── */}
+      <StatCards
+        cards={[
+          {
+            label: 'Total Messages',
+            value: announcements.length,
+            icon: HiOutlineSpeakerphone,
+            color: 'bronze',
+            active: statusFilter === 'all',
+            onClick: () => setStatusFilter('all'),
+          },
+          {
+            label: 'Active in Rotation',
+            value: activeAnnouncements.length,
+            icon: HiOutlineCheckCircle,
+            color: 'green',
+            active: statusFilter === 'active',
+            onClick: () => setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active')),
+          },
+          {
+            label: 'Inactive',
+            value: inactiveCount,
+            icon: HiOutlinePause,
+            color: 'peach',
+            active: statusFilter === 'inactive',
+            onClick: () => setStatusFilter((prev) => (prev === 'inactive' ? 'all' : 'inactive')),
+          },
+          {
+            label: 'Header Bar',
+            value: settings.isEnabled ? 'Live on Site' : 'Hidden',
+            icon: HiOutlineGlobeAlt,
+            color: settings.isEnabled ? 'gold' : 'rose',
+            onClick: () => handleToggleGlobal(!settings.isEnabled),
+          },
+        ]}
+      />
 
-          {/* Center Announcement Content with Directional Slide Animation */}
-          <div className="flex-1 text-center h-5 overflow-hidden flex items-center justify-center relative">
-            {activeAnnouncements.length > 0 ? (
-              <div
-                key={`${previewIndex}-${settings.displayDirection}`}
-                className={`inline-flex items-center justify-center gap-1.5 font-medium text-xs text-stone-800 ${
-                  settings.displayDirection === 'vertical'
-                    ? 'animate-slide-top-to-bottom'
-                    : 'animate-slide-left-to-right'
+      {/* ─── Live Storefront Preview & Display Settings Card ─── */}
+      <div className="bg-white rounded-2xl border border-stone-200/80 shadow-2xs p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200/80 text-[10.5px] font-bold uppercase tracking-wider text-stone-700">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  settings.isEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-stone-400'
                 }`}
-              >
-                <span>{activeAnnouncements[previewIndex]?.message}</span>
-              </div>
-            ) : (
-              <span className="text-xs text-stone-400 italic">
-                No active announcements to display. Add or activate one below.
+              />
+              Live Storefront Preview
+            </span>
+            {activeAnnouncements.length > 0 && (
+              <span className="text-xs font-medium text-stone-500">
+                Slide {previewIndex + 1} of {activeAnnouncements.length}
+                {activeAnnouncements[previewIndex]?.link ? (
+                  <span className="ml-2 font-mono text-[11px] text-stone-400">
+                    ({activeAnnouncements[previewIndex].link})
+                  </span>
+                ) : null}
+              </span>
+            )}
+            {!settings.isEnabled && (
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/80">
+                Bar Disabled on Website
               </span>
             )}
           </div>
 
-          {/* Right Pagination dots & Next Arrow */}
-          <div className="flex items-center gap-2">
-            {/* Pagination Dots */}
-            {activeAnnouncements.length > 1 && (
-              <div className="flex items-center gap-1">
-                {activeAnnouncements.map((_, dotIdx) => (
-                  <button
-                    key={dotIdx}
-                    type="button"
-                    onClick={() => setPreviewIndex(dotIdx)}
-                    className={`rounded-full transition-all duration-300 ${dotIdx === previewIndex
-                        ? 'w-1.5 h-1.5 bg-[#8b6f4e]'
-                        : 'w-1 h-1 bg-[#dfcfbb] hover:bg-[#bfa78a]'
-                      }`}
-                    title={`Slide ${dotIdx + 1}`}
-                  />
-                ))}
-              </div>
-            )}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Display Direction Segmented Control */}
+            <div className="inline-flex items-center gap-2 bg-stone-50/80 border border-stone-200/90 rounded-xl p-1">
+              <span className="text-[11px] font-semibold text-stone-500 pl-2 whitespace-nowrap">
+                Direction:
+              </span>
+              {[
+                { value: 'horizontal', label: 'Left to Right' },
+                { value: 'vertical', label: 'Top to Bottom' },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  disabled={savingSettings}
+                  onClick={() => handleDisplayDirectionChange(option.value)}
+                  style={
+                    settings.displayDirection === option.value
+                      ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' }
+                      : undefined
+                  }
+                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                    settings.displayDirection === option.value
+                      ? 'text-white shadow-xs'
+                      : 'text-stone-600 hover:bg-stone-200/70'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
 
-            {/* Next Arrow */}
+            {/* Enable Announcement Bar Switch */}
+            <div className="inline-flex items-center gap-2.5 h-9 px-3 bg-stone-50/80 border border-stone-200/90 rounded-xl">
+              <span className="text-xs font-semibold text-stone-700 whitespace-nowrap">
+                Show Bar
+              </span>
+              <ToggleSwitch
+                checked={Boolean(settings.isEnabled)}
+                onChange={() => handleToggleGlobal(!settings.isEnabled)}
+                disabled={savingSettings}
+                size="sm"
+                ariaLabel="Enable Announcement Bar"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Simulated Website Header Strip */}
+        <div
+          className={`bg-[#fbf4eb] border border-[#ecdcc3] rounded-xl px-4 py-2.5 transition-opacity ${
+            !settings.isEnabled ? 'opacity-60' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            {/* Prev Arrow */}
             <button
               type="button"
               onClick={() => {
                 if (activeAnnouncements.length > 0) {
-                  setPreviewIndex((prev) => (prev + 1) % activeAnnouncements.length);
+                  setPreviewIndex(
+                    (prev) => (prev - 1 + activeAnnouncements.length) % activeAnnouncements.length
+                  );
                 }
               }}
               disabled={activeAnnouncements.length <= 1}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-200/50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              title="Next preview message"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              title="Previous preview message"
             >
-              <HiOutlineChevronRight className="w-3.5 h-3.5" />
+              <HiOutlineChevronLeft className="w-4 h-4" />
             </button>
+
+            {/* Center Announcement Content with Directional Slide Animation */}
+            <div className="flex-1 text-center min-h-[22px] overflow-hidden flex items-center justify-center relative">
+              {activeAnnouncements.length > 0 ? (
+                <div
+                  key={`${previewIndex}-${settings.displayDirection}`}
+                  className={`inline-flex items-center justify-center gap-1.5 font-medium text-xs sm:text-[13px] text-stone-800 ${
+                    settings.displayDirection === 'vertical'
+                      ? 'animate-slide-top-to-bottom'
+                      : 'animate-slide-left-to-right'
+                  }`}
+                >
+                  <span>{activeAnnouncements[previewIndex]?.message}</span>
+                </div>
+              ) : (
+                <span className="text-xs text-stone-400 italic">
+                  No active announcements to display. Add or activate one below.
+                </span>
+              )}
+            </div>
+
+            {/* Right Pagination dots & Next Arrow */}
+            <div className="flex items-center gap-2 shrink-0">
+              {activeAnnouncements.length > 1 && (
+                <div className="hidden sm:flex items-center gap-1">
+                  {activeAnnouncements.map((_, dotIdx) => (
+                    <button
+                      key={dotIdx}
+                      type="button"
+                      onClick={() => setPreviewIndex(dotIdx)}
+                      className={`rounded-full transition-all duration-300 cursor-pointer ${
+                        dotIdx === previewIndex
+                          ? 'w-3 h-1.5 bg-[#8b6f4e]'
+                          : 'w-1.5 h-1.5 bg-[#dfcfbb] hover:bg-[#bfa78a]'
+                      }`}
+                      title={`Slide ${dotIdx + 1}`}
+                    />
+                  ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeAnnouncements.length > 0) {
+                    setPreviewIndex((prev) => (prev + 1) % activeAnnouncements.length);
+                  }
+                }}
+                disabled={activeAnnouncements.length <= 1}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                title="Next preview message"
+              >
+                <HiOutlineChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* Disabled Overlay Banner indicator */}
-        {!settings.isEnabled && (
-          <div className="absolute top-1 right-2">
-            <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-stone-200 text-stone-600 rounded">
-              Bar Disabled
-            </span>
-          </div>
-        )}
       </div>
 
       {/* ─── Main Section: Announcement Messages Table ─── */}
-      <div className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs overflow-hidden">
-        {/* Section Header */}
-        <div className="p-4 sm:p-6 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 border-b border-stone-100">
-          <div>
-            <h2 className="text-lg font-bold text-stone-900 tracking-tight">
-              Announcement Messages
-            </h2>
-            <p className="text-[13px] text-stone-500 mt-0.5">
-              Manage multiple announcement lines. You can drag to reorder them.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#8b6f4e] hover:bg-[#785e42] text-white text-[13px] font-semibold rounded-2xl transition-all shadow-xs hover:shadow-md active:scale-98"
-          >
-            <HiOutlinePlus className="w-4 h-4" />
-            <span>Add Announcement</span>
-          </button>
-        </div>
+      <div className="bg-white rounded-2xl border border-stone-200/80 shadow-2xs p-4 sm:p-5 space-y-4">
+        {/* Search & Bulk Delete Toolbar */}
+        <SearchFilterBar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          placeholder="Search messages or destination links..."
+          extraActions={
+            <button
+              type="button"
+              onClick={handleBulkDelete}
+              disabled={selectedIds.length === 0 || bulkDeleting}
+              className={`inline-flex items-center gap-1.5 h-[42px] px-3.5 rounded-xl text-xs font-semibold border transition-all ${
+                selectedIds.length > 0
+                  ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer shadow-2xs'
+                  : 'border-stone-200 bg-stone-50 text-stone-400 cursor-not-allowed'
+              }`}
+            >
+              <HiOutlineTrash className="w-4 h-4" />
+              <span>Delete{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}</span>
+            </button>
+          }
+        />
 
         {/* Table / Rows */}
-        <div className="p-3 sm:p-6 pt-3 overflow-x-auto">
+        <div>
           {loading ? (
             <div className="py-16 text-center text-stone-400">
               <div className="w-8 h-8 border-2 border-[#8b6f4e] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
               <p className="text-sm">Loading announcements...</p>
             </div>
           ) : announcements.length === 0 ? (
-            <div className="py-16 text-center">
+            <div className="py-16 text-center rounded-xl border border-stone-200/80 bg-stone-50/40">
               <div className="w-12 h-12 bg-stone-100 text-stone-400 rounded-full flex items-center justify-center mx-auto mb-3">
-                <HiOutlineCalendar className="w-6 h-6" />
+                <HiOutlineSpeakerphone className="w-6 h-6" />
               </div>
               <p className="text-stone-700 font-semibold mb-1">No announcements yet</p>
               <p className="text-xs text-stone-400 max-w-sm mx-auto mb-4">
-                Create an announcement to display it on the storefront.
+                Create an announcement to display promotional offers and updates on the storefront header bar.
               </p>
+              <button
+                type="button"
+                onClick={handleOpenAdd}
+                style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white hover:brightness-95 transition-all cursor-pointer"
+              >
+                <HiOutlinePlus className="w-4 h-4" />
+                <span>Add First Announcement</span>
+              </button>
+            </div>
+          ) : visibleAnnouncements.length === 0 ? (
+            <div className="py-14 text-center rounded-xl border border-stone-200/80 bg-stone-50/40">
+              <p className="text-stone-700 font-semibold mb-1">No matching announcements</p>
+              <p className="text-xs text-stone-400 mb-3">
+                Try clearing your search query or switching the status filter.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+              >
+                Clear Filters
+              </button>
             </div>
           ) : (
             <>
               <MobileGridList
-                items={announcements}
-                renderCard={(item, index) => (
-                  <div
-                    key={item._id}
-                    onClick={() => handleOpenEdit(item)}
-                    className="rounded-xl border border-stone-200/90 hover:border-stone-300 p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-stone-900 text-xs line-clamp-2">{item.message}</p>
-                        <p className="text-[10px] text-stone-400 truncate mt-0.5">
-                          #{index + 1} · {item.link || 'No link'}
-                        </p>
-                      </div>
-                      <div onClick={(e) => e.stopPropagation()} className="shrink-0">
-                        <RowActions
-                          onEdit={() => handleOpenEdit(item)}
-                          editTitle="Edit Announcement"
-                          onDelete={() => handleDelete(item)}
-                          deleteTitle="Delete Announcement"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 text-[11px]" onClick={(e) => e.stopPropagation()}>
-                      <ToggleSwitch
-                        checked={item.status === 'active'}
-                        onChange={() => handleToggleStatus(item)}
-                        size="sm"
-                      />
-                      <span className="text-stone-400 truncate">{formatSchedule(item)}</span>
-                    </div>
-                  </div>
-                )}
-              />
-
-              <div className="hidden md:block">
-                <table className="w-full text-left border-separate border-spacing-y-2.5">
-              <thead>
-                <tr className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                  <th className="w-8 pb-1 pl-2"></th>
-                  <th className="w-16 pb-1 text-center whitespace-nowrap">SR NO</th>
-                  <th className="pb-1 min-w-[280px]">MESSAGE</th>
-                  <th className="pb-1 min-w-[160px]">LINK (OPTIONAL)</th>
-                  <th className="pb-1 w-24 text-center">STATUS</th>
-                  <th className="pb-1 min-w-[200px]">SCHEDULE</th>
-                  <th className="pb-1 w-28 text-right pr-2">ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {announcements.map((item, index) => {
-                  const isDragging = draggedIndex === index;
+                items={visibleAnnouncements}
+                showSelectAll={visibleAnnouncements.length > 0}
+                allSelected={allSelected}
+                onSelectAll={toggleSelectAll}
+                renderCard={(item, index) => {
+                  const isSelected = selectedIds.includes(item._id);
                   return (
-                    <tr
+                    <div
                       key={item._id}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, index)}
-                      onDragOver={(e) => handleDragOver(e, index)}
-                      onDragEnd={handleDragEnd}
                       onClick={() => handleOpenEdit(item)}
-                      className={`group transition-all duration-200 cursor-pointer hover:bg-stone-50/70 ${isDragging ? 'opacity-40 scale-[0.99]' : 'opacity-100'
-                        }`}
+                      className={`rounded-xl border p-3.5 shadow-2xs transition-all cursor-pointer space-y-2.5 ${
+                        isSelected
+                          ? 'border-[#8b6f4e]/60 bg-amber-50/30'
+                          : 'border-stone-200/90 hover:border-stone-300 bg-white'
+                      }`}
                     >
-                      {/* Drag Handle */}
-                      <td className="pl-2 pr-1 align-middle" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          className="p-1 text-stone-300 hover:text-stone-600 cursor-grab active:cursor-grabbing rounded transition-colors"
-                          title="Drag to reorder"
-                        >
-                          <MdDragIndicator className="w-5 h-5" />
-                        </button>
-                      </td>
-
-                      {/* Number # */}
-                      <td className="text-center align-middle">
-                        <SrNoBadge value={index + 1} />
-                      </td>
-
-                      {/* Message Field */}
-                      <td className="align-middle px-2">
-                        <div className="bg-white border border-stone-200/90 rounded-2xl px-4 py-2.5 text-[13px] text-stone-800 font-medium shadow-2xs hover:border-[#8b6f4e]/50 transition-colors flex items-center gap-2">
-                          <span className="truncate">{item.message}</span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => toggleSelectRow(item._id)}
+                            className="mt-0.5 w-3.5 h-3.5 rounded border-stone-300 accent-[#8b6f4e] cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-stone-900 text-xs line-clamp-2">{item.message}</p>
+                            <p className="text-[10px] text-stone-400 truncate mt-0.5">
+                              #{index + 1} · {item.link || 'No link'}
+                            </p>
+                          </div>
                         </div>
-                      </td>
-
-                      {/* Link Field */}
-                      <td className="align-middle px-2">
-                        <div className="bg-white border border-stone-200/90 rounded-2xl px-3.5 py-2.5 text-[13px] text-stone-600 font-normal shadow-2xs flex items-center gap-2 hover:border-[#8b6f4e]/50 transition-colors">
-                          <HiOutlineLink className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                          <span className="truncate text-stone-700">
-                            {item.link || <span className="text-stone-400 italic">No link</span>}
-                          </span>
+                        <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                          <RowActions
+                            onEdit={() => handleOpenEdit(item)}
+                            editTitle="Edit Announcement"
+                            onDelete={() => handleDelete(item)}
+                            deleteTitle="Delete Announcement"
+                          />
                         </div>
-                      </td>
+                      </div>
 
-                      {/* Status Toggle Switch */}
-                      <td className="text-center align-middle px-2">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 text-[11px]" onClick={(e) => e.stopPropagation()}>
                         <ToggleSwitch
                           checked={item.status === 'active'}
                           onChange={() => handleToggleStatus(item)}
-                          size="md"
-                          stopPropagation={true}
-                          ariaLabel={`Set announcement status ${item.status === 'active' ? 'Inactive' : 'Active'}`}
+                          size="sm"
                         />
-                      </td>
-
-                      {/* Schedule Badge */}
-                      <td className="align-middle px-2">
-                        <div className="bg-white border border-stone-200/90 rounded-2xl px-3.5 py-2.5 text-[12px] text-stone-700 font-medium shadow-2xs flex items-center gap-2.5">
-                          <HiOutlineCalendar className="w-4 h-4 text-stone-400 shrink-0" />
-                          <span className="whitespace-nowrap">{formatSchedule(item)}</span>
-                        </div>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="text-right align-middle pr-2 pl-2" onClick={(e) => e.stopPropagation()}>
-                        <RowActions
-                          onEdit={() => handleOpenEdit(item)}
-                          editTitle="Edit Announcement"
-                          onDelete={() => handleDelete(item)}
-                          deleteTitle="Delete Announcement"
-                        />
-                      </td>
-                    </tr>
+                        <span className="text-stone-400 truncate">{formatSchedule(item)}</span>
+                      </div>
+                    </div>
                   );
-                })}
-              </tbody>
-            </table>
+                }}
+              />
+
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-stone-200/80">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
+                      <th className="py-3.5 pl-3.5 pr-1.5 w-10 text-center">
+                        <input
+                          type="checkbox"
+                          checked={allSelected}
+                          onChange={toggleSelectAll}
+                          aria-label="Select all announcements"
+                          className="w-3.5 h-3.5 rounded border-stone-300 accent-[#8b6f4e] cursor-pointer"
+                        />
+                      </th>
+                      <th className="py-3.5 px-1.5 w-8"></th>
+                      <th className="py-3.5 px-2.5 text-center w-16 whitespace-nowrap">Sr No</th>
+                      <th className="py-3.5 px-4 min-w-[260px] whitespace-nowrap">Message</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Link</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Schedule</th>
+                      <th className="py-3.5 px-4 text-center whitespace-nowrap">Status</th>
+                      <th className="py-3.5 px-4 text-right whitespace-nowrap">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 text-xs sm:text-[13px]">
+                    {visibleAnnouncements.map((item, index) => {
+                      const isDragging = canReorder && draggedIndex === index;
+                      const isActive = item.status === 'active';
+                      const isSelected = selectedIds.includes(item._id);
+                      return (
+                        <tr
+                          key={item._id}
+                          draggable={canReorder}
+                          onDragStart={(e) => handleDragStart(e, index)}
+                          onDragOver={(e) => handleDragOver(e, index)}
+                          onDragEnd={handleDragEnd}
+                          onClick={() => handleOpenEdit(item)}
+                          className={`group transition-colors cursor-pointer hover:bg-[#faf7f2]/75 ${
+                            isDragging
+                              ? 'opacity-40 bg-amber-50/40'
+                              : isSelected
+                                ? 'bg-amber-50/30'
+                                : ''
+                          }`}
+                        >
+                          {/* Row Checkbox */}
+                          <td className="py-3.5 pl-3.5 pr-1.5 text-center align-middle" onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectRow(item._id)}
+                              aria-label={`Select announcement ${item.message}`}
+                              className="w-3.5 h-3.5 rounded border-stone-300 accent-[#8b6f4e] cursor-pointer"
+                            />
+                          </td>
+
+                          {/* Drag Handle */}
+                          <td className="py-3.5 px-1.5 align-middle" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              disabled={!canReorder}
+                              className={`p-1 rounded transition-colors ${
+                                canReorder
+                                  ? 'text-stone-300 hover:text-stone-600 cursor-grab active:cursor-grabbing'
+                                  : 'text-stone-200 cursor-not-allowed'
+                              }`}
+                              title={canReorder ? 'Drag to reorder' : 'Clear search/filter to reorder'}
+                            >
+                              <MdDragIndicator className="w-4 h-4" />
+                            </button>
+                          </td>
+
+                          {/* Sr No */}
+                          <td className="py-3.5 px-2.5 text-center align-middle whitespace-nowrap">
+                            <SrNoBadge value={index + 1} />
+                          </td>
+
+                          {/* Message */}
+                          <td className="py-3.5 px-4 align-middle">
+                            <p className="font-semibold text-stone-900 group-hover:text-[#7a5d3b] transition-colors line-clamp-2 max-w-lg leading-snug">
+                              {item.message}
+                            </p>
+                          </td>
+
+                          {/* Link */}
+                          <td className="py-3.5 px-4 align-middle whitespace-nowrap">
+                            {item.link ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-100/90 border border-stone-200/70 font-mono text-[11px] font-medium text-stone-700 max-w-[200px]">
+                                <HiOutlineLink className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                                <span className="truncate">{item.link}</span>
+                              </span>
+                            ) : (
+                              <span className="text-stone-300">—</span>
+                            )}
+                          </td>
+
+                          {/* Schedule */}
+                          <td className="py-3.5 px-4 align-middle whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-stone-600 font-medium">
+                              <HiOutlineCalendar className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                              <span>{formatSchedule(item)}</span>
+                            </span>
+                          </td>
+
+                          {/* Status Toggle */}
+                          <td className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                              <ToggleSwitch
+                                checked={isActive}
+                                onChange={() => handleToggleStatus(item)}
+                                size="sm"
+                                stopPropagation={true}
+                                ariaLabel={`Set announcement status ${isActive ? 'Inactive' : 'Active'}`}
+                              />
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                                  isActive
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                                    : 'bg-stone-100 text-stone-500 border-stone-200/80'
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    isActive ? 'bg-emerald-500' : 'bg-stone-400'
+                                  }`}
+                                />
+                                {isActive ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <RowActions
+                              onEdit={() => handleOpenEdit(item)}
+                              editTitle="Edit Announcement"
+                              onDelete={() => handleDelete(item)}
+                              deleteTitle="Delete Announcement"
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </>
           )}

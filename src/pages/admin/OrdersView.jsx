@@ -1325,30 +1325,35 @@ export default function OrdersView() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="px-4 sm:px-6 py-4 border-b border-stone-200/90 grid grid-cols-[2.25rem_1fr_2.25rem] items-center gap-2 bg-gradient-to-b from-[#fcfaf6] to-stone-50/80 shrink-0">
-              <span aria-hidden="true" />
-              <div className="space-y-1 flex flex-col items-center text-center min-w-0">
-                <div className="flex items-center justify-center gap-2 flex-wrap">
-                  <span className="font-mono text-sm font-bold text-[#8b6f4e] bg-white border border-[#e2d3bd] px-3 py-0.5 rounded-lg shadow-2xs">
-                    {viewingOrder.orderNumber || 'Order'}
-                  </span>
-                  <span
-                    className={`capitalize px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${String(viewingOrder.orderStatus || viewingOrder.status).toLowerCase() === 'delivered'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : String(viewingOrder.orderStatus || viewingOrder.status).toLowerCase() === 'cancelled'
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
-                      }`}
-                  >
-                    {viewingOrder.orderStatus || viewingOrder.status || 'Pending'}
-                  </span>
-                </div>
-                <p className="text-[11px] text-stone-500 font-medium">
+            <div className="px-4 sm:px-5 py-3 border-b border-stone-200/90 flex items-center justify-between gap-3 bg-gradient-to-b from-[#fcfaf6] to-stone-50/80 shrink-0">
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                <span className="font-mono text-xs sm:text-sm font-bold text-[#8b6f4e] bg-white border border-[#e2d3bd] px-2.5 py-0.5 rounded-lg shadow-2xs shrink-0">
+                  {viewingOrder.orderNumber || 'Order'}
+                </span>
+                <span
+                  className={`capitalize px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 ${String(viewingOrder.orderStatus || viewingOrder.status).toLowerCase() === 'delivered'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : String(viewingOrder.orderStatus || viewingOrder.status).toLowerCase() === 'cancelled'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                >
+                  {viewingOrder.orderStatus || viewingOrder.status || 'Pending'}
+                </span>
+                <span className="text-[11px] text-stone-500 font-medium sm:border-l sm:border-stone-200 sm:pl-2.5 truncate">
                   Placed on {formatOrderDate(viewingOrder.meta?.createdAt || viewingOrder.createdAt)}
-                </p>
+                </span>
               </div>
 
-              <div className="flex items-center justify-end">
+              <div className="flex items-center gap-2 shrink-0">
+                {viewingOrder.payment?.method && (
+                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-stone-200/90 text-[10.5px] font-semibold text-stone-700 shadow-2xs">
+                    <span>{formatPaymentMethod(viewingOrder.payment.method)}</span>
+                    {viewingOrder.payment?.status && (
+                      <span className="text-stone-400">· {String(viewingOrder.payment.status).toUpperCase()}</span>
+                    )}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setViewingOrder(null)}

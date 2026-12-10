@@ -876,7 +876,6 @@ export default function HappyClientsView() {
                 <HiOutlineUpload className="w-4 h-4" />
                 <span>{uploadingSingle ? 'Uploading...' : 'Replace Photo'}</span>
               </button>
-              <p className="text-[11px] text-stone-500">4:5 vertical client portrait recommended</p>
             </div>
           </div>
 

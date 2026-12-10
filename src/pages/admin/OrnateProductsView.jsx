@@ -460,7 +460,7 @@ export default function OrnateProductsView() {
 
   // Status Badge Component for products
   const renderStatusBadge = (p) => {
-    const isSold = p.ornate?.isSold || p.stockStatus === 'Sold' || p.status === 'sold';
+    const isSold = p.stockStatus === 'Sold' || p.stockStatus === 'Out of Stock' || p.status === 'sold';
     const status = isSold ? 'sold' : (p.status === 'draft' || p.status === 'inactive' ? 'draft' : 'approved');
     return <StatusBadge status={status} size="xs" />;
   };
@@ -622,7 +622,11 @@ export default function OrnateProductsView() {
 
     try {
       await api.patch(`/product-groups/${groupId}`, { status: nextStatus });
-      toast.success(`Group marked as ${nextStatus}`);
+      toast.success(
+        nextStatus === 'active'
+          ? 'Group activated & products approved'
+          : 'Group marked as draft & products moved to draft'
+      );
       await fetchData({ silent: true });
       await fetchTabCounts();
       if (currentScrollY > 0) {

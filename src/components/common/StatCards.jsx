@@ -42,12 +42,12 @@ export default function StatCards({ cards = [], className = '' }) {
 
   const defaultGrid =
     cards.length === 6
-      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5'
+      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3'
       : cards.length === 5
-      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5'
+      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3'
       : cards.length === 3
-      ? 'grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5'
-      : 'grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-2.5';
+      ? 'grid grid-cols-1 sm:grid-cols-3 gap-3'
+      : 'grid grid-cols-2 md:grid-cols-4 gap-3';
 
   return (
     <div className={className || defaultGrid}>
@@ -64,7 +64,7 @@ export default function StatCards({ cards = [], className = '' }) {
             onClick={card.onClick}
             role={isClickable ? 'button' : undefined}
             tabIndex={isClickable ? 0 : undefined}
-            className={`bg-white rounded-lg border px-3 py-1.5 sm:py-2 shadow-2xs flex items-center gap-2.5 transition-all ${
+            className={`bg-white rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-2xs flex items-center gap-3 transition-all duration-150 ${
               !isActive
                 ? 'border-stone-200/90 hover:border-stone-300 hover:shadow-xs'
                 : ''
@@ -73,35 +73,34 @@ export default function StatCards({ cards = [], className = '' }) {
               isActive
                 ? {
                     borderColor: 'var(--theme-primary, #8b6f4e)',
-                    boxShadow: '0 0 0 1.5px rgba(var(--theme-primary-rgb, 139, 111, 78), 0.35)',
-                    backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.04)',
+                    boxShadow: '0 0 0 2px rgba(var(--theme-primary-rgb, 139, 111, 78), 0.14)',
                   }
                 : undefined
             }
           >
             {Icon && (
               <div
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 border ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 border ${
                   isThemeColor ? '' : `${color.bg} ${color.text} ${color.border}`
                 }`}
                 style={
                   isThemeColor
                     ? {
-                        backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.12)',
+                        backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.10)',
                         color: 'var(--theme-primary, #8b6f4e)',
-                        borderColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.25)',
+                        borderColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.22)',
                       }
                     : undefined
                 }
               >
-                <Icon className="w-3.5 h-3.5 stroke-[2]" />
+                <Icon className="w-4 h-4 stroke-[2]" />
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold text-stone-500 truncate leading-none">
+              <p className="text-[11px] font-semibold text-stone-500 truncate leading-tight">
                 {card.label || card.title}
               </p>
-              <p className="text-base sm:text-lg font-bold text-stone-900 tracking-tight mt-0.5 truncate leading-none">
+              <p className="text-base sm:text-lg font-bold text-stone-900 tracking-tight mt-0.5 truncate leading-tight tabular-nums">
                 {card.value}
               </p>
             </div>

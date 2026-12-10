@@ -118,7 +118,7 @@ function App() {
                   color: '#fff',
                   borderRadius: '12px',
                   padding: '10px 14px',
-                  fontSize: '13px',
+                  fontSize: '0.8125rem',
                   border: '1px solid #333',
                   boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
                 },

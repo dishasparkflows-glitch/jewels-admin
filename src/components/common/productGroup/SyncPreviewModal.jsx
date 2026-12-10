@@ -15,6 +15,7 @@ const SYNC_FIELDS = [
   { id: 'visibility', label: 'Visibility', desc: 'Web and mobile app visibility' },
   { id: 'productSpecifications', label: 'Product Specifications', desc: 'Custom specification attributes' },
   { id: 'descriptionSections', label: 'Description Sections', desc: 'Feature & detail highlight sections' },
+  { id: 'demoMetrics', label: 'Social Proof & Urgency', desc: 'Sold count & review count demo metrics' },
 ];
 
 const ALL_SYNC_FIELD_IDS = SYNC_FIELDS.map((f) => f.id);
@@ -27,7 +28,7 @@ export default function SyncPreviewModal({
   onSuccess,
 }) {
   const [sourceId, setSourceId] = useState('');
-  const [fields] = useState(ALL_SYNC_FIELD_IDS);
+  const [fields, setFields] = useState(ALL_SYNC_FIELD_IDS);
   const [scope, setScope] = useState('all'); // 'all' | 'selected'
   const [previewData, setPreviewData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -69,8 +70,20 @@ export default function SyncPreviewModal({
     // Default source to group representative or first product
     const defaultSource = group?.representative?._id || products[0]?._id || '';
     setSourceId(defaultSource);
+    setFields(ALL_SYNC_FIELD_IDS);
     setScope(selectedProductIds.length > 0 ? 'selected' : 'all');
   }, [isOpen, group, selectedProductIds]);
+
+  const toggleField = (fieldId) => {
+    setFields((prev) =>
+      prev.includes(fieldId) ? prev.filter((id) => id !== fieldId) : [...prev, fieldId]
+    );
+  };
+
+  const allFieldsSelected = fields.length === ALL_SYNC_FIELD_IDS.length;
+  const toggleAllFields = () => {
+    setFields(allFieldsSelected ? [] : ALL_SYNC_FIELD_IDS);
+  };
 
   const handlePreview = async () => {
     if (!sourceId) {
@@ -154,6 +167,9 @@ export default function SyncPreviewModal({
     if (field === 'productSpecifications' || field === 'descriptionSections') {
       return Array.isArray(val) ? `${val.length} section(s)` : String(val);
     }
+    if (field === 'demoMetrics') {
+      return `Sold: ${Number(val?.soldCount || 0)} | Reviews: ${Number(val?.reviewCount || 0)}`;
+    }
     if (field === 'seo') {
       return val?.metaTitle || val?.metaDescription ? `${val.metaTitle || 'Configured'}` : 'Configured';
     }
@@ -196,33 +212,55 @@ export default function SyncPreviewModal({
             </p>
           </div>
 
-          {/* Synchronized Fields (Non-selectable, Fixed List) */}
+          {/* Synchronized Fields (Selectable Checkboxes) */}
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-2">
-              Fields to Synchronize
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <label className="block text-xs font-semibold text-stone-700">
+                Fields to Synchronize ({fields.length} of {SYNC_FIELDS.length} selected)
+              </label>
+              <button
+                type="button"
+                onClick={toggleAllFields}
+                className="text-[11px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer"
+              >
+                {allFieldsSelected ? 'Deselect All' : 'Select All'}
+              </button>
+            </div>
             <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5 space-y-2.5">
               <div className="flex items-center gap-2">
                 <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#8b6f4e]/10 text-[#8b6f4e]">
                   <HiOutlineCheckCircle className="w-4 h-4" />
                 </span>
                 <p className="text-xs font-bold text-stone-800">
-                  The following fields are automatically copied from the master product:
+                  Choose which fields to copy from the master product:
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {SYNC_FIELDS.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white border border-stone-200/90 shadow-2xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-stone-800 truncate">{f.label}</p>
-                      <p className="text-[10px] font-mono text-stone-400 truncate">{f.id}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {SYNC_FIELDS.map((f) => {
+                  const isChecked = fields.includes(f.id);
+                  return (
+                    <label
+                      key={f.id}
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all cursor-pointer select-none shadow-2xs ${
+                        isChecked
+                          ? 'bg-[#faf6f0] border-[#8b6f4e] ring-1 ring-[#8b6f4e]/25'
+                          : 'bg-white border-stone-200/90 opacity-75 hover:opacity-100 hover:border-stone-300'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleField(f.id)}
+                        className="w-3.5 h-3.5 rounded border-stone-300 accent-[#8b6f4e] cursor-pointer shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-stone-800 truncate">{f.label}</p>
+                        <p className="text-[10px] font-mono text-stone-400 truncate">{f.id}</p>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -308,7 +346,7 @@ export default function SyncPreviewModal({
               <tbody className="divide-y divide-stone-100 bg-white">
                 {previewData.preview?.flatMap((item) =>
                   item.changes.map((ch) => (
-                    <tr key={`${item.id}-${ch.field}`} className="hover:bg-stone-50/50">
+                    <tr key={`${item._id || item.id}-${ch.field}`} className="hover:bg-stone-50/50">
                       <td className="p-2.5 font-medium text-stone-800">
                         {item.tag !== '—' ? `[${item.tag}] ` : ''}
                         {item.title}

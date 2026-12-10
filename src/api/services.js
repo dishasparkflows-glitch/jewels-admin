@@ -228,18 +228,18 @@ export const currenciesAPI = {
   syncOneRate: (id) => api.post(`/currencies/${id}/sync`),
 };
 
-// ─── Shiprocket Logistics ──────────────────────────
+// ─── Logistics (Shiprocket) ───────────────────────
 export const logisticsAPI = {
-  getCourierRates: (orderId) => api.get(`/shiprocket/rates/${orderId}`),
-  createShipment: (orderId, data) => api.post(`/shiprocket/create-shipment/${orderId}`, data),
-  assignAwb: (orderId, data) => api.post(`/shiprocket/assign-awb/${orderId}`, data),
-  getLabel: (orderId) => api.get(`/shiprocket/label/${orderId}`),
-  getManifest: (orderId) => api.get(`/shiprocket/manifest/${orderId}`),
-  trackOrder: (orderId) => api.get(`/shiprocket/track/${orderId}`),
-  cancelShipment: (orderId) => api.post('/shiprocket/cancel', { orderId }),
-  createReturnShipment: (returnId, data) => api.post(`/shiprocket/create-return-shipment/${returnId}`, data),
-  getReturnLabel: (returnId) => api.get(`/shiprocket/return-label/${returnId}`),
-  trackReturn: (returnId) => api.get(`/shiprocket/track-return/${returnId}`),
+  getCourierRates: (orderId) => api.get(`/logistics/rates/${orderId}`),
+  createShipment: (orderId, data) => api.post(`/logistics/create-shipment/${orderId}`, data),
+  assignAwb: (orderId, data) => api.post(`/logistics/assign-awb/${orderId}`, data),
+  getLabel: (orderId) => api.get(`/logistics/label/${orderId}`),
+  getManifest: (orderId) => api.get(`/logistics/manifest/${orderId}`),
+  trackOrder: (orderId) => api.get(`/logistics/track/${orderId}`),
+  cancelShipment: (orderId) => api.post('/logistics/cancel', { orderId }),
+  createReturnShipment: (returnId, data) => api.post(`/logistics/create-return-shipment/${returnId}`, data),
+  getReturnLabel: (returnId) => api.get(`/logistics/return-label/${returnId}`),
+  trackReturn: (returnId) => api.get(`/logistics/track-return/${returnId}`),
 };
 
 // ─── Analytics ────────────────────────────────────

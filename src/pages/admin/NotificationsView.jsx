@@ -433,7 +433,7 @@ export default function NotificationsView() {
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#faf8f5] border-b border-stone-200/80 text-[10.5px] font-bold uppercase tracking-wider text-stone-500">
+              <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
                 <th className="py-3 pl-4 pr-1 w-8">
                   <input
                     type="checkbox"

@@ -338,81 +338,7 @@ export default function GoogleAnalyticsSection() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* ─── Top Filter Controls ─── */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-stone-200 shadow-2xs space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-[#faf3e8] text-[#8b6f4e]">
-                <HiOutlineTrendingUp className="w-5 h-5" />
-              </span>
-              <h2 className="text-base sm:text-lg font-semibold text-stone-900">
-                Google Analytics 4 (GA4) Analytics & Lead Intelligence
-              </h2>
-            </div>
-          </div>
-
-          {/* Date Range Selector */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {PRESET_DATE_RANGES.map((r) => {
-              const active =
-                r.value === 'custom'
-                  ? selectedRange === 'custom' || isCustomDrawerOpen
-                  : selectedRange === r.value && !isCustomDrawerOpen;
-              return (
-                <button
-                  key={r.value}
-                  type="button"
-                  onClick={() => {
-                    if (r.value === 'custom') {
-                      handleOpenCustomDrawer();
-                      return;
-                    }
-                    setIsCustomDrawerOpen(false);
-                    setSelectedRange(r.value);
-                    setIsCustomDate(false);
-                    setPage(1);
-                  }}
-                  style={active ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer ${
-                    active
-                      ? 'text-white shadow-xs'
-                      : 'bg-stone-50 text-stone-600 hover:bg-stone-100 hover:text-stone-900 border border-stone-200'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              );
-            })}
-
-            {isCustomDate && customStartDate && customEndDate && (
-              <button
-                type="button"
-                onClick={handleOpenCustomDrawer}
-                title="Edit custom date range"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-[11px] font-medium text-stone-700 cursor-pointer transition-colors"
-              >
-                <HiOutlineCalendar className="w-3.5 h-3.5 text-stone-500" />
-                <span>
-                  {formatDateDisplay(customStartDate)} – {formatDateDisplay(customEndDate)}
-                </span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={fetchData}
-              disabled={loading}
-              title="Refresh Analytics"
-              className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 cursor-pointer ml-1 transition-all"
-            >
-              <HiOutlineRefresh className={`w-4 h-4 ${loading ? 'animate-spin text-[#8b6f4e]' : ''}`} />
-            </button>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-4">
       {/* ─── 6 Metric KPI Cards (Top Row) ─── */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {/* 1. Active Users */}
@@ -460,11 +386,11 @@ export default function GoogleAnalyticsSection() {
           onClick={() => handleTabChange('wishlist')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
             activeTab === 'wishlist'
-              ? 'bg-rose-50/60 border-rose-400 ring-2 ring-rose-400/20'
-              : 'bg-white border-stone-200 hover:border-rose-300'
+              ? 'bg-[#faf6f0] border-[#8b6f4e] ring-2 ring-[#8b6f4e]/20'
+              : 'bg-white border-stone-200 hover:border-[#8b6f4e]/50'
           }`}
         >
-          <div className="flex items-center justify-between text-rose-600">
+          <div className="flex items-center justify-between text-[#8b6f4e]">
             <span className="text-xs font-semibold">Wishlist Adds</span>
             <HiOutlineHeart className="w-4 h-4" />
           </div>
@@ -478,11 +404,11 @@ export default function GoogleAnalyticsSection() {
           onClick={() => handleTabChange('views')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
             activeTab === 'views'
-              ? 'bg-indigo-50/60 border-indigo-400 ring-2 ring-indigo-400/20'
-              : 'bg-white border-stone-200 hover:border-indigo-300'
+              ? 'bg-[#faf6f0] border-[#8b6f4e] ring-2 ring-[#8b6f4e]/20'
+              : 'bg-white border-stone-200 hover:border-[#8b6f4e]/50'
           }`}
         >
-          <div className="flex items-center justify-between text-indigo-600">
+          <div className="flex items-center justify-between text-[#8b6f4e]">
             <span className="text-xs font-semibold">Product Views</span>
             <HiOutlineEye className="w-4 h-4" />
           </div>
@@ -503,6 +429,78 @@ export default function GoogleAnalyticsSection() {
         </div>
       </div>
 
+      {/* ─── Filter Controls ─── */}
+      <div className="bg-white px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-xl border border-stone-200 shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="p-1 rounded-lg bg-[#faf3e8] text-[#8b6f4e] shrink-0">
+              <HiOutlineTrendingUp className="w-4 h-4" />
+            </span>
+            <h2 className="text-xs sm:text-sm font-semibold text-stone-900 truncate">
+              Google Analytics 4 (GA4) Analytics & Lead Intelligence
+            </h2>
+          </div>
+
+          {/* Date Range Selector */}
+          <div className="flex flex-wrap items-center gap-1">
+            {PRESET_DATE_RANGES.map((r) => {
+              const active =
+                r.value === 'custom'
+                  ? selectedRange === 'custom' || isCustomDrawerOpen
+                  : selectedRange === r.value && !isCustomDrawerOpen;
+              return (
+                <button
+                  key={r.value}
+                  type="button"
+                  onClick={() => {
+                    if (r.value === 'custom') {
+                      handleOpenCustomDrawer();
+                      return;
+                    }
+                    setIsCustomDrawerOpen(false);
+                    setSelectedRange(r.value);
+                    setIsCustomDate(false);
+                    setPage(1);
+                  }}
+                  style={active ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all cursor-pointer ${
+                    active
+                      ? 'text-white shadow-xs'
+                      : 'bg-stone-50 text-stone-600 hover:bg-stone-100 hover:text-stone-900 border border-stone-200'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              );
+            })}
+
+            {isCustomDate && customStartDate && customEndDate && (
+              <button
+                type="button"
+                onClick={handleOpenCustomDrawer}
+                title="Edit custom date range"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-[11px] font-medium text-stone-700 cursor-pointer transition-colors"
+              >
+                <HiOutlineCalendar className="w-3 h-3 text-stone-500" />
+                <span>
+                  {formatDateDisplay(customStartDate)} – {formatDateDisplay(customEndDate)}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={fetchData}
+              disabled={loading}
+              title="Refresh Analytics"
+              className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 cursor-pointer ml-0.5 transition-all"
+            >
+              <HiOutlineRefresh className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#8b6f4e]' : ''}`} />
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* ─── Interactive Product Activity Table with 3 Tabs ─── */}
       <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
         {/* Table Header & Controls */}
@@ -512,9 +510,10 @@ export default function GoogleAnalyticsSection() {
             <button
               type="button"
               onClick={() => handleTabChange('cart')}
+              style={activeTab === 'cart' ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'cart'
-                  ? 'bg-[#8b6f4e] text-white shadow-xs'
+                  ? 'text-white shadow-xs'
                   : 'bg-stone-50 text-stone-600 hover:bg-stone-100'
               }`}
             >
@@ -530,9 +529,10 @@ export default function GoogleAnalyticsSection() {
             <button
               type="button"
               onClick={() => handleTabChange('wishlist')}
+              style={activeTab === 'wishlist' ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'wishlist'
-                  ? 'bg-rose-600 text-white shadow-xs'
+                  ? 'text-white shadow-xs'
                   : 'bg-stone-50 text-stone-600 hover:bg-stone-100'
               }`}
             >
@@ -548,9 +548,10 @@ export default function GoogleAnalyticsSection() {
             <button
               type="button"
               onClick={() => handleTabChange('views')}
+              style={activeTab === 'views' ? { backgroundColor: 'var(--theme-primary, #8b6f4e)' } : undefined}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'views'
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'text-white shadow-xs'
                   : 'bg-stone-50 text-stone-600 hover:bg-stone-100'
               }`}
             >
@@ -619,12 +620,7 @@ export default function GoogleAnalyticsSection() {
                 : activeTab === 'wishlist'
                 ? 'Wishlist Adds'
                 : 'Views';
-            const countBadgeClass =
-              activeTab === 'cart'
-                ? 'bg-amber-100 text-amber-800'
-                : activeTab === 'wishlist'
-                ? 'bg-rose-100 text-rose-800'
-                : 'bg-indigo-100 text-indigo-800';
+            const countBadgeClass = 'bg-amber-100 text-amber-800';
 
             return (
               <div
@@ -663,8 +659,8 @@ export default function GoogleAnalyticsSection() {
                   </div>
                 </div>
 
-                {/* Metadata Grid: SKU, Category, Price */}
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100 text-[11px]">
+                {/* Metadata Grid: SKU, Category */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stone-100 text-[11px]">
                   <div className="min-w-0">
                     <p className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">
                       SKU
@@ -673,20 +669,12 @@ export default function GoogleAnalyticsSection() {
                       {prod?.sku || '—'}
                     </p>
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 text-right">
                     <p className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">
                       Category
                     </p>
                     <p className="text-stone-700 font-medium truncate mt-0.5">
                       {prod?.category || 'Fine Jewellery'}
-                    </p>
-                  </div>
-                  <div className="min-w-0 text-right">
-                    <p className="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">
-                      Price
-                    </p>
-                    <p className="font-semibold text-stone-900 truncate mt-0.5">
-                      {prod?.price ? `₹${Number(prod.price).toLocaleString('en-IN')}` : '—'}
                     </p>
                   </div>
                 </div>
@@ -721,7 +709,6 @@ export default function GoogleAnalyticsSection() {
                 <th className="py-3 px-4 whitespace-nowrap">Product Details</th>
                 <th className="py-3 px-4">SKU / Code</th>
                 <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Price</th>
                 <th className="py-3 px-4 text-center">
                   {activeTab === 'cart'
                     ? 'Times Added to Cart'
@@ -735,7 +722,7 @@ export default function GoogleAnalyticsSection() {
             <tbody className="divide-y divide-stone-100">
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="py-12 text-center text-stone-400 text-xs">
+                  <td colSpan="6" className="py-12 text-center text-stone-400 text-xs">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <HiOutlineRefresh className="w-5 h-5 animate-spin text-[#8b6f4e]" />
                       <span>Loading analytics report...</span>
@@ -744,7 +731,7 @@ export default function GoogleAnalyticsSection() {
                 </tr>
               ) : paginatedItems.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-8 text-center text-stone-400 text-xs">
+                  <td colSpan="6" className="py-8 text-center text-stone-400 text-xs">
                     No activity found for this date range or filter.
                   </td>
                 </tr>
@@ -792,22 +779,9 @@ export default function GoogleAnalyticsSection() {
                         </span>
                       </td>
 
-                      {/* Price */}
-                      <td className="py-3 px-4 font-semibold text-stone-900">
-                        {prod?.price ? `₹${Number(prod.price).toLocaleString('en-IN')}` : '—'}
-                      </td>
-
                       {/* Activity Count */}
                       <td className="py-3 px-4 text-center">
-                        <span
-                          className={`inline-block px-2.5 py-1 rounded-full font-bold text-xs ${
-                            activeTab === 'cart'
-                              ? 'bg-amber-100 text-amber-800'
-                              : activeTab === 'wishlist'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-indigo-100 text-indigo-800'
-                          }`}
-                        >
+                        <span className="inline-block px-2.5 py-1 rounded-full font-bold text-xs bg-amber-100 text-amber-800">
                           {item.count || item.views || 0}
                         </span>
                       </td>

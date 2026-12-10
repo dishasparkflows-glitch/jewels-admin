@@ -159,7 +159,7 @@ const ROUTE_MODULE_RULES = [
   { prefix: '/navigation-menus', slug: 'navigation-menus' },
   { prefix: '/pricing-hub/metal-rates', slug: 'metal-rates' },
   { prefix: '/metal-rates', slug: 'metal-rates' },
-  { prefix: '/goldprice', slug: 'metal-rates' },
+  { prefix: '/gold-rates', slug: 'metal-rates' },
   { prefix: '/pricing-hub/diamond-rates', slug: 'diamond-rates' },
   { prefix: '/pricing-hub/diamond-price', slug: 'diamond-rates' },
   { prefix: '/diamondprice', slug: 'diamond-rates' },

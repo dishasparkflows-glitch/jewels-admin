@@ -98,7 +98,7 @@ export default function OrnateProductEdit() {
     title: '',
     sku: '',
     category: '',
-    promoBanner: [],
+    promoBannerIds: [],
     menuItem: [],
     targetGender: [],
     status: 'draft',
@@ -140,11 +140,11 @@ export default function OrnateProductEdit() {
     };
   }, [baseInfo.category, rawCategoryList]);
 
-  // If baseInfo.promoBanner contains legacy title strings instead of ObjectIds, resolve them to IDs
+  // If baseInfo.promoBannerIds contains legacy title strings instead of ObjectIds, resolve them to IDs
   useEffect(() => {
     if (!categoryPromoBanners || categoryPromoBanners.length === 0) return;
     setBaseInfo((prev) => {
-      const currentPromo = Array.isArray(prev.promoBanner) ? prev.promoBanner : [];
+      const currentPromo = Array.isArray(prev.promoBannerIds) ? prev.promoBannerIds : [];
       if (currentPromo.length === 0) return prev;
       let hasChanges = false;
       const resolved = currentPromo.map((val) => {
@@ -157,7 +157,7 @@ export default function OrnateProductEdit() {
         }
         return val;
       });
-      return hasChanges ? { ...prev, promoBanner: resolved } : prev;
+      return hasChanges ? { ...prev, promoBannerIds: resolved } : prev;
     });
   }, [categoryPromoBanners]);
 
@@ -379,13 +379,13 @@ export default function OrnateProductEdit() {
           setSelectedCollectionIds(collIds);
 
           // Populate Base Information
-          const rawPromo = product.promoBanner || product.basicInfo?.promoBanner || [];
+          const rawPromo = product.promoBannerIds || [];
           const promoArr = (Array.isArray(rawPromo) ? rawPromo : [rawPromo]).filter(Boolean).map(String);
           setBaseInfo({
             title: product.basicInfo?.title || '',
             sku: product.basicInfo?.sku || product.ornate?.tagNo || '',
             category: primaryCat,
-            promoBanner: promoArr,
+            promoBannerIds: promoArr,
             menuItem: selectedMenuIds(product),
             targetGender: (() => {
               const raw = product.basicInfo?.gender ?? product.gender ?? [];
@@ -847,7 +847,7 @@ export default function OrnateProductEdit() {
         ...(!isEditMode ? { _id: draftProductId } : {}),
         // Product identity and copy live in basicInfo.
         categoryIds: finalCategoryIds,
-        promoBanner: (baseInfo.promoBanner || []).filter(Boolean),
+        promoBannerIds: (baseInfo.promoBannerIds || []).filter(Boolean),
         menuItemIds: baseInfo.menuItem,
         gender: (baseInfo.targetGender || []).filter(Boolean),
         status: activeStatus,
@@ -1337,7 +1337,7 @@ export default function OrnateProductEdit() {
                           ...prev,
                           category: catId,
                           menuItem: [],
-                          promoBanner: [],
+                          promoBannerIds: [],
                         }));
                       } else {
                         setBaseInfo((prev) => ({
@@ -1378,12 +1378,12 @@ export default function OrnateProductEdit() {
                     size="field"
                     variant="input"
                     multiple
-                    value={baseInfo.promoBanner || []}
+                    value={baseInfo.promoBannerIds || []}
                     onChange={(val) => {
                       const arr = Array.isArray(val) ? val : [val].filter(Boolean);
                       setBaseInfo((prev) => ({
                         ...prev,
-                        promoBanner: arr,
+                        promoBannerIds: arr,
                       }));
                     }}
                     placeholder={

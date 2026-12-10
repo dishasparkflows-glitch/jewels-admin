@@ -165,7 +165,7 @@ export default function Step1BasicDetails() {
                   setBasicDetails((prev) => ({
                     ...prev,
                     category: catId,
-                    promoBanner: [],
+                    promoBannerIds: [],
                   }));
                 } else {
                   setBasicDetails((prev) => ({
@@ -274,11 +274,11 @@ export default function Step1BasicDetails() {
               size="field"
               variant="input"
               multiple
-              value={basicDetails.promoBanner}
+              value={basicDetails.promoBannerIds}
               onChange={(val) =>
                 setBasicDetails((prev) => ({
                   ...prev,
-                  promoBanner: Array.isArray(val) ? val : [val].filter(Boolean),
+                  promoBannerIds: Array.isArray(val) ? val : [val].filter(Boolean),
                 }))
               }
               placeholder={

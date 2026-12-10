@@ -1075,7 +1075,12 @@ export default function SettingsView() {
     },
   ];
 
-  const filteredBoxes = settingBoxes.filter(
+  const numberedBoxes = settingBoxes.map((b, index) => ({
+    ...b,
+    number: index + 1,
+  }));
+
+  const filteredBoxes = numberedBoxes.filter(
     (b) =>
       b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       b.subtitle.toLowerCase().includes(searchQuery.toLowerCase())
@@ -1127,14 +1132,19 @@ export default function SettingsView() {
               className="group relative flex flex-col justify-between rounded-xl border border-[var(--theme-primary,#8b6f4e)] bg-white p-4 shadow-2xs hover:ring-1 hover:ring-[var(--theme-primary,#8b6f4e)]/40 hover:shadow-md transition-all duration-200 cursor-pointer"
             >
               <div>
-                {/* Top Row: Icon + Right Chevron */}
+                {/* Top Row: Icon + Number Badge + Right Chevron */}
                 <div className="flex items-start justify-between">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-50 border border-stone-200/80 text-[var(--theme-primary,#8b6f4e)] group-hover:bg-[var(--theme-primary,#8b6f4e)] group-hover:border-[var(--theme-primary,#8b6f4e)] group-hover:text-white transition-all duration-200">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="text-stone-300 group-hover:text-[var(--theme-primary,#8b6f4e)] group-hover:translate-x-0.5 transition-all duration-200">
-                    <HiOutlineChevronRight className="h-4 w-4" />
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex min-w-[22px] h-[22px] px-1.5 items-center justify-center rounded-full border border-stone-200/90 bg-stone-50 text-[11px] font-bold text-stone-600 tabular-nums group-hover:border-[var(--theme-primary,#8b6f4e)]/40 group-hover:text-[var(--theme-primary,#8b6f4e)] transition-colors duration-200">
+                      {box.number}
+                    </span>
+                    <span className="text-stone-300 group-hover:text-[var(--theme-primary,#8b6f4e)] group-hover:translate-x-0.5 transition-all duration-200">
+                      <HiOutlineChevronRight className="h-4 w-4" />
+                    </span>
+                  </div>
                 </div>
 
                 {/* Title & Description */}

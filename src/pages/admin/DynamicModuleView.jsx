@@ -142,6 +142,7 @@ const DynamicModuleView = () => {
       time: d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
     };
   };
+
   const [viewingRecord, setViewingRecord] = useState(null);
   const [formData, setFormData] = useState({});
   const [pendingThemeImages, setPendingThemeImages] = useState({});
@@ -799,7 +800,6 @@ const DynamicModuleView = () => {
             labourAmt: Number(formData.labourAmt) || 0,
             diamondAmt: Number(formData.diamondAmt) || 0,
             stockQty: Number(formData.stockQty) || 0,
-            isSold: Boolean(formData.isSold),
             ...(formData.ornate || {}),
           },
           title,
@@ -1422,7 +1422,7 @@ const DynamicModuleView = () => {
                           className="w-11 h-11 rounded-lg bg-[#faf6f0] border border-stone-200/90 overflow-hidden flex items-center justify-center shrink-0"
                         >
                           {thumbUrl ? (
-                            <img src={thumbUrl} alt={rowLabel} className="w-full h-full object-cover" loading="lazy" />
+                            <img src={thumbUrl} alt={rowLabel} className="w-full h-full object-contain p-0.5" loading="lazy" />
                           ) : isEmoji ? (
                             <span className="text-base">{row.icon}</span>
                           ) : (
@@ -1558,24 +1558,24 @@ const DynamicModuleView = () => {
                       SR NO
                     </th>
                     {isProductCatalogPage && (
-                      <th className="py-3 px-3 whitespace-nowrap">CREATED AT</th>
+                      <th className="py-3.5 px-3 whitespace-nowrap w-28">CREATED AT</th>
                     )}
-                    <th className="py-3 px-3 whitespace-nowrap">
+                    <th className="py-3.5 px-3 whitespace-nowrap">
                       {isProductCatalogPage ? 'PRODUCT' : 'ITEM / RECORD'}
                     </th>
                     {isProductCatalogPage ? (
-                      <th className="py-3 px-3 whitespace-nowrap">CATEGORY</th>
+                      <th className="py-3.5 px-3 whitespace-nowrap w-48">CATEGORY</th>
                     ) : (
-                      <th className="py-3 px-3 whitespace-nowrap">SPECIFICATIONS</th>
+                      <th className="py-3.5 px-3 whitespace-nowrap">SPECIFICATIONS</th>
                     )}
                     {isProductCatalogPage && (
-                      <th className="py-3 px-3 whitespace-nowrap text-center">VISIBILITY</th>
+                      <th className="py-3.5 px-3 whitespace-nowrap text-center w-36">VISIBILITY</th>
                     )}
                     {isCategoryPage && (
-                      <th className="py-3 px-3 whitespace-nowrap text-center w-28">ORDER</th>
+                      <th className="py-3.5 px-3 whitespace-nowrap text-center w-28">ORDER</th>
                     )}
-                    <th className="py-3 px-3 whitespace-nowrap text-center">STATUS</th>
-                    <th className="py-3 pr-4 pl-2 whitespace-nowrap text-right">ACTIONS</th>
+                    <th className="py-3.5 px-3 whitespace-nowrap text-center w-28">STATUS</th>
+                    <th className="py-3.5 pr-4 pl-2 whitespace-nowrap text-right w-28">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100 text-xs">
@@ -1673,8 +1673,8 @@ const DynamicModuleView = () => {
                         )}
 
                         {/* PRODUCT / ITEM COLUMN */}
-                        <td className="py-2.5 px-3 text-stone-900 text-xs">
-                          <div className="flex items-center gap-3">
+                        <td className="py-3 px-3 text-stone-900 text-xs">
+                          <div className="flex items-center gap-3.5">
                             <div
                               onClick={(e) => {
                                 if (thumbUrl) {
@@ -1682,7 +1682,7 @@ const DynamicModuleView = () => {
                                   openImagePreview(thumbUrl, { title: rowLabel });
                                 }
                               }}
-                              className={`w-10 h-10 rounded-lg bg-[#faf6f0] border border-stone-200/90 overflow-hidden flex items-center justify-center shrink-0 shadow-2xs group-hover:border-[#8b6f4e]/40 transition-colors ${thumbUrl ? 'cursor-zoom-in' : ''
+                              className={`w-11 h-11 rounded-xl bg-[#faf7f2] border border-stone-200/80 overflow-hidden flex items-center justify-center shrink-0 shadow-2xs group-hover:border-[#8b6f4e]/45 transition-colors ${thumbUrl ? 'cursor-zoom-in' : ''
                                 }`}
                               title={thumbUrl ? 'Click to preview image' : undefined}
                             >
@@ -1690,7 +1690,7 @@ const DynamicModuleView = () => {
                                 <img
                                   src={thumbUrl}
                                   alt={rowLabel}
-                                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                                  className="w-full h-full object-contain p-0.5 group-hover:scale-105 transition-transform duration-300"
                                   loading="lazy"
                                   onError={(e) => {
                                     e.currentTarget.style.display = 'none';
@@ -1708,15 +1708,14 @@ const DynamicModuleView = () => {
                                 </span>
                               )}
                             </div>
-                            <div className="min-w-0 max-w-xs space-y-0.5">
+                            <div className="min-w-0 flex-1 max-w-[540px] space-y-0.5">
                               <span
-                                className="font-bold text-stone-900 text-xs block leading-tight truncate hover:text-[#8b6f4e] transition-colors"
-                                title={rowLabel}
+                                className="font-semibold text-stone-900 text-[12.5px] block leading-snug line-clamp-2 group-hover:text-[#8b6f4e] transition-colors"
                               >
                                 {rowLabel}
                               </span>
                               {skuCode && skuCode !== rowLabel && (
-                                <span className="font-mono text-[10px] text-stone-400 block truncate">
+                                <span className="font-mono text-[10.5px] text-stone-400 block truncate tracking-wide">
                                   {skuCode}
                                 </span>
                               )}
@@ -1726,13 +1725,13 @@ const DynamicModuleView = () => {
 
                         {/* CATEGORY (for products) OR SPECIFICATIONS (for other modules) */}
                         {isProductCatalogPage ? (
-                          <td className="py-2.5 px-3 text-stone-700 text-xs">
+                          <td className="py-3 px-3 text-stone-700 text-xs whitespace-nowrap">
                             {productCategories.length > 0 ? (
-                              <div className="flex flex-wrap items-center gap-1 max-w-[220px]">
+                              <div className="flex flex-wrap items-center gap-1 max-w-[200px]">
                                 {productCategories.slice(0, 2).map((catName, cIdx) => (
                                   <span
                                     key={`${row._id || row.id}-cat-${cIdx}`}
-                                    className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#faf6f0] text-[#8b6f4e] border border-[#e8d8c0] text-[11px] font-semibold truncate max-w-[160px]"
+                                    className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#faf6f0] text-[#8b6f4e] border border-[#e8d8c0]/80 text-[11px] font-semibold truncate max-w-[165px]"
                                     title={catName}
                                   >
                                     {catName}
@@ -1740,7 +1739,7 @@ const DynamicModuleView = () => {
                                 ))}
                                 {productCategories.length > 2 && (
                                   <span
-                                    className="px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[10px] font-semibold"
+                                    className="px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-semibold"
                                     title={productCategories.slice(2).join(', ')}
                                   >
                                     +{productCategories.length - 2}
@@ -1938,9 +1937,9 @@ const DynamicModuleView = () => {
                         )}
 
                         {/* STATUS COLUMN */}
-                        <td className="py-2.5 px-3 text-center" onClick={(e) => isProductCatalogPage && handleToggleProductStatus(row, e)}>
+                        <td className="py-3 px-3 text-center" onClick={(e) => isProductCatalogPage && handleToggleProductStatus(row, e)}>
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border capitalize transition-all ${isProductCatalogPage ? 'cursor-pointer hover:scale-105 select-none' : ''
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border capitalize transition-all ${isProductCatalogPage ? 'cursor-pointer hover:scale-105 select-none' : ''
                               } ${isInactive
                                 ? 'bg-stone-100 text-stone-600 border-stone-200'
                                 : statusStr === 'approved'
@@ -1949,6 +1948,14 @@ const DynamicModuleView = () => {
                               }`}
                             title={isProductCatalogPage ? 'Click to toggle status (draft / approved)' : undefined}
                           >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${isInactive
+                                  ? 'bg-stone-400'
+                                  : statusStr === 'approved'
+                                    ? 'bg-emerald-500'
+                                    : 'bg-[#a67c52]'
+                                }`}
+                            />
                             {statusStr}
                           </span>
                         </td>

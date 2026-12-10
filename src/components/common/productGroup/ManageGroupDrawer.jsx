@@ -34,7 +34,7 @@ import { getProductImage } from '../../../utils/imageUrl';
 const renderStatusBadge = (p) => <StatusBadge status={p.status || 'draft'} size="xs" />;
 
 const renderStockStatusBadge = (p) => {
-  const isSold = p.ornate?.isSold || p.stockStatus === 'Sold' || p.status === 'sold';
+  const isSold = p.stockStatus === 'Sold' || p.status === 'sold';
   const stock = isSold ? 'sold' : (p.stockStatus || 'in_stock');
   return <StatusBadge status={stock} size="xs" />;
 };
@@ -268,8 +268,11 @@ export default function ManageGroupDrawer({
 
   const inStockProducts = useMemo(() => {
     return products.filter((p) => {
-      const isSold = p.ornate?.isSold || p.stockStatus === 'Sold' || p.status === 'sold';
-      return !isSold;
+      const isOutOrSold =
+        p.stockStatus === 'Sold' ||
+        p.stockStatus === 'Out of Stock' ||
+        p.status === 'sold';
+      return !isOutOrSold;
     });
   }, [products]);
 
@@ -447,7 +450,10 @@ export default function ManageGroupDrawer({
   // Identify highest priced product that is not sold
   const highestPriceNotSold = useMemo(() => {
     const notSoldList = (products || []).filter(
-      (p) => !p.ornate?.isSold && p.stockStatus !== 'Sold' && p.status !== 'sold'
+      (p) =>
+        p.stockStatus !== 'Sold' &&
+        p.stockStatus !== 'Out of Stock' &&
+        p.status !== 'sold'
     );
     if (!notSoldList.length) return repProduct || null;
 

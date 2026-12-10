@@ -498,6 +498,7 @@ export default function BannersView() {
       _id: img._id,
       url: img.url,
       key: img.key || '',
+      title: img.title || '',
       categoryId: img.categoryId?._id || img.categoryId || banner.display?.categoryId?._id || banner.display?.categoryId || '',
       order: img.order ?? idx + 1,
     })));
@@ -615,7 +616,7 @@ export default function BannersView() {
 
   // Submit banner from Modal
   const handleSaveBanner = async (saveStatus = null) => {
-    const effectiveType = typeKey || editingBanner?.display?.type || currentBannerType?.key || 'herobanner';
+    const effectiveType = typeKey || editingBanner?.type || currentBannerType?.key || 'herobanner';
     const isCategoryBanner = effectiveType === 'categorybanner';
     const selectedCatObj = categories.find((c) => String(c._id) === String(selectedCategory));
 
@@ -651,7 +652,6 @@ export default function BannersView() {
       }
 
       const payloadDisplay = {
-        type: effectiveType,
         order: Number(order) || 1,
         platform,
       };
@@ -666,6 +666,7 @@ export default function BannersView() {
       }
 
       const payload = {
+        type: effectiveType,
         content: payloadContent,
         display: payloadDisplay,
         mediaType: 'image',
@@ -701,6 +702,7 @@ export default function BannersView() {
             _id: img._id || undefined,
             url: img.url,
             key: img.key || undefined,
+            title: String(img.title || '').trim(),
             categoryId: img.categoryId || undefined,
             order: img.order !== undefined && img.order !== null ? Number(img.order) : idx + 1,
           }));
@@ -1750,6 +1752,21 @@ export default function BannersView() {
                                   </button>
                                 </div>
                               )}
+
+                              <input
+                                type="text"
+                                value={tile.title || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setCollectionImages((prev) => {
+                                    const next = [...prev];
+                                    next[slotIdx] = { ...next[slotIdx], title: val };
+                                    return next;
+                                  });
+                                }}
+                                placeholder="Tile Title"
+                                className="w-full h-7 px-2 rounded-lg border border-stone-200 text-[10.5px] text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:border-[#8b6f4e]"
+                              />
 
                               <Dropdown
                                 value={tile.categoryId || ''}
