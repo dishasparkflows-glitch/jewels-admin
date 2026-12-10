@@ -51,9 +51,9 @@ export default function VtoMastersView() {
 
   // Form Fields inside Modal
   const [lightUrl, setLightUrl] = useState('');
-  const [lightPublicId, setLightPublicId] = useState('');
+  const [lightKey, setLightKey] = useState('');
   const [darkUrl, setDarkUrl] = useState('');
-  const [darkPublicId, setDarkPublicId] = useState('');
+  const [darkKey, setDarkKey] = useState('');
   const [status, setStatus] = useState('active');
 
   // Modal uploading state
@@ -87,9 +87,9 @@ export default function VtoMastersView() {
     setSelectedPart(partKey);
     setSelectedMaster(currentMaster || null);
     setLightUrl(currentMaster?.lightImage?.url || '');
-    setLightPublicId(currentMaster?.lightImage?.key || '');
+    setLightKey(currentMaster?.lightImage?.key || '');
     setDarkUrl(currentMaster?.darkImage?.url || '');
-    setDarkPublicId(currentMaster?.darkImage?.key || '');
+    setDarkKey(currentMaster?.darkImage?.key || '');
     setStatus(currentMaster?.status || 'active');
     setIsModalOpen(true);
   };
@@ -142,7 +142,7 @@ export default function VtoMastersView() {
       setLightProgress(0);
       const res = await uploadWithPresignedUrl(file, 'vto', setLightProgress);
       setLightUrl(res.fileUrl);
-      setLightPublicId(res.key || file.name);
+      setLightKey(res.key || file.name);
       toast.success('Light Tone asset uploaded');
     } catch (err) {
       console.error('Light upload error:', err);
@@ -161,7 +161,7 @@ export default function VtoMastersView() {
       setDarkProgress(0);
       const res = await uploadWithPresignedUrl(file, 'vto', setDarkProgress);
       setDarkUrl(res.fileUrl);
-      setDarkPublicId(res.key || file.name);
+      setDarkKey(res.key || file.name);
       toast.success('Dark Tone asset uploaded');
     } catch (err) {
       console.error('Dark upload error:', err);
@@ -181,11 +181,11 @@ export default function VtoMastersView() {
         bodyPart: selectedPart,
         lightImage: {
           url: lightUrl,
-          key: lightPublicId || '',
+          key: lightKey || '',
         },
         darkImage: {
           url: darkUrl,
-          key: darkPublicId || '',
+          key: darkKey || '',
         },
         status,
       };
@@ -516,7 +516,7 @@ export default function VtoMastersView() {
                           type="button"
                           onClick={() => {
                             setLightUrl('');
-                            setLightPublicId('');
+                            setLightKey('');
                           }}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg transition-colors border border-rose-200 cursor-pointer"
                         >
@@ -583,7 +583,7 @@ export default function VtoMastersView() {
                           type="button"
                           onClick={() => {
                             setDarkUrl('');
-                            setDarkPublicId('');
+                            setDarkKey('');
                           }}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg transition-colors border border-rose-200 cursor-pointer"
                         >

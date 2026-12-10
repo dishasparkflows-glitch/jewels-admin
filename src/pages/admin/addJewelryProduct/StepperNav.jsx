@@ -58,9 +58,9 @@ export default function StepperNav() {
                   : `Add ${isSilverProduct ? 'Silver' : 'Jewelry'} Product`}
               </h1>
               {(basicDetails.isOrnate || productRecord?.isOrnate) && (
-                (productRecord?.ornate?.barcode || productRecord?.barcode || ornate?.barcode) ? (
+                (productRecord?.ornate?.barcode || ornate?.barcode) ? (
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-[#faf5ee] text-[#8b6f4e] border border-[#ebdcc9]">
-                    Barcode: {productRecord?.ornate?.barcode || productRecord?.barcode || ornate?.barcode}
+                    Barcode: {productRecord?.ornate?.barcode || ornate?.barcode}
                   </span>
                 ) : (productRecord?.ornate?.tagNo || ornate?.tagNo) ? (
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-[#faf5ee] text-[#8b6f4e] border border-[#ebdcc9]">
@@ -73,8 +73,8 @@ export default function StepperNav() {
               {basicDetails.isOrnate || productRecord?.isOrnate ? (
                 <>
                   ERP SKU: <span className="font-mono text-stone-800 font-semibold">{productRecord?.ornate?.tagNo || ornate?.tagNo || '—'}</span>
-                  {(productRecord?.ornate?.barcode || productRecord?.barcode || ornate?.barcode) && (
-                    <> &bull; Barcode: <span className="font-mono text-stone-800 font-semibold">{productRecord?.ornate?.barcode || productRecord?.barcode || ornate?.barcode}</span></>
+                  {(productRecord?.ornate?.barcode || ornate?.barcode) && (
+                    <> &bull; Barcode: <span className="font-mono text-stone-800 font-semibold">{productRecord?.ornate?.barcode || ornate?.barcode}</span></>
                   )}
                 </>
               ) : (

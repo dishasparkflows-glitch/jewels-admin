@@ -185,10 +185,10 @@ export default function DiamondPricingMasterView() {
 
         const formatted = Array.isArray(items)
           ? items.map((doc) => {
-              const sName = doc.diamondShapeId?.name || doc.diamondShape || '';
-              const cName = doc.diamondColorId?.name || doc.diamondColor || '';
-              const clName = doc.diamondClarityId?.name || doc.diamondClarity || '';
-              const tName = doc.diamondTypeId?.name || doc.diamondType || activeType;
+              const sName = doc.diamondShapeId?.name || '';
+              const cName = doc.diamondColorId?.name || '';
+              const clName = doc.diamondClarityId?.name || '';
+              const tName = doc.diamondTypeId?.name || activeType;
 
               return {
                 _id: doc._id || doc.id,
@@ -464,20 +464,7 @@ export default function DiamondPricingMasterView() {
         };
       });
 
-      // Try bulk save endpoint first
-      try {
-        await api.post(`${endpoint}/bulk`, { items: payloadItems });
-      } catch (bulkErr) {
-        console.warn('Bulk endpoint fallback to individual creates/updates:', bulkErr);
-        // Fallback: update existing and create new
-        await Promise.allSettled(
-          payloadItems.map((item) =>
-            item._id
-              ? api.put(`${endpoint}/${item._id}`, item)
-              : api.post(endpoint, item)
-          )
-        );
-      }
+      await api.post(`${endpoint}/bulk`, { items: payloadItems });
 
       toast.success(`${activeTab === 'center' ? 'Center' : 'Side'} Diamond Pricing Master saved successfully!`);
       fetchPrices(currentPage, pageSize, { silent: true });

@@ -288,11 +288,11 @@ export default function MoveProductModal({
                     Tag: <strong className="text-stone-700">{firstProduct.ornate.tagNo}</strong>
                   </span>
                 )}
-                {(firstProduct?.ornate?.barcode || firstProduct?.barcode) && (
+                {firstProduct?.ornate?.barcode && (
                   <span>
                     Barcode:{' '}
                     <strong className="text-[#8b6f4e]">
-                      {firstProduct.ornate?.barcode || firstProduct.barcode}
+                      {firstProduct.ornate.barcode}
                     </strong>
                   </span>
                 )}
@@ -405,8 +405,8 @@ export default function MoveProductModal({
                         <p className="text-xs font-bold text-stone-900 truncate" title={autoName}>
                           {autoName}
                         </p>
-                        <p className="text-[10px] text-stone-500 font-mono truncate" title={`Tag: ${p.ornate?.tagNo || '—'} · Barcode: ${p.ornate?.barcode || p.barcode || '—'}`}>
-                          Tag: <span className="font-semibold text-stone-700">{p.ornate?.tagNo || '—'}</span> · Barcode: <span className="font-semibold text-[#8b6f4e]">{p.ornate?.barcode || p.barcode || '—'}</span>
+                        <p className="text-[10px] text-stone-500 font-mono truncate" title={`Tag: ${p.ornate?.tagNo || '—'} · Barcode: ${p.ornate?.barcode || '—'}`}>
+                          Tag: <span className="font-semibold text-stone-700">{p.ornate?.tagNo || '—'}</span> · Barcode: <span className="font-semibold text-[#8b6f4e]">{p.ornate?.barcode || '—'}</span>
                         </p>
                       </div>
                       <span className="text-[10px] font-bold text-[#8b6f4e] bg-[#8b6f4e]/10 border border-[#8b6f4e]/20 px-2 py-0.5 rounded-md shrink-0">

@@ -133,7 +133,7 @@ const DynamicModuleView = () => {
   };
 
   const formatCreatedAtParts = (row) => {
-    const raw = row?.meta?.createdAt || row?.createdAt;
+    const raw = row?.meta?.createdAt;
     if (!raw) return null;
     const d = new Date(raw);
     if (Number.isNaN(d.getTime())) return null;
@@ -746,7 +746,7 @@ const DynamicModuleView = () => {
               _id: b._id,
               title: (b.title || '').trim(),
               image: {
-                url: (typeof b.image === 'object' ? b.image?.url : b.image || b.imageUrl || '') || '',
+                url: (typeof b.image === 'object' ? b.image?.url : b.image || '') || '',
                 key: (typeof b.image === 'object' ? b.image?.key : b.key || '') || '',
               },
               order: Number(b.order ?? idx + 1),
@@ -802,12 +802,6 @@ const DynamicModuleView = () => {
             stockQty: Number(formData.stockQty) || 0,
             ...(formData.ornate || {}),
           },
-          title,
-          sku,
-          slug,
-          price: mrp,
-          salePrice,
-          displayPrice,
           productType,
           isOrnate,
         };
@@ -978,13 +972,6 @@ const DynamicModuleView = () => {
       const u = typeof first === 'string' ? first : first?.url;
       if (isValidMediaUrl(u)) return u;
     }
-    if (isValidMediaUrl(row.ornate?.firstPhoto)) return row.ornate.firstPhoto;
-    if (Array.isArray(row.ornateImages) && row.ornateImages.length > 0) {
-      const first = row.ornateImages[0];
-      const u = typeof first === 'string' ? first : first?.url;
-      if (isValidMediaUrl(u)) return u;
-    }
-    // 2. Color images (catalog products)
     if (Array.isArray(row.colorImages) && row.colorImages.length > 0) {
       for (const col of row.colorImages) {
         if (Array.isArray(col?.images) && col.images.length > 0) {
@@ -1000,7 +987,6 @@ const DynamicModuleView = () => {
     // 3. metalColors
     if (Array.isArray(row.metalColors) && row.metalColors.length > 0) {
       for (const mc of row.metalColors) {
-        if (isValidMediaUrl(mc?.firstPhoto)) return mc.firstPhoto;
         if (Array.isArray(mc?.images) && mc.images.length > 0) {
           const u = typeof mc.images[0] === 'string' ? mc.images[0] : mc.images[0]?.url;
           if (isValidMediaUrl(u)) return u;
@@ -1014,17 +1000,9 @@ const DynamicModuleView = () => {
         if (isValidMediaUrl(u)) return u;
       }
     }
-    // 5. media gallery
-    if (Array.isArray(row.media?.gallery)) {
-      for (const g of row.media.gallery) {
-        const u = typeof g === 'string' ? g : g?.url;
-        if (isValidMediaUrl(u)) return u;
-      }
-    }
-    // 6. standard fallbacks (image, banner, lightImage, icon)
+    // 5. standard fallbacks (image, banner, lightImage, icon)
     if (isValidMediaUrl(row.image?.url)) return row.image.url;
     if (typeof row.image === 'string' && isValidMediaUrl(row.image)) return row.image;
-    if (isValidMediaUrl(row.imageUrl)) return row.imageUrl;
     if (isValidMediaUrl(row.banner?.url)) return row.banner.url;
     if (typeof row.banner === 'string' && isValidMediaUrl(row.banner)) return row.banner;
     if (isValidMediaUrl(row.lightImage?.url)) return row.lightImage.url;
@@ -1041,8 +1019,8 @@ const DynamicModuleView = () => {
     const rowId = row._id || row.id;
     if (!rowId) return;
 
-    const currentWeb = row.inweb !== false && row.visibility?.web !== false;
-    const currentApp = row.inapp !== false && row.visibility?.app !== false;
+    const currentWeb = row.visibility?.web !== false;
+    const currentApp = row.visibility?.app !== false;
 
     const nextWeb = platform === 'web' ? !currentWeb : currentWeb;
     const nextApp = platform === 'app' ? !currentApp : currentApp;
@@ -1054,8 +1032,6 @@ const DynamicModuleView = () => {
         if (id === rowId) {
           return {
             ...item,
-            inweb: nextWeb,
-            inapp: nextApp,
             visibility: {
               ...(item.visibility || {}),
               web: nextWeb,
@@ -1090,8 +1066,6 @@ const DynamicModuleView = () => {
           if (id === rowId) {
             return {
               ...item,
-              inweb: currentWeb,
-              inapp: currentApp,
               visibility: {
                 ...(item.visibility || {}),
                 web: currentWeb,
@@ -1378,8 +1352,8 @@ const DynamicModuleView = () => {
                     !row.icon.startsWith('/');
                   const rawThumb = getRowThumbnail(row);
                   const thumbUrl = getMediaUrl(rawThumb);
-                  const isWebVisible = row.inweb !== false && row.visibility?.web !== false;
-                  const isAppVisible = row.inapp !== false && row.visibility?.app !== false;
+                  const isWebVisible = row.visibility?.web !== false;
+                  const isAppVisible = row.visibility?.app !== false;
                   const skuCode =
                     row.basicInfo?.sku ||
                     row.ornate?.tagNo ||
@@ -1590,8 +1564,8 @@ const DynamicModuleView = () => {
                     const rawThumb = getRowThumbnail(row);
                     const thumbUrl = getMediaUrl(rawThumb);
 
-                    const isWebVisible = row.inweb !== false && row.visibility?.web !== false;
-                    const isAppVisible = row.inapp !== false && row.visibility?.app !== false;
+                    const isWebVisible = row.visibility?.web !== false;
+                    const isAppVisible = row.visibility?.app !== false;
 
                     const skuCode =
                       row.basicInfo?.sku ||
@@ -2169,9 +2143,6 @@ const DynamicModuleView = () => {
                           <h4 className="text-sm font-bold text-stone-900 leading-tight">
                             General Information
                           </h4>
-                          <p className="text-xs text-stone-500 mt-0.5">
-                            Set the category name, type, storefront ordering, and visibility status.
-                          </p>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-start">
@@ -2621,7 +2592,6 @@ const DynamicModuleView = () => {
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                             {formData.promoBanners.map((banner, index) => {
                               const bannerImg =
-                                banner.imageUrl ||
                                 (typeof banner.image === 'object' ? banner.image?.url : banner.image) ||
                                 '';
                               const isUploadingThis = uploadingBannerIndex === index;
@@ -2650,7 +2620,7 @@ const DynamicModuleView = () => {
                                     <div
                                       onClick={() => {
                                         const allPromoUrls = formData.promoBanners
-                                          .map((b) => getMediaUrl(b.imageUrl || (typeof b.image === 'object' ? b.image?.url : b.image) || ''))
+                                          .map((b) => getMediaUrl((typeof b.image === 'object' ? b.image?.url : b.image) || ''))
                                           .filter(Boolean);
                                         openImagePreview(getMediaUrl(bannerImg), {
                                           title: `Promo Banner: ${banner.title || 'Untitled'}`,
@@ -3397,12 +3367,12 @@ const DynamicModuleView = () => {
                 <div className="flex justify-between items-center pb-2 border-b border-stone-200/50">
                   <span className="text-stone-400 font-medium">Web Visibility</span>
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${viewingRecord.inweb !== false && viewingRecord.visibility?.web !== false
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${viewingRecord.visibility?.web !== false
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : 'bg-stone-100 text-stone-500 border-stone-200'
                       }`}
                   >
-                    🌐 {viewingRecord.inweb !== false && viewingRecord.visibility?.web !== false ? 'Visible on Web' : 'Hidden from Web'}
+                    🌐 {viewingRecord.visibility?.web !== false ? 'Visible on Web' : 'Hidden from Web'}
                   </span>
                 </div>
               )}
@@ -3412,12 +3382,12 @@ const DynamicModuleView = () => {
                 <div className="flex justify-between items-center pb-2 border-b border-stone-200/50">
                   <span className="text-stone-400 font-medium">App Visibility</span>
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${viewingRecord.inapp !== false && viewingRecord.visibility?.app !== false
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${viewingRecord.visibility?.app !== false
                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                         : 'bg-stone-100 text-stone-500 border-stone-200'
                       }`}
                   >
-                    📱 {viewingRecord.inapp !== false && viewingRecord.visibility?.app !== false ? 'Visible in App' : 'Hidden from App'}
+                    📱 {viewingRecord.visibility?.app !== false ? 'Visible in App' : 'Hidden from App'}
                   </span>
                 </div>
               )}
@@ -3746,11 +3716,11 @@ const DynamicModuleView = () => {
               })}
 
               {/* Timestamps */}
-              {(viewingRecord.createdAt || viewingRecord.meta?.createdAt) && (
+              {viewingRecord.meta?.createdAt && (
                 <div className="flex justify-between items-center pb-1">
                   <span className="text-stone-400 font-medium">Created On</span>
                   <span className="font-medium text-stone-600">
-                    {new Date(viewingRecord.createdAt || viewingRecord.meta?.createdAt).toLocaleDateString('en-IN', {
+                    {new Date(viewingRecord.meta.createdAt).toLocaleDateString('en-IN', {
                       day: '2-digit',
                       month: 'short',
                       year: 'numeric',
@@ -3761,11 +3731,11 @@ const DynamicModuleView = () => {
                 </div>
               )}
 
-              {(viewingRecord.updatedAt || viewingRecord.meta?.updatedAt) && (
+              {viewingRecord.meta?.updatedAt && (
                 <div className="flex justify-between items-center">
                   <span className="text-stone-400 font-medium">Last Updated</span>
                   <span className="font-medium text-stone-600">
-                    {new Date(viewingRecord.updatedAt || viewingRecord.meta?.updatedAt).toLocaleDateString('en-IN', {
+                    {new Date(viewingRecord.meta.updatedAt).toLocaleDateString('en-IN', {
                       day: '2-digit',
                       month: 'short',
                       year: 'numeric',

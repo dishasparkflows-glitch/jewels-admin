@@ -3,7 +3,6 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   HiOutlinePlus,
   HiOutlineSearch,
-  HiOutlineColorSwatch,
   HiOutlineTrash,
   HiOutlineX,
   HiOutlinePhotograph,
@@ -12,7 +11,6 @@ import {
   HiOutlineArrowDown,
   HiOutlineEye,
   HiOutlineGift,
-  HiOutlineMenuAlt4,
   HiOutlineLink,
   HiOutlineInformationCircle,
 } from 'react-icons/hi';
@@ -73,7 +71,7 @@ export default function CelebrateGiftsView() {
   const [imageUrl, setImageUrl] = useState('');
   const [themeId, setThemeId] = useState('');
   const [pendingThemeImages, setPendingThemeImages] = useState({});
-  const [imagePublicId, setImagePublicId] = useState('');
+  const [imageKey, setImageKey] = useState('');
   const [status, setStatus] = useState('active');
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
@@ -104,7 +102,7 @@ export default function CelebrateGiftsView() {
     const chosenKey = item.image?.key || item.key || '';
     if (chosenUrl) {
       setImageUrl(chosenUrl);
-      setImagePublicId(chosenKey);
+      setImageKey(chosenKey);
       if (item.themeId && !themeId) {
         setThemeId(item.themeId);
       }
@@ -284,7 +282,7 @@ export default function CelebrateGiftsView() {
     setImageUrl('');
     setThemeId('');
     setPendingThemeImages({});
-    setImagePublicId('');
+    setImageKey('');
     setStatus('active');
     setSelectedProducts([]);
     setIsModalOpen(true);
@@ -323,7 +321,7 @@ export default function CelebrateGiftsView() {
     setImageUrl(item.image?.url || '');
     setThemeId(item.themeId?._id || item.themeId || '');
     setPendingThemeImages({});
-    setImagePublicId(item.image?.key || '');
+    setImageKey(item.image?.key || '');
     setStatus(item.status || 'active');
     const loadedProducts = Array.isArray(item.products) && item.products.length > 0
       ? item.products
@@ -414,7 +412,7 @@ export default function CelebrateGiftsView() {
         menuItemIds: Array.isArray(menuItemIds) ? menuItemIds : [],
         image: imageUrl ? {
           url: imageUrl,
-          key: imagePublicId || '',
+          key: imageKey || '',
         } : null,
         status,
         productIds: selectedProducts.map((p) => String(p._id || p.id || p.productId || p)),
@@ -694,7 +692,7 @@ export default function CelebrateGiftsView() {
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 text-[11px] text-stone-500">
                   <span><strong className="text-stone-800">{productCount}</strong> products</span>
-                  <span>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
+                  <span>{item.meta?.createdAt ? new Date(item.meta.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
                 </div>
               </div>
             );

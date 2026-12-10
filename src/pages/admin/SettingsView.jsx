@@ -385,7 +385,6 @@ export default function SettingsView() {
       }
 
       const bDetails = data.businessDetails || {};
-      const legacyBank = data.bankDetails || {};
       setBusinessForm({
         companyName: bDetails.companyName ?? '',
         emailAddress: bDetails.emailAddress ?? '',
@@ -400,9 +399,9 @@ export default function SettingsView() {
         manufacturer: bDetails.manufacturer ?? '',
         countryOfOrigin: bDetails.countryOfOrigin ?? '',
         certificateImageUrl: data.certificateImage?.url ?? '',
-        bankName: bDetails.bankName ?? legacyBank.bankName ?? '',
-        bankAccountNumber: bDetails.bankAccountNumber ?? legacyBank.bankAccountNumber ?? '',
-        ifscCode: bDetails.ifscCode ?? legacyBank.ifscCode ?? '',
+        bankName: bDetails.bankName ?? '',
+        bankAccountNumber: bDetails.bankAccountNumber ?? '',
+        ifscCode: bDetails.ifscCode ?? '',
         paymentProvider: data.paymentProvider ?? 'razorpay',
       });
 
@@ -449,7 +448,6 @@ export default function SettingsView() {
     // Reset forms to saved settings on cancel
     if (settings) {
       const bDetails = settings.businessDetails || {};
-      const legacyBank = settings.bankDetails || {};
       setBusinessForm({
         companyName: bDetails.companyName ?? '',
         emailAddress: bDetails.emailAddress ?? '',
@@ -457,16 +455,16 @@ export default function SettingsView() {
         storeAddress: bDetails.storeAddress ?? '',
         gstCode: bDetails.gstCode ?? '',
         panCode: bDetails.panCode ?? '',
-        playStoreUrl: bDetails.playStoreUrl ?? settings.playStoreUrl ?? '',
-        appStoreUrl: bDetails.appStoreUrl ?? settings.appStoreUrl ?? '',
-        googleReviewUrl: bDetails.googleReviewUrl ?? settings.googleReviewUrl ?? '',
-        trustpilotReviewUrl: bDetails.trustpilotReviewUrl ?? settings.trustpilotReviewUrl ?? '',
+        playStoreUrl: bDetails.playStoreUrl ?? '',
+        appStoreUrl: bDetails.appStoreUrl ?? '',
+        googleReviewUrl: bDetails.googleReviewUrl ?? '',
+        trustpilotReviewUrl: bDetails.trustpilotReviewUrl ?? '',
         manufacturer: bDetails.manufacturer ?? '',
         countryOfOrigin: bDetails.countryOfOrigin ?? '',
         certificateImageUrl: settings.certificateImage?.url ?? '',
-        bankName: bDetails.bankName ?? legacyBank.bankName ?? '',
-        bankAccountNumber: bDetails.bankAccountNumber ?? legacyBank.bankAccountNumber ?? '',
-        ifscCode: bDetails.ifscCode ?? legacyBank.ifscCode ?? '',
+        bankName: bDetails.bankName ?? '',
+        bankAccountNumber: bDetails.bankAccountNumber ?? '',
+        ifscCode: bDetails.ifscCode ?? '',
         paymentProvider: settings.paymentProvider ?? 'razorpay',
       });
       setTrustBadges(Array.isArray(settings.trustBadges) ? settings.trustBadges : []);
@@ -660,8 +658,6 @@ export default function SettingsView() {
           bankAccountNumber: businessForm.bankAccountNumber,
           ifscCode: businessForm.ifscCode,
         },
-        playStoreUrl: businessForm.playStoreUrl,
-        appStoreUrl: businessForm.appStoreUrl,
         paymentProvider: businessForm.paymentProvider || 'razorpay',
         certificateImage: {
           url: businessForm.certificateImageUrl,

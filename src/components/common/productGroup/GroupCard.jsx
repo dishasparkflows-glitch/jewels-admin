@@ -25,7 +25,6 @@ const getProductImageUrl = (p) => {
     const img = p.colorImages[0].images[0];
     return typeof img === 'string' ? img : img.url;
   }
-  if (p.media?.gallery?.[0]?.url) return p.media.gallery[0].url;
   return null;
 };
 
@@ -53,7 +52,6 @@ export default function GroupCard({
     (!group.products || group.products.length === 0) &&
     productCount === 0;
   const imageUrl =
-    group.imageUrl ||
     group.firstProductImage ||
     getProductImageUrl(group.representative) ||
     getProductImageUrl(group.firstProduct);
@@ -64,15 +62,12 @@ export default function GroupCard({
   };
 
   const salePrice = Number(
-    group.salePrice ??
     group.representative?.pricing?.salePrice ??
     group.firstProduct?.pricing?.salePrice ??
-    group.representativePrice ??
     group.minPrice ??
     0
   );
   const mrp = Number(
-    group.mrp ??
     group.representative?.pricing?.mrp ??
     group.firstProduct?.pricing?.mrp ??
     0

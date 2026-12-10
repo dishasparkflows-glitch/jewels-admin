@@ -40,8 +40,8 @@ import ProductStepFooter from '../../components/common/ProductStepFooter';
 
 const buildColorOption = (item = {}) => {
   const name = item.name || '';
-  const hex = item.colorCode || item.hex || '';
-  const border = item.colorCodeEnd || item.border || hex;
+  const hex = item.colorCode || '';
+  const border = item.colorCodeEnd || hex;
 
   return {
     id: item._id || item.id,
@@ -169,7 +169,7 @@ export default function OrnateProductEdit() {
       .filter((b) => b && (b._id || b.id || b.title))
       .map((b) => {
         const bannerId = String(b._id || b.id || b.title);
-        const imgUrl = b.image?.url || b.imageUrl || (typeof b.image === 'string' ? b.image : '');
+        const imgUrl = b.image?.url || (typeof b.image === 'string' ? b.image : '');
         return {
           value: bannerId,
           label: b.title,
@@ -398,8 +398,8 @@ export default function OrnateProductEdit() {
             })(),
             status: product.status || 'draft',
             stockStatus: product.stockStatus || '',
-            showInApp: product.visibility?.app !== false && product.inapp !== false,
-            showOnWeb: product.visibility?.web !== false && product.inweb !== false,
+            showInApp: product.visibility?.app !== false,
+            showOnWeb: product.visibility?.web !== false,
             description: product.basicInfo?.description || '',
             soldCount: product.demoMetrics?.soldCount ?? '',
             reviewCount: product.demoMetrics?.reviewCount ?? '',
@@ -407,7 +407,7 @@ export default function OrnateProductEdit() {
 
           // Populate Pricing
           const ornateVal = Number(
-            product.pricing?.ornatePrice ?? product.ornatePrice ?? product.ornate?.price ?? product.ornate?.goldAmt ?? 0
+            product.pricing?.ornatePrice ?? product.ornate?.goldAmt ?? 0
           );
           const rawCost = product.pricing?.costPrice;
           const cost = Number(
@@ -416,7 +416,7 @@ export default function OrnateProductEdit() {
               : (product.isOrnate ? ornateVal : 0)
           );
           const markup = Number(product.pricing?.markupPercentage ?? 0);
-          const rawCalc = product.pricing?.calculatedPrice ?? product.calculatedPrice;
+          const rawCalc = product.pricing?.calculatedPrice;
           const calcPrice = Number(
             rawCalc !== undefined && rawCalc !== null && rawCalc !== '' && Number(rawCalc) > 0
               ? rawCalc
@@ -436,16 +436,13 @@ export default function OrnateProductEdit() {
           });
 
           // Populate Colors
-          if (Array.isArray(product.metalColors) && product.metalColors.length > 0) {
-            const colorNames = product.metalColors.map((mc) => {
+          if (Array.isArray(product.metalColorIds) && product.metalColorIds.length > 0) {
+            const colorNames = product.metalColorIds.map((mc) => {
               if (typeof mc === 'object' && mc !== null) return mc.name;
               const found = colorOptions.find((co) => co.id === mc || co.name?.toLowerCase() === String(mc).toLowerCase());
               return found?.name || mc;
             });
             setSelectedColors(colorNames.filter(Boolean));
-          } else if (product.color) {
-            const found = colorOptions.find((co) => co.id === product.color || co.name?.toLowerCase() === String(product.color).toLowerCase());
-            setSelectedColors([found?.name || product.color]);
           }
 
           // Populate Variant Media from colorImages if available
@@ -455,11 +452,7 @@ export default function OrnateProductEdit() {
             product.colorImages.forEach((ci) => {
               let colorName =
                 ci.metalColorId?.name ||
-                ci.metalColor?.name ||
-                ci.metalColorName ||
-                ci.colorName ||
-                (typeof ci.metalColorId === 'string' ? ci.metalColorId : '') ||
-                (typeof ci.metalColor === 'string' ? ci.metalColor : '');
+                (typeof ci.metalColorId === 'string' ? ci.metalColorId : '');
               if (colorName?.toUpperCase() === 'SILVER') colorName = 'Silver';
               if (!ci.metalColorId && (!colorName || colorName.toLowerCase() === 'general' || colorName.toLowerCase() === 'default' || colorName.toLowerCase() === 'standard')) {
                 colorName = 'General';
@@ -493,10 +486,10 @@ export default function OrnateProductEdit() {
 
           // Populate Weights & Purities
           setWeights({
-            grossWeight: Number(product.grossWt ?? product.specifications?.grossWeight ?? 0),
-            netWeight: Number(product.specifications?.metalWeight ?? product.netWt ?? product.specifications?.netWeight ?? 0),
-            purity: Number(product.purity ?? product.specifications?.metalPurity ?? 0),
-            caratCategory: product.carat || product.specifications?.caratCategory || '',
+            grossWeight: 0,
+            netWeight: Number(product.specifications?.metalWeight ?? 0),
+            purity: 0,
+            caratCategory: product.carat || product.ornate?.carat || '',
           });
 
           // Populate Classification & ERP Details
@@ -504,14 +497,14 @@ export default function OrnateProductEdit() {
             customGroupName: product.ornate?.customGroupName || '',
             itemName: product.ornate?.itemCode || product.basicInfo?.title || '',
             groupName: product.ornate?.groupName || '',
-            varietyName: product.varietyName || '',
+            varietyName: '',
             metalName: product.ornate?.metalName || '',
             uniqueLabelId: product.ornate?.itemCode || '',
             barcodeNumber: product.ornate?.barcode || '',
             labelNumber: product.ornate?.tagNo || '',
-            remark: product.ornate?.remark || product.basicInfo?.remark || '',
+            remark: product.ornate?.remark || '',
             companyCode: product.ornate?.companyCode || '',
-            carat: product.ornate?.carat || product.specifications?.caratCategory || '',
+            carat: product.ornate?.carat || '',
           });
 
           // Populate Images
@@ -869,28 +862,6 @@ export default function OrnateProductEdit() {
         isOrnate: true,
         productType: 'silver',
 
-        // Weights
-        grossWt: Number(weights.grossWeight) || 0,
-        netWt: Number(weights.netWeight) || 0,
-        purity: Number(weights.purity) || 0,
-        carat: weights.caratCategory || '',
-
-        // ERP Details
-        customGroupName: erpDetails.customGroupName || '',
-        itemName: erpDetails.itemName || baseInfo.title,
-        groupName: erpDetails.groupName || '',
-        varietyName: erpDetails.varietyName || '',
-        uniqueLabelID: erpDetails.uniqueLabelId || '',
-        barcodeNo: erpDetails.barcodeNumber || '',
-        barcode: erpDetails.barcodeNumber || '',
-        labelNo: erpDetails.labelNumber || '',
-
-        // Images
-        ornateImages: ornateImages.map((img) => ({
-          url: img.url,
-          mediaType: 'image',
-        })),
-
         // Care & Specs
         descriptionSections: careSections
           .filter((s) => s.header.trim() || s.description.trim())
@@ -916,7 +887,6 @@ export default function OrnateProductEdit() {
         },
 
         // Color variants
-        color: selectedColors.find((c) => c !== 'General') || selectedColors[0] || undefined,
         metalColorIds: selectedColors
           .map((cName) => {
             const matched = colorOptions.find((co) => co.name?.toLowerCase() === cName?.toLowerCase());
@@ -932,7 +902,6 @@ export default function OrnateProductEdit() {
           return {
             status: vData.status ?? 'active',
             metalColorId: matched?.id || undefined,
-            metalColorName: matched ? cName : undefined,
             variantIcon: vData.swatchIcon ? { url: vData.swatchIcon } : undefined,
             images: (vData.media || []).map((m) => ({
               url: typeof m === 'string' ? m : m.url,
@@ -979,7 +948,6 @@ export default function OrnateProductEdit() {
             mediaType: 'image',
           })),
         },
-        remark: erpDetails.remark || '',
       };
 
       if (isEditMode) {

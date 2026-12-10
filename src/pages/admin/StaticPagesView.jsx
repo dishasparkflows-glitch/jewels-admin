@@ -375,7 +375,7 @@ export default function StaticPagesView() {
     window.open(buildStorefrontUrl(slug), '_blank', 'noopener,noreferrer');
   };
   const formatPageDateParts = (page) =>
-    formatDateParts(page?.meta?.updatedAt || page?.updatedAt || page?.meta?.createdAt || page?.createdAt);
+    formatDateParts(page?.meta?.updatedAt || page?.meta?.createdAt);
 
   const isFaqPage =
     /faq/i.test(formData.slug || '') ||

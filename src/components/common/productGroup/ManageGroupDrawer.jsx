@@ -34,7 +34,7 @@ import { getProductImage } from '../../../utils/imageUrl';
 const renderStatusBadge = (p) => <StatusBadge status={p.status || 'draft'} size="xs" />;
 
 const renderStockStatusBadge = (p) => {
-  const isSold = p.stockStatus === 'Sold' || p.status === 'sold';
+  const isSold = p.stockStatus === 'Sold' || p.stockStatus === 'Out of Stock';
   const stock = isSold ? 'sold' : (p.stockStatus || 'in_stock');
   return <StatusBadge status={stock} size="xs" />;
 };
@@ -270,8 +270,7 @@ export default function ManageGroupDrawer({
     return products.filter((p) => {
       const isOutOrSold =
         p.stockStatus === 'Sold' ||
-        p.stockStatus === 'Out of Stock' ||
-        p.status === 'sold';
+        p.stockStatus === 'Out of Stock';
       return !isOutOrSold;
     });
   }, [products]);
@@ -901,7 +900,7 @@ export default function ManageGroupDrawer({
                                   Tag: <span className="font-semibold text-stone-900">{p.ornate?.tagNo || '—'}</span>
                                 </p>
                                 <p className="font-mono text-stone-700 truncate">
-                                  Barcode: <span className="font-semibold text-stone-900">{p.ornate?.barcode || p.barcode || '—'}</span>
+                                  Barcode: <span className="font-semibold text-stone-900">{p.ornate?.barcode || '—'}</span>
                                 </p>
                               </div>
                               <div>
@@ -910,7 +909,7 @@ export default function ManageGroupDrawer({
                                   {money(p.pricing?.salePrice || p.pricing?.mrp)}
                                 </p>
                                 <p className="text-stone-500">
-                                  {p.specifications?.metalWeight ?? p.ornate?.netWt ?? '—'} g
+                                  {p.specifications?.metalWeight ?? '—'} g
                                 </p>
                               </div>
                             </div>
@@ -1049,10 +1048,10 @@ export default function ManageGroupDrawer({
                                   </td>
                                   <td className="p-3 font-mono text-[11px]">
                                     <p className="text-stone-700">Tag: <span className="font-semibold text-stone-900">{p.ornate?.tagNo || '—'}</span></p>
-                                    <p className="text-stone-700 text-[11px]">Barcode: <span className="font-semibold text-stone-900">{p.ornate?.barcode || p.barcode || '—'}</span></p>
+                                    <p className="text-stone-700 text-[11px]">Barcode: <span className="font-semibold text-stone-900">{p.ornate?.barcode || '—'}</span></p>
                                   </td>
                                   <td className="p-3 text-stone-600">
-                                    {p.specifications?.metalWeight ?? p.ornate?.netWt ?? '—'} g
+                                    {p.specifications?.metalWeight ?? '—'} g
                                   </td>
                                   <td className="p-3 font-bold text-stone-900">
                                     {money(p.pricing?.salePrice || p.pricing?.mrp)}
@@ -1195,7 +1194,7 @@ export default function ManageGroupDrawer({
                                   Tag: <span className="font-semibold text-stone-900">{p.ornate?.tagNo || '—'}</span>
                                 </p>
                                 <p className="truncate text-stone-700" title={`Barcode: ${p.ornate?.barcode || '—'}`}>
-                                  Barcode: <span className="font-semibold text-stone-900">{p.ornate?.barcode || p.barcode || '—'}</span>
+                                  Barcode: <span className="font-semibold text-stone-900">{p.ornate?.barcode || '—'}</span>
                                 </p>
                               </div>
                             </div>

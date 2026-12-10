@@ -785,10 +785,10 @@ export default function OrdersView() {
                                 {orderNo}
                               </span>
                             </div>
-                            {(ord.meta?.createdAt || ord.createdAt) && (
+                            {ord.meta?.createdAt && (
                               <p className="text-[10.5px] text-stone-500 flex items-center gap-1">
                                 <HiOutlineClock className="w-3 h-3 text-stone-400 shrink-0" />
-                                <span>{formatOrderDate(ord.meta?.createdAt || ord.createdAt)}</span>
+                                <span>{formatOrderDate(ord.meta.createdAt)}</span>
                               </p>
                             )}
                           </div>
@@ -843,7 +843,7 @@ export default function OrdersView() {
                         </div>
                         <div className="text-right shrink-0">
                           <div className="font-bold text-sm text-stone-900">
-                            ₹{formatOrderAmount(ord.pricing?.total ?? ord.totalAmount ?? 0)}
+                            ₹{formatOrderAmount(ord.pricing?.total ?? 0)}
                           </div>
                           <div className="flex items-center justify-end gap-1 mt-0.5">
                             <span className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">
@@ -1028,10 +1028,10 @@ export default function OrdersView() {
                             <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded-md inline-block">
                               {orderNo}
                             </span>
-                            {(ord.meta?.createdAt || ord.createdAt) && (
+                            {ord.meta?.createdAt && (
                               <div className="text-[11px] text-stone-500 font-medium flex items-center gap-1">
                                 <HiOutlineClock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                                <span>{formatOrderDate(ord.meta?.createdAt || ord.createdAt)}</span>
+                                <span>{formatOrderDate(ord.meta.createdAt)}</span>
                               </div>
                             )}
                           </div>
@@ -1121,7 +1121,7 @@ export default function OrdersView() {
                         <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
                           <div className="space-y-1">
                             <div className="font-bold text-[13.5px] text-stone-900 tabular-nums">
-                              ₹{formatOrderAmount(ord.pricing?.total ?? ord.totalAmount ?? 0)}
+                              ₹{formatOrderAmount(ord.pricing?.total ?? 0)}
                             </div>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span
@@ -1341,7 +1341,7 @@ export default function OrdersView() {
                   {viewingOrder.orderStatus || viewingOrder.status || 'Pending'}
                 </span>
                 <span className="text-[11px] text-stone-500 font-medium sm:border-l sm:border-stone-200 sm:pl-2.5 truncate">
-                  Placed on {formatOrderDate(viewingOrder.meta?.createdAt || viewingOrder.createdAt)}
+                  Placed on {formatOrderDate(viewingOrder.meta?.createdAt)}
                 </span>
               </div>
 
@@ -1595,7 +1595,7 @@ export default function OrdersView() {
                 <div className="mt-1 rounded-xl border border-[#e5d8c5] bg-gradient-to-r from-[#f8f3eb] to-[#f3eadc] px-3.5 py-2.5 flex justify-between items-center font-bold text-sm text-stone-900">
                   <span>Total Paid</span>
                   <span className="text-base text-[#8b6f4e] tabular-nums">
-                    ₹{Number(viewingOrder.pricing?.total ?? viewingOrder.totalAmount ?? 0).toLocaleString('en-IN')}
+                    ₹{Number(viewingOrder.pricing?.total ?? 0).toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>

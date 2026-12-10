@@ -613,8 +613,8 @@ export default function AddJewelryProduct() {
       isOrnate: Boolean(productRecord.isOrnate || productRecord.productType === 'ornate'),
       soldCount: productRecord.demoMetrics?.soldCount ?? '',
       reviewCount: productRecord.demoMetrics?.reviewCount ?? '',
-      showInApp: productRecord.visibility?.app !== false && productRecord.inapp !== false,
-      showOnWeb: productRecord.visibility?.web !== false && productRecord.inweb !== false,
+      showInApp: productRecord.visibility?.app !== false,
+      showOnWeb: productRecord.visibility?.web !== false,
     });
 
     const rawSizes = productRecord.sizeIds || productRecord.sizes || [];
@@ -725,7 +725,7 @@ export default function AddJewelryProduct() {
       .filter((b) => b && (b._id || b.id || b.title))
       .map((b) => {
         const bannerId = String(b._id || b.id || b.title);
-        const imgUrl = b.image?.url || b.imageUrl || (typeof b.image === 'string' ? b.image : '');
+        const imgUrl = b.image?.url || (typeof b.image === 'string' ? b.image : '');
         return {
           value: bannerId,
           label: b.title,
@@ -1598,7 +1598,7 @@ export default function AddJewelryProduct() {
     return {
       vtoImage: {
         url: vto.overlayUrl,
-        ...(vto.overlayPublicId ? { key: vto.overlayPublicId } : {}),
+        ...(vto.overlayKey ? { key: vto.overlayKey } : {}),
       },
       ...(vto.vtoCategory ? { vtoCategory: vto.vtoCategory } : {}),
       ...(Object.keys(vtoConfig).length ? { vtoConfig } : {}),
@@ -1975,7 +1975,7 @@ export default function AddJewelryProduct() {
       setVtoForm((prev) => ({
         ...prev,
         overlayUrl: fileUrl,
-        overlayPublicId: key,
+        overlayKey: key,
         overlayName: file.name,
         overlaySize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
         uploadedAt: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -2873,7 +2873,7 @@ export default function AddJewelryProduct() {
         vtoByColor[colorName] = {
           isConfigured: true,
           overlayUrl: row.vto.vtoImage.url,
-          overlayPublicId: row.vto.vtoImage.key || '',
+          overlayKey: row.vto.vtoImage.key || '',
           vtoCategory: row.vto.vtoCategory || '',
           ...(row.vto.vtoConfig || {}),
         };
@@ -2916,8 +2916,8 @@ export default function AddJewelryProduct() {
       isOrnate: Boolean(productRecord.isOrnate || productRecord.productType === 'ornate'),
       soldCount: productRecord.demoMetrics?.soldCount ?? '',
       reviewCount: productRecord.demoMetrics?.reviewCount ?? '',
-      showInApp: productRecord.visibility?.app !== false && productRecord.inapp !== false,
-      showOnWeb: productRecord.visibility?.web !== false && productRecord.inweb !== false,
+      showInApp: productRecord.visibility?.app !== false,
+      showOnWeb: productRecord.visibility?.web !== false,
     });
     const purityOptions = [...purityMasterList, ...puritiesList.map((p) => (typeof p === 'string' ? { name: p } : p))];
     const savedPurities = Array.isArray(productRecord.metalPurityIds)

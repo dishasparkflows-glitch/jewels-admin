@@ -310,7 +310,7 @@ export default function CustomersView() {
                   const phone = rawPhone ? `${countryCode ? `${countryCode} ` : ''}${rawPhone}` : '—';
                   const orders = Number(client.statistics?.ordersCount ?? client.ordersCount) || 0;
                   const ltv = Number(client.statistics?.lifetimeValue ?? client.lifetimeValue) || 0;
-                  const joinedDate = formatJoinedDate(client.createdAt || client.meta?.createdAt, idx);
+                  const joinedDate = formatJoinedDate(client.meta?.createdAt, idx);
                   const displayId = getCustomerId(client, idx);
                   const srNo = (currentPage - 1) * pageSize + idx + 1;
 
@@ -441,7 +441,7 @@ export default function CustomersView() {
                   const phone = rawPhone ? `${countryCode ? `${countryCode} ` : ''}${rawPhone}` : '—';
                   const orders = Number(client.statistics?.ordersCount ?? client.ordersCount) || 0;
                   const ltv = Number(client.statistics?.lifetimeValue ?? client.lifetimeValue) || 0;
-                  const joinedDate = formatJoinedDate(client.createdAt || client.meta?.createdAt, idx);
+                  const joinedDate = formatJoinedDate(client.meta?.createdAt, idx);
                   const displayId = getCustomerId(client, idx);
 
                   return (

@@ -38,7 +38,7 @@ import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
  * Standardized Visual Badge with initials fallback
  */
 const resolveFormattedDate = (it) => {
-  const rawDate = it?.meta?.createdAt || it?.createdAt;
+  const rawDate = it?.meta?.createdAt;
   if (rawDate) {
     try {
       const d = new Date(rawDate);

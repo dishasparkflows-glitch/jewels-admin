@@ -460,8 +460,8 @@ export default function OrnateProductsView() {
 
   // Status Badge Component for products
   const renderStatusBadge = (p) => {
-    const isSold = p.stockStatus === 'Sold' || p.stockStatus === 'Out of Stock' || p.status === 'sold';
-    const status = isSold ? 'sold' : (p.status === 'draft' || p.status === 'inactive' ? 'draft' : 'approved');
+    const isSold = p.stockStatus === 'Sold' || p.stockStatus === 'Out of Stock';
+    const status = isSold ? 'sold' : (p.status === 'draft' ? 'draft' : 'approved');
     return <StatusBadge status={status} size="xs" />;
   };
 
@@ -473,8 +473,8 @@ export default function OrnateProductsView() {
     const pid = p._id || p.id;
     if (!pid) return;
 
-    const currentWeb = p.inweb !== false && p.visibility?.web !== false;
-    const currentApp = p.inapp !== false && p.visibility?.app !== false;
+    const currentWeb = p.visibility?.web !== false;
+    const currentApp = p.visibility?.app !== false;
     const nextWeb = platform === 'web' ? !currentWeb : currentWeb;
     const nextApp = platform === 'app' ? !currentApp : currentApp;
 
@@ -484,8 +484,6 @@ export default function OrnateProductsView() {
         if ((item._id || item.id) === pid) {
           return {
             ...item,
-            inweb: nextWeb,
-            inapp: nextApp,
             visibility: {
               ...(item.visibility || {}),
               web: nextWeb,
@@ -519,8 +517,6 @@ export default function OrnateProductsView() {
           if ((item._id || item.id) === pid) {
             return {
               ...item,
-              inweb: currentWeb,
-              inapp: currentApp,
               visibility: {
                 ...(item.visibility || {}),
                 web: currentWeb,
@@ -1480,7 +1476,7 @@ export default function OrnateProductsView() {
                               onClick={(e) => handleToggleProductVisibility(p, 'web', e)}
                               disabled={updatingVisibilityId === `${p._id}-web`}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
-                                p.inweb !== false && p.visibility?.web !== false
+                                p.visibility?.web !== false
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
                                   : 'bg-white text-stone-400 border-stone-200'
                               }`}
@@ -1493,7 +1489,7 @@ export default function OrnateProductsView() {
                               onClick={(e) => handleToggleProductVisibility(p, 'app', e)}
                               disabled={updatingVisibilityId === `${p._id}-app`}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
-                                p.inapp !== false && p.visibility?.app !== false
+                                p.visibility?.app !== false
                                   ? 'bg-sky-50 text-sky-700 border-sky-200/80'
                                   : 'bg-white text-stone-400 border-stone-200'
                               }`}
@@ -1581,9 +1577,9 @@ export default function OrnateProductsView() {
                                   type="button"
                                   onClick={(e) => handleToggleProductVisibility(p, 'web', e)}
                                   disabled={updatingVisibilityId === `${p._id}-web`}
-                                  title={p.inweb !== false && p.visibility?.web !== false ? 'Web: Visible (Click to Hide)' : 'Web: Hidden (Click to Show)'}
+                                  title={p.visibility?.web !== false ? 'Web: Visible (Click to Hide)' : 'Web: Hidden (Click to Show)'}
                                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
-                                    p.inweb !== false && p.visibility?.web !== false
+                                    p.visibility?.web !== false
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100'
                                       : 'bg-white text-stone-400 border-stone-200 hover:text-stone-600 hover:bg-stone-50'
                                   }`}
@@ -1595,9 +1591,9 @@ export default function OrnateProductsView() {
                                   type="button"
                                   onClick={(e) => handleToggleProductVisibility(p, 'app', e)}
                                   disabled={updatingVisibilityId === `${p._id}-app`}
-                                  title={p.inapp !== false && p.visibility?.app !== false ? 'App: Visible (Click to Hide)' : 'App: Hidden (Click to Show)'}
+                                  title={p.visibility?.app !== false ? 'App: Visible (Click to Hide)' : 'App: Hidden (Click to Show)'}
                                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
-                                    p.inapp !== false && p.visibility?.app !== false
+                                    p.visibility?.app !== false
                                       ? 'bg-sky-50 text-sky-700 border-sky-200/80 hover:bg-sky-100'
                                       : 'bg-white text-stone-400 border-stone-200 hover:text-stone-600 hover:bg-stone-50'
                                   }`}
@@ -1739,7 +1735,7 @@ export default function OrnateProductsView() {
                   <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
                     <span className="block text-[10px] text-stone-400 font-bold uppercase">Metal Weight</span>
                     <span className="font-semibold text-stone-800">
-                      {viewingProduct.specifications?.metalWeight || viewingProduct.ornate?.netWt || '0'} g
+                      {viewingProduct.specifications?.metalWeight || '0'} g
                     </span>
                   </div>
                 </div>
