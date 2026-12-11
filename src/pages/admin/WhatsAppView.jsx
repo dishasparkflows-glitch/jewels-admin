@@ -408,6 +408,7 @@ export default function WhatsAppView() {
             search={search}
             onSearchChange={handleTemplateSearchChange}
             placeholder="Search templates by name, body, or category..."
+            resultCount={totalItems}
             extraActions={
               <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                 <Dropdown
@@ -683,6 +684,7 @@ export default function WhatsAppView() {
             search={historySearch}
             onSearchChange={handleHistorySearchChange}
             placeholder="Search message history by phone or recipient..."
+            resultCount={msgTotalItems}
             extraActions={
               <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                 <button

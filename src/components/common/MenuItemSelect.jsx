@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { HiOutlineChevronDown, HiOutlineSearch } from 'react-icons/hi';
+import { HiOutlineChevronDown, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
 import api from '../../api/axios';
 import { groupMenuItems } from '../../utils/menuItems';
 import { getCachedData, getCachedOrFetch } from '../../utils/requestCache';
@@ -84,20 +84,20 @@ export default function MenuItemSelect({
     const spaceBelow = Math.max(0, bottomBound - rect.bottom - gap);
     const spaceAbove = Math.max(0, rect.top - topBound - gap);
 
-    // Prefer opening downwards whenever there is reasonable height (>= 230px) or more space below than above
-    const shouldDropUp = spaceBelow < 230 && spaceAbove > spaceBelow + 24;
+    // Prefer opening whichever direction has ample height (>= 320px below, otherwise flip up if above is larger)
+    const shouldDropUp = spaceBelow < 320 && spaceAbove > spaceBelow + 24;
     setDropUp(shouldDropUp);
 
-    // Overhead: search header (~50px) + footer (~42px) + borders (~2px)
-    const overhead = 96;
+    // Overhead: search header (~48px) + footer (~44px) + borders (~2px)
+    const overhead = 94;
     const usableSpace = shouldDropUp ? spaceAbove : spaceBelow;
-    const computedMaxList = Math.max(120, Math.min(360, Math.floor(usableSpace - overhead)));
+    const computedMaxList = Math.max(180, Math.min(420, Math.floor(usableSpace - overhead)));
     setMaxListHeight(computedMaxList);
 
     const desiredWidth =
       window.innerWidth < 640
-        ? Math.max(240, Math.round(rect.width))
-        : Math.min(540, Math.max(Math.round(rect.width), 500));
+        ? Math.max(260, Math.round(rect.width))
+        : Math.min(580, Math.max(Math.round(rect.width), 500));
     const maxAllowedWidth = Math.max(220, rightBound - leftBound);
     const finalWidth = Math.min(desiredWidth, maxAllowedWidth);
 
@@ -343,27 +343,42 @@ export default function MenuItemSelect({
               dropUp ? 'origin-bottom' : 'origin-top'
             }`}
           >
-            <div className="relative shrink-0 border-b border-stone-100 p-2">
-              <HiOutlineSearch className="absolute left-4 top-4 text-stone-400" />
-              <input
-                ref={searchInputRef}
-                aria-label="Search menu items"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search menu items…"
-                className="w-full rounded-lg border border-stone-200 py-1.5 pl-8 pr-2 text-xs outline-none focus:border-[#8b6f4e]"
-              />
+            <div className="shrink-0 border-b border-stone-100 p-2.5 bg-stone-50/50">
+              <div className="relative flex items-center">
+                <HiOutlineSearch className="w-3.5 h-3.5 absolute left-3 text-stone-400 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  aria-label="Search menu items"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search menu items…"
+                  className="w-full rounded-xl border border-stone-200 bg-white py-1.5 pl-8 pr-8 text-xs text-stone-800 placeholder:text-stone-400 outline-none focus:border-[#8b6f4e] transition-colors"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      searchInputRef.current?.focus();
+                    }}
+                    title="Clear search"
+                    className="absolute right-2.5 text-stone-400 hover:text-stone-700 p-0.5 cursor-pointer"
+                  >
+                    <HiOutlineX className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
             <div
               style={{ maxHeight: `${maxListHeight}px` }}
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-3 luxury-scrollbar"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 space-y-4 luxury-scrollbar"
             >
               {loading ? (
-                <p role="status" className="p-3 text-xs text-stone-500">
+                <p role="status" className="p-3 text-xs text-stone-500 text-center">
                   Loading menu items…
                 </p>
               ) : error ? (
-                <div role="alert" className="p-3 text-xs text-red-600">
+                <div role="alert" className="p-3 text-xs text-red-600 text-center">
                   {error}
                   <button
                     type="button"
@@ -376,88 +391,97 @@ export default function MenuItemSelect({
               ) : (
                 <>
                   {visible.map((category) => (
-                    <section key={category._id} className="space-y-2.5">
-                      <div className="flex items-center justify-between rounded-lg bg-stone-100/70 px-2.5 py-1.5 border border-stone-200/50">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-stone-700">
+                    <section key={category._id} className="space-y-3">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                           {category.name}
                           {category.status === 'inactive' && (
                             <span className="ml-1 text-stone-400 font-normal">(hidden)</span>
                           )}
                         </span>
-                        <span className="text-[10px] text-stone-400 font-medium">
+                        <span className="text-[11px] text-stone-400 font-medium">
                           {category.sections.reduce((acc, s) => acc + s.items.length, 0)} items
                         </span>
                       </div>
-                      {(() => {
-                        const sectionCount = category.sections.length;
-                        const gridColsClass =
-                          sectionCount === 1
-                            ? 'grid-cols-1'
-                            : sectionCount === 2
-                            ? 'grid-cols-1 sm:grid-cols-2'
-                            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
-                        return (
-                          <div className={`grid ${gridColsClass} gap-3.5 p-0.5 items-start`}>
-                            {category.sections.map((section) => (
-                              <div key={section._id} className="space-y-1.5 bg-stone-50/50 p-2.5 rounded-xl border border-stone-200/60">
-                                <div className="flex items-center justify-between px-1 pb-1 border-b border-stone-200/70">
-                                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#8b6f4e]">
+                      <div className="space-y-3">
+                        {category.sections.map((section) => {
+                          const sectionIds = section.items.map((item) => item._id);
+                          const allSectionSelected =
+                            sectionIds.length > 0 && sectionIds.every((itemId) => value.includes(itemId));
+
+                          return (
+                            <div key={section._id} className="space-y-2">
+                              <div className="flex items-center justify-between px-1 pb-1 border-b border-stone-100">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#8b6f4e]" />
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#8b6f4e]">
                                     {section.title}
                                     {section.status === 'inactive' && (
-                                      <span className="ml-1 text-stone-400 font-normal text-[9px]">(hidden)</span>
+                                      <span className="ml-1 text-stone-400 font-normal text-[10px]">(hidden)</span>
                                     )}
                                   </span>
                                   <span className="text-[10px] text-stone-400 font-medium">
-                                    {section.items.length}
+                                    ({section.items.length})
                                   </span>
                                 </div>
-                                <div
-                                  className={
-                                    sectionCount === 1
-                                      ? 'grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'
-                                      : 'space-y-1.5 pt-1'
-                                  }
-                                >
-                                  {section.items.map((item) => {
-                                    const isSelected = value.includes(item._id);
-                                    return (
-                                      <label
-                                        key={item._id}
-                                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-all border select-none ${
-                                          isSelected
-                                            ? 'bg-[#8b6f4e]/10 border-[#8b6f4e]/40 text-[#8b6f4e] font-semibold shadow-2xs'
-                                            : 'bg-white border-stone-200/70 text-stone-700 hover:border-[#8b6f4e]/30 hover:bg-[#faf5ee]'
-                                        }`}
-                                      >
-                                        <input
-                                          type="checkbox"
-                                          checked={isSelected}
-                                          onChange={() => toggle(item._id)}
-                                          className="h-3.5 w-3.5 shrink-0 rounded accent-[#8b6f4e] cursor-pointer mt-0.5"
-                                        />
-                                        <span
-                                          className="flex-1 min-w-0 text-stone-800 font-medium text-xs sm:text-[13px] leading-snug break-words whitespace-normal"
-                                          title={item.title}
-                                        >
-                                          {item.title}
-                                          {item.status === 'inactive' && (
-                                            <span className="ml-1 text-stone-400 font-normal text-[10px]">(hidden)</span>
-                                          )}
-                                        </span>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
+                                {sectionIds.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (allSectionSelected) {
+                                        onChange(value.filter((itemId) => !sectionIds.includes(itemId)));
+                                      } else {
+                                        const merged = Array.from(new Set([...value, ...sectionIds]));
+                                        onChange(merged);
+                                      }
+                                    }}
+                                    className="text-[11px] font-semibold text-stone-500 hover:text-[#8b6f4e] cursor-pointer transition-colors"
+                                  >
+                                    {allSectionSelected ? 'Deselect' : 'Select group'}
+                                  </button>
+                                )}
                               </div>
-                            ))}
-                          </div>
-                        );
-                      })()}
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                {section.items.map((item) => {
+                                  const isSelected = value.includes(item._id);
+                                  return (
+                                    <label
+                                      key={item._id}
+                                      className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-all border select-none ${
+                                        isSelected
+                                          ? 'bg-[#faf5ee] border-[#8b6f4e]/40 text-[#8b6f4e] font-semibold shadow-2xs'
+                                          : 'bg-white border-stone-200/80 text-stone-700 hover:border-stone-300 hover:bg-stone-50/70'
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        onChange={() => toggle(item._id)}
+                                        className="h-3.5 w-3.5 shrink-0 rounded accent-[#8b6f4e] cursor-pointer"
+                                      />
+                                      <span
+                                        className="flex-1 min-w-0 text-stone-800 font-medium text-xs leading-snug truncate"
+                                        title={item.title}
+                                      >
+                                        {item.title}
+                                        {item.status === 'inactive' && (
+                                          <span className="ml-1 text-stone-400 font-normal text-[10px]">(hidden)</span>
+                                        )}
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </section>
                   ))}
                   {!visible.length && (
-                    <p className="p-3 text-xs text-stone-500">
+                    <p className="p-3 text-xs text-stone-500 text-center">
                       {query
                         ? 'No matching menu items.'
                         : 'No menu items configured. Add items in Navigation Menus.'}
@@ -468,9 +492,9 @@ export default function MenuItemSelect({
                       <p className="px-2 text-[10px] text-amber-600 font-medium">
                         Previously selected items no longer available:
                       </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-1">
                         {missingIds.map((itemId) => (
-                          <label key={itemId} className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs border border-amber-200 bg-amber-50/50 text-amber-800">
+                          <label key={itemId} className="flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs border border-amber-200 bg-amber-50/50 text-amber-800">
                             <input
                               type="checkbox"
                               checked
@@ -486,9 +510,9 @@ export default function MenuItemSelect({
                 </>
               )}
             </div>
-            <div className="shrink-0 flex items-center justify-between border-t border-stone-100 px-3.5 py-2.5 text-xs text-stone-500 bg-stone-50/70">
-              <span className="font-medium text-stone-700">{value.length} selected</span>
+            <div className="shrink-0 flex items-center justify-between gap-2 border-t border-stone-100 px-3.5 py-2 text-xs text-stone-500 bg-stone-50/80">
               <div className="flex items-center gap-3">
+                <span className="font-semibold text-stone-700">{value.length} selected</span>
                 {allItems.length > 0 && (
                   <button
                     type="button"
@@ -507,6 +531,16 @@ export default function MenuItemSelect({
                   Clear
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  updateOpen(false);
+                  trigger.current?.focus();
+                }}
+                className="px-3 py-1 rounded-lg text-xs font-bold text-white bg-[#8b6f4e] hover:bg-[#755a3e] cursor-pointer transition-colors shadow-2xs"
+              >
+                Done
+              </button>
             </div>
           </div>,
           document.body

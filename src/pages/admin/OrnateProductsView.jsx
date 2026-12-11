@@ -704,28 +704,46 @@ export default function OrnateProductsView() {
       {/* ─── 3. Filter and Control Bar ─── */}
       <div className="bg-white border border-stone-200 rounded-2xl p-3 shadow-2xs space-y-3">
         <div className="flex flex-col lg:flex-row items-center justify-between gap-3">
-          {/* Search Box */}
-          <div className="relative w-full lg:w-80">
-            <HiOutlineSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder={
-                activeTab === 'ungrouped'
-                  ? 'Search by product name, SKU, barcode, tag...'
-                  : 'Search by group name, group code, SKU...'
-              }
-              className="w-full pl-9 pr-8 py-2 text-xs text-stone-800 placeholder-stone-400 bg-stone-50/60 border border-stone-200 rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:bg-white transition-all"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => handleSearchChange('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+          {/* Search Box + Match Count */}
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 lg:w-80">
+              <HiOutlineSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder={
+                  activeTab === 'ungrouped'
+                    ? 'Search by product name, SKU, barcode, tag...'
+                    : 'Search by group name, group code, SKU...'
+                }
+                className="w-full pl-9 pr-8 py-2 text-xs text-stone-800 placeholder-stone-400 bg-stone-50/60 border border-stone-200 rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:bg-white transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                >
+                  <HiOutlineX className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            {searchQuery.trim() && (
+              <span
+                aria-live="polite"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0"
+                style={{
+                  backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.10)',
+                  borderColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.28)',
+                  color: 'var(--theme-primary, #8b6f4e)',
+                }}
               >
-                <HiOutlineX className="w-3.5 h-3.5" />
-              </button>
+                <span>{Number(totalDocs || 0).toLocaleString()}</span>
+                <span className="font-semibold opacity-80">
+                  {Number(totalDocs || 0) === 1 ? 'result' : 'results'}
+                </span>
+              </span>
             )}
           </div>
 

@@ -392,6 +392,7 @@ export default function CouponsView() {
         search={search}
         onSearchChange={setSearch}
         placeholder="Search coupons by code or description..."
+        resultCount={serverTotal ?? totalItems}
         extraActions={
           <button
             type="button"

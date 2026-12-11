@@ -344,6 +344,7 @@ export default function FeaturedInView() {
         search={search}
         onSearchChange={handleSearchChange}
         searchPlaceholder="Search by publication name..."
+        resultCount={totalItems}
         extraActions={
           <div className="flex items-center gap-2">
             {selectedIds.length > 0 && (

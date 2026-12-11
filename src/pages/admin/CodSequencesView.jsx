@@ -251,6 +251,7 @@ export default function CodSequencesView() {
         search={search}
         onSearchChange={setSearch}
         placeholder="Search tiers by amount or charge type..."
+        resultCount={serverTotal ?? totalItems}
         extraActions={
           <button
             type="button"

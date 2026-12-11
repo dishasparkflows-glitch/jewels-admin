@@ -410,6 +410,7 @@ export default function BeforeAfterView() {
             search={search}
             onSearchChange={setSearch}
             placeholder="Search by alt description..."
+            resultCount={serverTotal ?? totalItems}
             extraActions={
               <button
                 type="button"

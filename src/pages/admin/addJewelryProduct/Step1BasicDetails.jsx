@@ -27,8 +27,8 @@ export default function Step1BasicDetails() {
   return (
     <div className="space-y-3 animate-fadeIn">
       {/* ─── Box 1: Product Identity & Description ─── */}
-      <div className="bg-white rounded-xl border border-[#e3d9ca] shadow-2xs overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#faf7f2] border-b border-[#ede4d7] flex items-center justify-between gap-2">
+      <div className="bg-white rounded-xl border border-[#e3d9ca] shadow-2xs">
+        <div className="px-4 py-2.5 bg-[#faf7f2] border-b border-[#ede4d7] rounded-t-xl flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span
               style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
@@ -94,8 +94,8 @@ export default function Step1BasicDetails() {
       </div>
 
       {/* ─── Box 2: Classification, Placement & Attributes ─── */}
-      <div className="bg-white rounded-xl border border-[#e3d9ca] shadow-2xs overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#faf7f2] border-b border-[#ede4d7] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white rounded-xl border border-[#e3d9ca] shadow-2xs">
+        <div className="px-4 py-2.5 bg-[#faf7f2] border-b border-[#ede4d7] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span
               style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
@@ -206,6 +206,7 @@ export default function Step1BasicDetails() {
               size="field"
               variant="input"
               multiple
+              portal
               value={basicDetails.gender}
               onChange={(val) =>
                 setBasicDetails((prev) => ({
@@ -232,6 +233,7 @@ export default function Step1BasicDetails() {
               size="field"
               variant="input"
               multiple
+              portal
               value={basicDetails.gemstoneTypes}
               onChange={(val) =>
                 setBasicDetails((prev) => ({
@@ -253,6 +255,7 @@ export default function Step1BasicDetails() {
               size="field"
               variant="input"
               multiple
+              portal
               value={basicDetails.gemstoneShapes}
               onChange={(val) =>
                 setBasicDetails((prev) => ({
@@ -274,6 +277,7 @@ export default function Step1BasicDetails() {
               size="field"
               variant="input"
               multiple
+              portal
               value={basicDetails.promoBannerIds}
               onChange={(val) =>
                 setBasicDetails((prev) => ({
@@ -297,8 +301,8 @@ export default function Step1BasicDetails() {
       </div>
 
       {/* ─── Box 3: Product Sizing ─── */}
-      <div className="bg-white rounded-xl border border-[#e3d9ca] shadow-2xs overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#faf7f2] border-b border-[#ede4d7] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white rounded-xl border border-[#e3d9ca] shadow-2xs">
+        <div className="px-4 py-2.5 bg-[#faf7f2] border-b border-[#ede4d7] rounded-t-xl flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span
               style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}

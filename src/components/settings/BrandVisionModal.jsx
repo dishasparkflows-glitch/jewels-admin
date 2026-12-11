@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import FontPicker from 'react-fontpicker-ts';
+import 'react-fontpicker-ts/dist/index.css';
 import {
-  HiOutlineDesktopComputer,
-  HiOutlineDeviceMobile,
   HiOutlineEye,
   HiOutlineLink,
   HiOutlineRefresh,
@@ -23,10 +23,11 @@ import {
 import Dropdown from '../common/Dropdown';
 import ToggleSwitch from '../common/ToggleSwitch';
 import {
-  BRAND_VISION_FONT_OPTIONS,
-  BRAND_VISION_FONT_MAP,
+  BRAND_VISION_LOCAL_FONTS,
   DEFAULT_BRAND_VISION,
   buildBrandVisionInlineStyle,
+  extractBrandVisionGoogleFonts,
+  resolveBrandVisionFontCss,
 } from './settingsConstants';
 
 const QUICK_TEXT_COLORS = [
@@ -80,6 +81,8 @@ function FormattedFieldEditor({
   const [isHtmlMode, setIsHtmlMode] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const [toolbarFont, setToolbarFont] = useState('Playfair Display');
+  const toolbarPickPendingRef = useRef(false);
   const savedRangeRef = useRef(null);
 
   useEffect(() => {
@@ -167,7 +170,7 @@ function FormattedFieldEditor({
     : ALIGN_OPTIONS.filter((opt) => opt.id !== 'justify');
 
   const baseEditorStyle = {
-    fontFamily: BRAND_VISION_FONT_MAP[styleConfig.fontFamily] || undefined,
+    fontFamily: resolveBrandVisionFontCss(styleConfig.fontFamily),
     fontSize: `${Math.min(Number(styleConfig.fontSize) || defaultStyle.fontSize, 28)}px`,
     fontWeight: styleConfig.fontWeight || defaultStyle.fontWeight,
     fontStyle: styleConfig.fontStyle || 'normal',
@@ -321,30 +324,35 @@ function FormattedFieldEditor({
           <div className="w-[1px] h-4 bg-stone-200 mx-0.5" />
 
           {/* Selection Inline Font Family Override */}
-          <select
-            title="Apply Font to Selected Text"
-            disabled={isHtmlMode}
-            defaultValue=""
-            onMouseDown={captureSelection}
-            onChange={(e) => {
-              const chosen = BRAND_VISION_FONT_MAP[e.target.value];
-              if (chosen) applySelectionFont(chosen);
-              e.target.value = '';
+          <div
+            title="Apply Google Font to Selected Text"
+            onMouseDownCapture={() => {
+              captureSelection();
+              toolbarPickPendingRef.current = true;
             }}
-            className="h-7 px-2 text-[11px] font-medium text-stone-700 bg-white border border-stone-200 rounded-md focus:outline-none focus:border-[#8b6f4e] cursor-pointer disabled:opacity-40"
+            onBlurCapture={() => {
+              window.setTimeout(() => {
+                toolbarPickPendingRef.current = false;
+              }, 120);
+            }}
+            className={`bv-fontpicker-wrap bv-fontpicker-compact w-[165px] ${
+              isHtmlMode ? 'opacity-40 pointer-events-none' : ''
+            }`}
           >
-            <option value="" disabled>Selection Font</option>
-            {BRAND_VISION_FONT_OPTIONS.filter((f) => f.value !== 'inherit').map((f) => (
-              <option
-                key={f.value}
-                value={f.value}
-                className="bv-font-option"
-                style={{ fontFamily: f.css }}
-              >
-                {f.label.split(' (')[0]}
-              </option>
-            ))}
-          </select>
+            <FontPicker
+              autoLoad
+              localFonts={BRAND_VISION_LOCAL_FONTS.filter((f) => f.name !== 'inherit')}
+              defaultValue={toolbarFont}
+              value={(nextFont) => {
+                if (!toolbarPickPendingRef.current) return;
+                toolbarPickPendingRef.current = false;
+                if (!nextFont) return;
+                setToolbarFont(nextFont);
+                const fontCss = resolveBrandVisionFontCss(nextFont);
+                if (fontCss) applySelectionFont(fontCss);
+              }}
+            />
+          </div>
 
           <button
             type="button"
@@ -422,47 +430,32 @@ function FormattedFieldEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
         {/* Font Family */}
         <div className="sm:col-span-2 lg:col-span-2">
-          <label className="block text-[11px] font-semibold text-stone-600 mb-1.5">
-            Font Style
-          </label>
-          <Dropdown
-            size="sm"
-            searchable
-            searchPlaceholder="Search fonts (e.g. Playfair, Script, Montserrat)..."
-            portal
-            openDownward
-            value={styleConfig.fontFamily}
-            onChange={(val) => onStyleChange({ fontFamily: val })}
-            options={BRAND_VISION_FONT_OPTIONS.map((opt) => ({
-              value: opt.value,
-              label: opt.label,
-              badge: opt.category,
-              css: opt.css,
-            }))}
-            renderOption={(opt, isSelected) => (
-              <div
-                className={`bv-font-option w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs transition-colors ${
-                  isSelected
-                    ? 'bg-[#faf5ee] text-[#8b6f4e] font-semibold'
-                    : 'text-stone-800 hover:bg-stone-50'
-                }`}
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label className="block text-[11px] font-semibold text-stone-600">
+              Font Family (Google Fonts)
+            </label>
+            {styleConfig.fontFamily && styleConfig.fontFamily !== 'inherit' && (
+              <button
+                type="button"
+                onClick={() => onStyleChange({ fontFamily: 'inherit' })}
+                className="text-[10.5px] font-medium text-[#8b6f4e] hover:underline cursor-pointer"
               >
-                <span
-                  className="bv-font-option text-sm truncate"
-                  style={{ fontFamily: opt.raw?.css || BRAND_VISION_FONT_MAP[opt.value] }}
-                >
-                  {opt.label}
-                </span>
-                {opt.badge && (
-                  <span className="shrink-0 rounded-md border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-semibold text-stone-500">
-                    {opt.badge}
-                  </span>
-                )}
-              </div>
+                Use Default
+              </button>
             )}
-            buttonClassName="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs text-stone-800"
-            menuClassName="z-[999999]"
-          />
+          </div>
+          <div className="bv-fontpicker-wrap">
+            <FontPicker
+              autoLoad
+              localFonts={BRAND_VISION_LOCAL_FONTS}
+              defaultValue={styleConfig.fontFamily || defaultStyle.fontFamily || 'inherit'}
+              value={(nextFont) => {
+                if (nextFont && nextFont !== styleConfig.fontFamily) {
+                  onStyleChange({ fontFamily: nextFont });
+                }
+              }}
+            />
+          </div>
         </div>
 
         {/* Font Weight */}
@@ -644,8 +637,6 @@ export default function BrandVisionModal({
   setBrandVisionForm,
   currentTheme,
 }) {
-  const [previewDevice, setPreviewDevice] = useState('desktop');
-
   const updateTitleStyle = (patch) => {
     setBrandVisionForm((prev) => ({
       ...prev,
@@ -671,20 +662,27 @@ export default function BrandVisionModal({
     });
   };
 
-  const isMobilePreview = previewDevice === 'mobile';
   const titlePreviewStyle = buildBrandVisionInlineStyle(
     brandVisionForm.titleStyle,
-    DEFAULT_BRAND_VISION.titleStyle,
-    isMobilePreview
+    DEFAULT_BRAND_VISION.titleStyle
   );
   const descPreviewStyle = buildBrandVisionInlineStyle(
     brandVisionForm.descriptionStyle,
-    DEFAULT_BRAND_VISION.descriptionStyle,
-    isMobilePreview
+    DEFAULT_BRAND_VISION.descriptionStyle
+  );
+
+  const previewGoogleFonts = useMemo(
+    () => extractBrandVisionGoogleFonts(brandVisionForm),
+    [brandVisionForm]
   );
 
   return (
     <div className="space-y-4">
+      <FontPicker
+        loaderOnly
+        loadFonts={previewGoogleFonts}
+        localFonts={BRAND_VISION_LOCAL_FONTS}
+      />
       {/* Top Bar: Visibility Switches + Reset */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-[#fbfaf8] p-3.5">
         <div className="flex flex-wrap items-center gap-4 sm:gap-6">
@@ -735,7 +733,7 @@ export default function BrandVisionModal({
 
       {/* Dynamic Live Storefront Preview */}
       <div className="rounded-xl border border-stone-200 bg-white overflow-hidden shadow-2xs">
-        <div className="flex items-center justify-between px-4 py-2 border-b border-stone-100 bg-[#fdfcfb]">
+        <div className="flex items-center px-4 py-2 border-b border-stone-100 bg-[#fdfcfb]">
           <div className="flex items-center gap-1.5">
             <HiOutlineSparkles
               className="w-3.5 h-3.5"
@@ -745,40 +743,13 @@ export default function BrandVisionModal({
               Live Storefront Preview
             </span>
           </div>
-
-          <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg border border-stone-200">
-            <button
-              type="button"
-              onClick={() => setPreviewDevice('desktop')}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10.5px] font-semibold cursor-pointer transition-colors ${
-                previewDevice === 'desktop'
-                  ? 'bg-white text-stone-900 shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-800'
-              }`}
-            >
-              <HiOutlineDesktopComputer className="w-3.5 h-3.5" />
-              <span>Desktop</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewDevice('mobile')}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10.5px] font-semibold cursor-pointer transition-colors ${
-                previewDevice === 'mobile'
-                  ? 'bg-white text-stone-900 shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-800'
-              }`}
-            >
-              <HiOutlineDeviceMobile className="w-3.5 h-3.5" />
-              <span>Mobile</span>
-            </button>
-          </div>
         </div>
 
         <div className="p-4 sm:p-6 bg-stone-50/60 flex justify-center">
           <div
-            className={`bv-rich-scope bg-white border border-stone-200/80 rounded-xl transition-all duration-200 ${
-              isMobilePreview ? 'w-[340px] px-4 py-6' : 'w-full px-6 py-7'
-            } ${brandVisionForm.isEnabled === false ? 'opacity-40 grayscale' : ''}`}
+            className={`bv-rich-scope bg-white border border-stone-200/80 rounded-xl transition-all duration-200 w-full px-6 py-7 ${
+              brandVisionForm.isEnabled === false ? 'opacity-40 grayscale' : ''
+            }`}
           >
             {brandVisionForm.title ? (
               <h2

@@ -631,6 +631,7 @@ export default function OwnersView() {
           setCurrentPage(1);
         }}
         placeholder="Search by client name, website URL, or database name..."
+        resultCount={serverTotal ?? totalItems}
         extraActions={
           <button
             type="button"

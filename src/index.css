@@ -147,7 +147,7 @@ main table {
   [class*="font-serif"],
   h1, h2, h3, h4, h5, h6,
   p, span, label, input, select, textarea, button, div
-):not(.bv-rich-scope):not(.bv-rich-scope *):not(.bv-font-option):not(.bv-font-option *) {
+):not(.bv-rich-scope):not(.bv-rich-scope *):not(.bv-font-option):not(.bv-font-option *):not(.fontpicker):not(.fontpicker *) {
   font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif !important;
 }
 
@@ -610,4 +610,80 @@ html.dark table tbody tr:has(td:not([colspan])):hover {
 html.dark button[role="switch"] > span,
 html.dark [role="switch"] > span {
   background-color: #ffffff !important;
+}
+
+/* Light-theme overrides for react-fontpicker-ts in Brand Vision editor */
+.bv-fontpicker-wrap .fontpicker {
+  background: #ffffff !important;
+  border: 1px solid #e7e5e4 !important;
+  border-radius: 0.5rem !important;
+  font-size: 16px;
+}
+
+.bv-fontpicker-wrap.bv-fontpicker-compact .fontpicker {
+  font-size: 13px;
+  border-radius: 0.375rem !important;
+}
+
+.bv-fontpicker-wrap .fontpicker__preview,
+.bv-fontpicker-wrap .fontpicker__option {
+  -webkit-filter: none !important;
+  filter: none !important;
+}
+
+.bv-fontpicker-wrap .fontpicker__search {
+  background-color: #ffffff !important;
+  color: #1c1917 !important;
+  font-size: 12px !important;
+  padding: 0 10px !important;
+  border-radius: 0.5rem !important;
+}
+
+.bv-fontpicker-wrap .fontpicker__popout,
+.bv-fontpicker-wrap .fontpicker__listbox,
+.bv-fontpicker-wrap .fontpicker__nomatches {
+  background: #ffffff !important;
+  border-color: #e7e5e4 !important;
+  color: #57534e !important;
+  z-index: 70 !important;
+}
+
+.bv-fontpicker-wrap .fontpicker__popout {
+  min-width: 240px;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 10px 25px -5px rgba(28, 25, 23, 0.14) !important;
+}
+
+.bv-fontpicker-wrap .fontpicker__option.current {
+  background: #faf5ee !important;
+}
+
+.bv-fontpicker-wrap .fontpicker__option.selected,
+.bv-fontpicker-wrap .fontpicker__option:hover {
+  background: #f5f5f4 !important;
+}
+
+.bv-fontpicker-wrap .font-preview-adelia,
+.bv-fontpicker-wrap .font-preview-inherit {
+  background-image: none !important;
+  display: flex !important;
+  align-items: center;
+  padding: 0 10px;
+}
+
+.bv-fontpicker-wrap .font-preview-adelia::after {
+  content: 'Adelia Script';
+  font-family: 'Adelia', 'Great Vibes', cursive !important;
+  font-size: 16px;
+  color: #1c1917;
+  line-height: 1.2;
+}
+
+.bv-fontpicker-wrap .font-preview-inherit::after {
+  content: 'Storefront Default (Inherit)';
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif !important;
+  font-size: 12px;
+  font-weight: 500;
+  color: #57534e;
+  line-height: 1.2;
 }

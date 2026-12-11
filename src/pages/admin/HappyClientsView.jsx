@@ -473,6 +473,7 @@ export default function HappyClientsView() {
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search by client name, caption, or link..."
+        resultCount={totalItems}
         extraActions={
           <div className="flex items-center gap-2">
             {selectedIds.length > 0 && (

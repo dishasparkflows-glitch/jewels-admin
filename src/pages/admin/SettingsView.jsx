@@ -32,7 +32,6 @@ import FooterLinksModal from '../../components/settings/FooterLinksModal';
 import BrandVisionModal from '../../components/settings/BrandVisionModal';
 import StorefrontSettingsModals from '../../components/settings/StorefrontSettingsModals';
 import {
-  BRAND_VISION_FONT_OPTIONS,
   DEFAULT_BRAND_VISION,
   normalizeBrandVisionState,
   FOOTER_LINK_COLUMNS,
@@ -996,9 +995,8 @@ export default function SettingsView() {
       icon: HiOutlinePencilAlt,
       badgeText: (() => {
         if (brandVisionForm.isEnabled === false) return 'Hidden on homepage';
-        const fontLabel =
-          BRAND_VISION_FONT_OPTIONS.find((f) => f.value === brandVisionForm.titleStyle?.fontFamily)
-            ?.label?.split(' (')[0] || 'Adelia Script';
+        const rawFont = brandVisionForm.titleStyle?.fontFamily;
+        const fontLabel = !rawFont || rawFont === 'inherit' ? 'Storefront Default' : rawFont;
         const sizePx = brandVisionForm.titleStyle?.fontSize ?? 28;
         return `Visible · ${fontLabel} · ${sizePx}px`;
       })(),

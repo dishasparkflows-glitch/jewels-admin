@@ -404,6 +404,7 @@ export default function NewsletterView() {
           search={search}
           onSearchChange={setSearch}
           placeholder="Search by email, WhatsApp, name, or coupon..."
+          resultCount={totalItems}
           extraActions={
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
               {/* Status Filter Pills */}

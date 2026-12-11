@@ -1013,7 +1013,7 @@ const DynamicModuleView = () => {
 
   const filteredItems = useMemo(() => {
     let list = items;
-    if (serverTotal !== null && !search.trim()) return list;
+    if (serverTotal !== null) return list;
     if (!search.trim()) return list;
     const q = search.toLowerCase();
     return list.filter((row) => {
@@ -1106,6 +1106,7 @@ const DynamicModuleView = () => {
           setCurrentPage(1);
         }}
         placeholder={`Search ${config.title.toLowerCase()}...`}
+        resultCount={totalItems}
         extraActions={
           <>
             {isJewelryOrSilverPage && (

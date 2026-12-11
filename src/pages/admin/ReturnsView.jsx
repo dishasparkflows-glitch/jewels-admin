@@ -262,6 +262,7 @@ export default function ReturnsView() {
           setCurrentPage(1);
         }}
         placeholder="Search by return #, order #, customer name, phone or AWB..."
+        resultCount={totalDocs}
         extraActions={
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
             <Dropdown

@@ -581,17 +581,48 @@ export default function DiamondsView() {
 
       {/* ─── Search and Filters Bar ─── */}
       <div className="bg-white p-3 sm:p-4 rounded-2xl border border-stone-200/90 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        {/* Search */}
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full md:max-w-md">
-          <HiOutlineSearch className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search SKU or title..."
-            className="w-full pl-9 pr-4 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#8b6f4e] transition-colors"
-          />
-        </form>
+        {/* Search + Match Count */}
+        <div className="flex items-center gap-2 flex-1 w-full md:max-w-xl">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-0 md:max-w-md">
+            <HiOutlineSearch className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search SKU or title..."
+              className="w-full pl-9 pr-8 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[#8b6f4e] transition-colors"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setPage(1);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer"
+                title="Clear search"
+              >
+                <HiOutlineX className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </form>
+          {search.trim() && (
+            <span
+              aria-live="polite"
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0"
+              style={{
+                backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.10)',
+                borderColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.28)',
+                color: 'var(--theme-primary, #8b6f4e)',
+              }}
+            >
+              <span>{Number(pagination.totalDocs || 0).toLocaleString()}</span>
+              <span className="font-semibold opacity-80">
+                {Number(pagination.totalDocs || 0) === 1 ? 'result' : 'results'}
+              </span>
+            </span>
+          )}
+        </div>
 
         {/* Filter dropdowns */}
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-2.5 w-full md:w-auto">

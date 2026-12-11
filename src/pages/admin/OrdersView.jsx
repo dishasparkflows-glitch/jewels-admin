@@ -658,6 +658,7 @@ export default function OrdersView() {
           setCurrentPage(1);
         }}
         placeholder="Search by order #, customer, phone, or city..."
+        resultCount={totalItems}
         extraActions={
           <button
             type="button"

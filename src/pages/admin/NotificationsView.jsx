@@ -336,6 +336,7 @@ export default function NotificationsView() {
             setCurrentPage(1);
           }}
           placeholder="Search notifications, customer name or email..."
+          resultCount={totalItems}
           extraActions={
             <Dropdown
               value={typeFilter}

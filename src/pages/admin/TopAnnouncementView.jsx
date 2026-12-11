@@ -632,6 +632,7 @@ export default function TopAnnouncementView() {
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           placeholder="Search messages or destination links..."
+          resultCount={visibleAnnouncements.length}
           extraActions={
             <button
               type="button"

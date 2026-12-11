@@ -139,60 +139,64 @@ export const THEME_COLOR_SECTIONS = [
   },
 ];
 
-export const BRAND_VISION_FONT_OPTIONS = [
-  // Calligraphy & Script
-  { value: 'adelia', label: 'Adelia Script (Calligraphy)', category: 'Script', css: "'Adelia', 'Great Vibes', cursive" },
-  { value: 'great-vibes', label: 'Great Vibes (Script)', category: 'Script', css: "'Great Vibes', cursive" },
-  { value: 'alex-brush', label: 'Alex Brush (Signature)', category: 'Script', css: "'Alex Brush', cursive" },
-  { value: 'allura', label: 'Allura (Calligraphy)', category: 'Script', css: "'Allura', cursive" },
-  { value: 'parisienne', label: 'Parisienne (Script)', category: 'Script', css: "'Parisienne', cursive" },
-  { value: 'sacramento', label: 'Sacramento (Monoline Script)', category: 'Script', css: "'Sacramento', cursive" },
-  { value: 'pinyon-script', label: 'Pinyon Script (Formal)', category: 'Script', css: "'Pinyon Script', cursive" },
-  { value: 'dancing-script', label: 'Dancing Script (Handwritten)', category: 'Script', css: "'Dancing Script', cursive" },
-  { value: 'pacifico', label: 'Pacifico (Brush Script)', category: 'Script', css: "'Pacifico', cursive" },
-  { value: 'satisfy', label: 'Satisfy (Brush)', category: 'Script', css: "'Satisfy', cursive" },
-  { value: 'tangerine', label: 'Tangerine (Calligraphic)', category: 'Script', css: "'Tangerine', cursive" },
-
-  // Luxury & Editorial Serif
-  { value: 'playfair', label: 'Playfair Display (Serif)', category: 'Serif', css: "'Playfair Display', Georgia, serif" },
-  { value: 'cormorant', label: 'Cormorant Garamond (Editorial)', category: 'Serif', css: "'Cormorant Garamond', Georgia, serif" },
-  { value: 'cinzel', label: 'Cinzel (Classic Serif)', category: 'Serif', css: "'Cinzel', Georgia, serif" },
-  { value: 'cinzel-decorative', label: 'Cinzel Decorative (Ornate)', category: 'Serif', css: "'Cinzel Decorative', Georgia, serif" },
-  { value: 'bodoni-moda', label: 'Bodoni Moda (High Fashion)', category: 'Serif', css: "'Bodoni Moda', Georgia, serif" },
-  { value: 'dm-serif', label: 'DM Serif Display (Editorial)', category: 'Serif', css: "'DM Serif Display', Georgia, serif" },
-  { value: 'eb-garamond', label: 'EB Garamond (Timeless Serif)', category: 'Serif', css: "'EB Garamond', Georgia, serif" },
-  { value: 'lora', label: 'Lora (Contemporary Serif)', category: 'Serif', css: "'Lora', Georgia, serif" },
-  { value: 'merriweather', label: 'Merriweather (Classic Serif)', category: 'Serif', css: "'Merriweather', Georgia, serif" },
-  { value: 'libre-baskerville', label: 'Libre Baskerville (Book Serif)', category: 'Serif', css: "'Libre Baskerville', Georgia, serif" },
-  { value: 'prata', label: 'Prata (High Contrast)', category: 'Serif', css: "'Prata', Georgia, serif" },
-  { value: 'marcellus', label: 'Marcellus (Roman Serif)', category: 'Serif', css: "'Marcellus', Georgia, serif" },
-  { value: 'unna', label: 'Unna (Crisp Serif)', category: 'Serif', css: "'Unna', Georgia, serif" },
-  { value: 'italiana', label: 'Italiana (Italian Luxury)', category: 'Serif', css: "'Italiana', Georgia, serif" },
-
-  // Modern Minimal & Geometric Sans-Serif
-  { value: 'poppins', label: 'Poppins (Modern Sans)', category: 'Sans', css: "'Poppins', sans-serif" },
-  { value: 'montserrat', label: 'Montserrat (Geometric)', category: 'Sans', css: "'Montserrat', sans-serif" },
-  { value: 'tenor', label: 'Tenor Sans (Minimal)', category: 'Sans', css: "'Tenor Sans', 'Playfair Display', sans-serif" },
-  { value: 'mulish', label: 'Mulish (Clean Body)', category: 'Sans', css: "'Mulish', 'Poppins', sans-serif" },
-  { value: 'plus-jakarta', label: 'Plus Jakarta Sans (UI Sans)', category: 'Sans', css: "'Plus Jakarta Sans', sans-serif" },
-  { value: 'inter', label: 'Inter (Neutral Sans)', category: 'Sans', css: "'Inter', sans-serif" },
-  { value: 'lato', label: 'Lato (Warm Sans)', category: 'Sans', css: "'Lato', sans-serif" },
-  { value: 'raleway', label: 'Raleway (Thin Elegance)', category: 'Sans', css: "'Raleway', sans-serif" },
-  { value: 'jost', label: 'Jost (Futura Geometric)', category: 'Sans', css: "'Jost', sans-serif" },
-  { value: 'dm-sans', label: 'DM Sans (Modern Clean)', category: 'Sans', css: "'DM Sans', sans-serif" },
-  { value: 'josefin', label: 'Josefin Sans (Art Deco)', category: 'Sans', css: "'Josefin Sans', sans-serif" },
-  { value: 'nunito', label: 'Nunito Sans (Soft Rounded)', category: 'Sans', css: "'Nunito Sans', sans-serif" },
-  { value: 'open-sans', label: 'Open Sans (Humanist)', category: 'Sans', css: "'Open Sans', sans-serif" },
-  { value: 'roboto', label: 'Roboto (Clean Sans)', category: 'Sans', css: "'Roboto', sans-serif" },
-  { value: 'oswald', label: 'Oswald (Condensed Display)', category: 'Display', css: "'Oswald', sans-serif" },
-
-  // Storefront Default
-  { value: 'inherit', label: 'Storefront Default Font', category: 'Default', css: "'Poppins', 'Inter', system-ui, sans-serif" },
+export const BRAND_VISION_LOCAL_FONTS = [
+  {
+    name: 'Adelia',
+    category: 'handwriting',
+    sane: 'adelia',
+    cased: 'Adelia',
+    variants: ['0,400'],
+    isLocal: true,
+  },
 ];
 
-export const BRAND_VISION_FONT_MAP = Object.fromEntries(
-  BRAND_VISION_FONT_OPTIONS.map((opt) => [opt.value, opt.css])
-);
+const IGNORED_FONT_FAMILIES = new Set([
+  '',
+  'inherit',
+  'initial',
+  'unset',
+  'default',
+  'sans-serif',
+  'serif',
+  'cursive',
+  'monospace',
+  'fantasy',
+  'system-ui',
+  '-apple-system',
+  'georgia',
+  'arial',
+  'times new roman',
+  'adelia',
+]);
+
+export const resolveBrandVisionFontCss = (fontFamily = '') => {
+  const clean = typeof fontFamily === 'string' ? fontFamily.trim() : '';
+  if (!clean || clean === 'inherit') return undefined;
+  if (clean.toLowerCase() === 'adelia') return "'Adelia', 'Great Vibes', cursive";
+  if (/[,']/g.test(clean)) return clean;
+  return `'${clean}', sans-serif`;
+};
+
+export const extractBrandVisionGoogleFonts = (vision = {}) => {
+  const names = new Set();
+  const addCandidate = (raw) => {
+    const clean = typeof raw === 'string' ? raw.replace(/['"]/g, '').split(',')[0].trim() : '';
+    if (!clean || IGNORED_FONT_FAMILIES.has(clean.toLowerCase())) return;
+    names.add(clean);
+  };
+
+  addCandidate(vision?.titleStyle?.fontFamily);
+  addCandidate(vision?.descriptionStyle?.fontFamily);
+
+  const html = `${vision?.title || ''} ${vision?.description || ''}`;
+  const rx = /font-family\s*:\s*([^;"]+)/gi;
+  let match;
+  while ((match = rx.exec(html)) !== null) {
+    addCandidate(match[1]);
+  }
+
+  return Array.from(names);
+};
 
 export const DEFAULT_BRAND_VISION = {
   isEnabled: true,
@@ -201,7 +205,7 @@ export const DEFAULT_BRAND_VISION = {
   description:
     'At Ouros Jewels, We Offer Beautifully Crafted Fine Jewelry That Blends Timeless Elegance With Modern Sophistication. Each Piece Is Designed With Care To Mark Life\u2019s Special Occasions And Become Part Of Your Story.',
   titleStyle: {
-    fontFamily: 'adelia',
+    fontFamily: 'Adelia',
     fontSize: 28,
     fontWeight: '400',
     fontStyle: 'normal',
@@ -225,7 +229,10 @@ export const DEFAULT_BRAND_VISION = {
 };
 
 const normalizeVisionStyleBlock = (raw = {}, fallback = {}) => ({
-  fontFamily: BRAND_VISION_FONT_MAP[raw?.fontFamily] ? raw.fontFamily : fallback.fontFamily,
+  fontFamily:
+    typeof raw?.fontFamily === 'string' && raw.fontFamily.trim()
+      ? raw.fontFamily.trim()
+      : fallback.fontFamily,
   fontSize: Number.isFinite(Number(raw?.fontSize)) ? Number(raw.fontSize) : fallback.fontSize,
   fontWeight: ['300', '400', '500', '600', '700'].includes(String(raw?.fontWeight))
     ? String(raw.fontWeight)
@@ -257,15 +264,12 @@ export const normalizeBrandVisionState = (raw = {}) => ({
   ),
 });
 
-export const buildBrandVisionInlineStyle = (styleCfg = {}, fallback = {}, isMobile = false) => {
+export const buildBrandVisionInlineStyle = (styleCfg = {}, fallback = {}) => {
   const merged = { ...fallback, ...styleCfg };
   const fontSizeNum = Number(merged.fontSize) || fallback.fontSize || 16;
-  const resolvedSize = isMobile
-    ? Math.max(11, Math.round(fontSizeNum * 0.68))
-    : fontSizeNum;
   return {
-    fontFamily: BRAND_VISION_FONT_MAP[merged.fontFamily] || undefined,
-    fontSize: `${resolvedSize}px`,
+    fontFamily: resolveBrandVisionFontCss(merged.fontFamily),
+    fontSize: `${fontSizeNum}px`,
     fontWeight: merged.fontWeight || '400',
     fontStyle: merged.fontStyle || 'normal',
     textAlign: merged.textAlign || 'center',

@@ -316,6 +316,7 @@ export default function SeasonalEffectsView() {
         search={search}
         onSearchChange={handleSearchChange}
         searchPlaceholder="Search by festival name, key, or occasion..."
+        resultCount={totalItems}
         extraActions={
           <div className="flex items-center gap-2">
             {selectedIds.length > 0 && (

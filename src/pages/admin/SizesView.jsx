@@ -411,6 +411,7 @@ export default function SizesView() {
           setCurrentPage(1);
         }}
         placeholder="Search sizes..."
+        resultCount={serverTotal ?? totalItems}
         onFilterClick={() => {
           if (selectedCategory !== 'all') {
             setSelectedCategory('all');

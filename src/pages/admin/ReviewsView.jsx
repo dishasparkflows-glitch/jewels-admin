@@ -379,6 +379,7 @@ export default function ReviewsView() {
         search={search}
         onSearchChange={setSearch}
         placeholder="Search feedback by reviewer name, email, title, or comment..."
+        resultCount={serverTotal ?? totalItems}
         onFilterClick={() => setFilterActive(!filterActive)}
         filterActive={filterActive}
         extraActions={

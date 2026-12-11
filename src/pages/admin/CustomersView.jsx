@@ -244,6 +244,7 @@ export default function CustomersView() {
         search={search}
         onSearchChange={setSearch}
         placeholder="Search name, email or phone..."
+        resultCount={totalItems}
         onFilterClick={() => setFilterActive(!filterActive)}
         filterActive={filterActive}
         extraActions={
