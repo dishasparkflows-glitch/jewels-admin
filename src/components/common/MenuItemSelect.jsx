@@ -172,9 +172,7 @@ export default function MenuItemSelect({
       setLoaded(false);
       setGroups([]);
       setSearch('');
-      if (categoryId) {
-        updateOpen(true);
-      }
+      updateOpen(false);
     }
   }, [categoryId]);
 
@@ -405,45 +403,22 @@ export default function MenuItemSelect({
                       </div>
 
                       <div className="space-y-3">
-                        {category.sections.map((section) => {
-                          const sectionIds = section.items.map((item) => item._id);
-                          const allSectionSelected =
-                            sectionIds.length > 0 && sectionIds.every((itemId) => value.includes(itemId));
-
-                          return (
-                            <div key={section._id} className="space-y-2">
-                              <div className="flex items-center justify-between px-1 pb-1 border-b border-stone-100">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#8b6f4e]" />
-                                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#8b6f4e]">
-                                    {section.title}
-                                    {section.status === 'inactive' && (
-                                      <span className="ml-1 text-stone-400 font-normal text-[10px]">(hidden)</span>
-                                    )}
-                                  </span>
-                                  <span className="text-[10px] text-stone-400 font-medium">
-                                    ({section.items.length})
-                                  </span>
-                                </div>
-                                {sectionIds.length > 1 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (allSectionSelected) {
-                                        onChange(value.filter((itemId) => !sectionIds.includes(itemId)));
-                                      } else {
-                                        const merged = Array.from(new Set([...value, ...sectionIds]));
-                                        onChange(merged);
-                                      }
-                                    }}
-                                    className="text-[11px] font-semibold text-stone-500 hover:text-[#8b6f4e] cursor-pointer transition-colors"
-                                  >
-                                    {allSectionSelected ? 'Deselect' : 'Select group'}
-                                  </button>
+                        {category.sections.map((section) => (
+                          <div key={section._id} className="space-y-2">
+                            <div className="flex items-center gap-1.5 px-1 pb-1 border-b border-stone-100">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#8b6f4e]" />
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8b6f4e]">
+                                {section.title}
+                                {section.status === 'inactive' && (
+                                  <span className="ml-1 text-stone-400 font-normal text-[10px]">(hidden)</span>
                                 )}
-                              </div>
+                              </span>
+                              <span className="text-[10px] text-stone-400 font-medium">
+                                ({section.items.length})
+                              </span>
+                            </div>
 
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                 {section.items.map((item) => {
                                   const isSelected = value.includes(item._id);
                                   return (
@@ -475,8 +450,7 @@ export default function MenuItemSelect({
                                 })}
                               </div>
                             </div>
-                          );
-                        })}
+                        ))}
                       </div>
                     </section>
                   ))}

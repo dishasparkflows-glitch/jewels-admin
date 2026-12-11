@@ -14,8 +14,6 @@ export default function Step1BasicDetails() {
     categoryList,
     menuItemIds,
     setMenuItemIds,
-    autoOpenMenu,
-    setAutoOpenMenu,
     saving,
     promoBannerOptions,
     categorySizes,
@@ -81,13 +79,13 @@ export default function Step1BasicDetails() {
               Description
             </label>
             <textarea
-              rows={2}
+              rows={5}
               value={basicDetails.description}
               onChange={(e) =>
                 setBasicDetails((prev) => ({ ...prev, description: e.target.value }))
               }
               placeholder="Describe craftsmanship, finish and diamond brilliance..."
-              className="w-full px-3 py-2 text-xs sm:text-[13px] font-medium text-stone-900 bg-stone-50/40 border border-stone-200 hover:border-stone-300 rounded-xl focus:bg-white focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15 transition-all leading-relaxed placeholder:text-stone-400 resize-y min-h-[60px]"
+              className="w-full px-3 py-2.5 text-xs sm:text-[13px] font-medium text-stone-900 bg-stone-50/40 border border-stone-200 hover:border-stone-300 rounded-xl focus:bg-white focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15 transition-all leading-relaxed placeholder:text-stone-400 resize-y min-h-[140px]"
             />
           </div>
         </div>
@@ -173,7 +171,6 @@ export default function Step1BasicDetails() {
                     category: catId,
                   }));
                 }
-                if (catId) setAutoOpenMenu(true);
               }}
               onChangeCollections={setSelectedCollectionIds}
               placeholder="Select Category"
@@ -191,10 +188,6 @@ export default function Step1BasicDetails() {
               value={menuItemIds}
               onChange={setMenuItemIds}
               disabled={saving}
-              autoOpen={autoOpenMenu}
-              onOpenChange={(isOpen) => {
-                if (!isOpen) setAutoOpenMenu(false);
-              }}
             />
           </div>
 

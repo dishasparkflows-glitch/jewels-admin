@@ -188,7 +188,7 @@ export default function Dropdown({
     const rect = buttonRef.current.getBoundingClientRect();
     if (!rect || (rect.width === 0 && rect.height === 0)) return;
 
-    const estimatedMenuHeight = Math.min(normalizedOptions.length * 44 + 16, 260);
+    const estimatedMenuHeight = Math.min(normalizedOptions.length * 44 + 48, 280);
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     const shouldDropUp = isForcedUp || (!isForcedDown && spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow);
@@ -242,7 +242,7 @@ export default function Dropdown({
     }
     if (isOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      const estimatedMenuHeight = Math.min(normalizedOptions.length * 44 + 16, 260);
+      const estimatedMenuHeight = Math.min(normalizedOptions.length * 44 + 48, 280);
       let spaceBelow = window.innerHeight - rect.bottom;
       let spaceAbove = rect.top;
 
@@ -692,44 +692,87 @@ export default function Dropdown({
               ? 'origin-bottom'
               : 'origin-top'
           } ${menuClassName}`}>
-          {searchable && (
-            <div className="sticky top-0 z-10 p-2 border-b border-stone-100 bg-stone-50/95 backdrop-blur-xs">
-              <div className="relative flex items-center">
-                <HiOutlineSearch className="absolute left-2.5 w-3.5 h-3.5 text-stone-400 pointer-events-none" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={searchPlaceholder}
-                  onClick={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      e.stopPropagation();
-                      setIsOpen(false);
-                      buttonRef.current?.focus();
-                    }
-                  }}
-                  className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e]"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSearchQuery('');
-                      searchInputRef.current?.focus();
-                    }}
-                    className="absolute right-2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
-                  >
-                    <HiOutlineX className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+          {(() => {
+            const totalSelectableCount = normalizedOptions.filter((opt) => !opt.isHeader && !opt.disabled).length;
+            const filteredSelectableCount = filteredOptions.filter((opt) => !opt.isHeader && !opt.disabled).length;
+            const isSearching = Boolean(searchable && searchQuery.trim());
+            const countBadgeText = isSearching
+              ? `${filteredSelectableCount} / ${totalSelectableCount}`
+              : `${totalSelectableCount} total`;
+
+            return (
+              <>
+                {searchable ? (
+                  <div className="sticky top-0 z-20 p-2 border-b border-stone-100 bg-stone-50">
+                    <div className="relative flex items-center gap-2">
+                      <div className="relative flex-1 flex items-center min-w-0">
+                        <HiOutlineSearch className="absolute left-2.5 w-3.5 h-3.5 text-stone-400 pointer-events-none" />
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder={searchPlaceholder}
+                          onClick={(e) => e.stopPropagation()}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.stopPropagation();
+                              setIsOpen(false);
+                              buttonRef.current?.focus();
+                            }
+                          }}
+                          className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e]"
+                        />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSearchQuery('');
+                              searchInputRef.current?.focus();
+                            }}
+                            className="absolute right-2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
+                          >
+                            <HiOutlineX className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      {totalSelectableCount > 0 && (
+                        <span
+                          className="px-2 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap shrink-0"
+                          style={{
+                            backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.12)',
+                            color: 'var(--theme-primary, #8b6f4e)',
+                          }}
+                        >
+                          {countBadgeText}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ) : totalSelectableCount > 0 ? (
+                  <div className="sticky top-0 z-20 flex items-center justify-between px-3.5 py-1.5 border-b border-stone-100 bg-stone-50 text-[10.5px] font-semibold text-stone-500 select-none">
+                    <span>
+                      {multiple
+                        ? `${selectedOptions.length} of ${totalSelectableCount} selected`
+                        : 'Select option'}
+                    </span>
+                    <span
+                      className="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
+                      style={{
+                        backgroundColor: 'rgba(var(--theme-primary-rgb, 139, 111, 78), 0.12)',
+                        color: 'var(--theme-primary, #8b6f4e)',
+                      }}
+                    >
+                      {countBadgeText}
+                    </span>
+                  </div>
+                ) : null}
+              </>
+            );
+          })()}
           {filteredOptions.length === 0 ? (
             <div className="py-3.5 px-5 text-xs text-stone-400 text-center italic">
               {searchable && searchQuery.trim() ? 'No matching options' : 'No options available'}
@@ -860,7 +903,7 @@ export default function Dropdown({
               );
             })}
             {multiple && normalizedOptions.length > 0 && (
-              <div className="flex items-center justify-between border-t border-stone-100 px-3.5 py-2 text-xs text-stone-500 bg-stone-50/80 sticky bottom-0">
+              <div className="flex items-center justify-between border-t border-stone-100 px-3.5 py-2 text-xs text-stone-500 bg-stone-50 sticky bottom-0 z-20">
                 <span>{selectedOptions.length} selected</span>
                 {selectedOptions.length > 0 && (
                   <button

@@ -109,7 +109,6 @@ export default function OrnateProductEdit() {
     soldCount: '',
     reviewCount: '',
   });
-  const [autoOpenMenu, setAutoOpenMenu] = useState(false);
   const [categoryPromoBanners, setCategoryPromoBanners] = useState([]);
 
   // Fetch or sync promo banners whenever selected category changes
@@ -1314,7 +1313,6 @@ export default function OrnateProductEdit() {
                           category: catId,
                         }));
                       }
-                      if (catId) setAutoOpenMenu(true);
                     }}
                     onChangeCollections={setSelectedCollectionIds}
                     placeholder="Select Category"
@@ -1332,10 +1330,6 @@ export default function OrnateProductEdit() {
                     value={baseInfo.menuItem}
                     onChange={(value) => setBaseInfo((prev) => ({ ...prev, menuItem: value }))}
                     disabled={saving}
-                    autoOpen={autoOpenMenu}
-                    onOpenChange={(isOpen) => {
-                      if (!isOpen) setAutoOpenMenu(false);
-                    }}
                   />
                 </div>
 

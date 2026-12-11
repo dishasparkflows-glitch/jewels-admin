@@ -156,7 +156,7 @@ export default function CategorySelect({
           <div className="space-y-1">
             <div className="flex items-center justify-between px-2 pb-1 border-b border-stone-100 mb-2 select-none">
               <span className="text-[9px] sm:text-[10px] font-black text-stone-400 uppercase tracking-widest block">
-                CATEGORY (SELECT ONE)
+                CATEGORY ({regularCategories.length})
               </span>
               {Boolean(categoryId) && (
                 <button
@@ -228,7 +228,7 @@ export default function CategorySelect({
           <div className="space-y-1 pt-2 border-t border-stone-100">
             <div className="flex items-center justify-between px-2 pb-1 border-b border-stone-100 mb-2 select-none">
               <span className="text-[9px] sm:text-[10px] font-black text-stone-400 uppercase tracking-widest block">
-                COLLECTIONS (SELECT MULTIPLE)
+                COLLECTIONS ({collectionCategories.length})
               </span>
               {selectedCollectionIds.length > 0 && (
                 <button
