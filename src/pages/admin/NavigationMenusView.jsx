@@ -14,6 +14,7 @@ import {
   HiOutlineFolderOpen,
 } from 'react-icons/hi';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -219,9 +220,15 @@ export default function NavigationMenusView() {
   async function loadCategories() {
     setLoadingCategories(true);
     try {
-      const res = await api.get('/categories/lookup');
-      const rows = res.data?.data || [];
-      const list = Array.isArray(rows) ? rows : rows.items || [];
+      const list = await getCachedOrFetch(
+        'lookup:categories:all',
+        async () => {
+          const res = await api.get('/categories/lookup');
+          const rows = res.data?.data || [];
+          return Array.isArray(rows) ? rows : rows.items || [];
+        },
+        300_000
+      );
       const sorted = [...list].sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
       setCategories(sorted);
 

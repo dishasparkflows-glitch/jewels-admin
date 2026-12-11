@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import {
   HiOutlineSparkles,
   HiOutlineCheckCircle,
@@ -20,7 +20,7 @@ import MobileGridList from '../../components/common/MobileGridList';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import Pagination from '../../components/common/Pagination';
 import TableSrNo, { TableSrNoHeader } from '../../components/common/TableSrNo';
-import usePagination from '../../hooks/usePagination';
+import useServerPaginatedList from '../../hooks/useServerPaginatedList';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
 
@@ -67,12 +67,28 @@ function slugify(val = '') {
 
 export default function SeasonalEffectsView() {
   const confirm = useConfirm();
-  const [items, setItems] = useState([]);
-  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
+  const {
+    items,
+    stats,
+    loading,
+    search,
+    statusFilter,
+    currentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    setCurrentPage,
+    handleSearchChange,
+    handleStatusChange,
+    handlePageSizeChange,
+    fetchItems,
+  } = useServerPaginatedList({
+    fetcher: (params) => seasonalEffectsAPI.getAll(params),
+    errorMessage: 'Failed to load seasonal effects',
+    debounceMs: 250,
+  });
+  const paginatedItems = items;
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -82,47 +98,6 @@ export default function SeasonalEffectsView() {
   const [saving, setSaving] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const fileInputRef = useRef(null);
-
-  const fetchItems = async () => {
-    try {
-      setLoading(true);
-      const res = await seasonalEffectsAPI.getAll({
-        limit: 200,
-        search: search.trim() || undefined,
-        status: statusFilter || undefined,
-      });
-      const list = Array.isArray(res.data?.data) ? res.data.data : [];
-      setItems(list);
-      if (res.data?.stats) {
-        setStats(res.data.stats);
-      } else {
-        const active = list.filter((i) => i.status === 'active').length;
-        setStats({ total: list.length, active, inactive: list.length - active });
-      }
-    } catch (err) {
-      console.error('Failed to fetch seasonal effects:', err);
-      toast.error(err.response?.data?.message || 'Failed to load seasonal effects');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      fetchItems();
-    }, 150);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, statusFilter]);
-
-  const {
-    currentPage,
-    pageSize,
-    paginatedItems,
-    totalItems,
-    setCurrentPage,
-    setPageSize,
-  } = usePagination(items);
 
   const allSelected = useMemo(
     () => paginatedItems.length > 0 && paginatedItems.every((i) => selectedIds.includes(i._id)),
@@ -315,7 +290,7 @@ export default function SeasonalEffectsView() {
             value: stats.total,
             icon: HiOutlineSparkles,
             color: 'bronze',
-            onClick: () => setStatusFilter(''),
+            onClick: () => handleStatusChange(''),
             active: statusFilter === '',
           },
           {
@@ -323,7 +298,7 @@ export default function SeasonalEffectsView() {
             value: stats.active,
             icon: HiOutlineCheckCircle,
             color: 'green',
-            onClick: () => setStatusFilter(statusFilter === 'active' ? '' : 'active'),
+            onClick: () => handleStatusChange(statusFilter === 'active' ? '' : 'active'),
             active: statusFilter === 'active',
           },
           {
@@ -331,7 +306,7 @@ export default function SeasonalEffectsView() {
             value: stats.inactive,
             icon: HiOutlineBan,
             color: 'peach',
-            onClick: () => setStatusFilter(statusFilter === 'inactive' ? '' : 'inactive'),
+            onClick: () => handleStatusChange(statusFilter === 'inactive' ? '' : 'inactive'),
             active: statusFilter === 'inactive',
           },
         ]}
@@ -339,7 +314,7 @@ export default function SeasonalEffectsView() {
 
       <SearchFilterBar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={handleSearchChange}
         searchPlaceholder="Search by festival name, key, or occasion..."
         extraActions={
           <div className="flex items-center gap-2">
@@ -356,7 +331,7 @@ export default function SeasonalEffectsView() {
             <div className="w-40">
               <Dropdown
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={handleStatusChange}
                 options={[
                   { value: '', label: 'All Status' },
                   { value: 'active', label: 'Active' },
@@ -516,10 +491,11 @@ export default function SeasonalEffectsView() {
 
         <Pagination
           currentPage={currentPage}
+          totalPages={totalPages}
           totalItems={totalItems}
           pageSize={pageSize}
           onPageChange={setCurrentPage}
-          onPageSizeChange={setPageSize}
+          onPageSizeChange={handlePageSizeChange}
           itemLabel="effects"
         />
       </div>

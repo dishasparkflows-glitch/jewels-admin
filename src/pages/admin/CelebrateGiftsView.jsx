@@ -17,6 +17,7 @@ import {
 import { IoCubeOutline, IoDiamondOutline, IoLayersOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { featuredAPI } from '../../api/services';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { fetchNextOrder } from '../../utils/nextOrder';
@@ -31,7 +32,6 @@ import RowActions from '../../components/common/RowActions';
 import TableSrNo from '../../components/common/TableSrNo';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
-import { savePendingThemeMedia } from '../../utils/savePendingThemeMedia';
 import Dropdown from '../../components/common/Dropdown';
 import MenuItemSelect from '../../components/common/MenuItemSelect';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
@@ -72,31 +72,15 @@ export default function CelebrateGiftsView() {
   const [categoryId, setCategoryId] = useState('');
   const [menuItemIds, setMenuItemIds] = useState([]);
   const [imageUrl, setImageUrl] = useState('');
-  const [themeId, setThemeId] = useState('');
-  const [pendingThemeImages, setPendingThemeImages] = useState({});
   const [imageKey, setImageKey] = useState('');
   const [status, setStatus] = useState('active');
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
 
-  // Website Themes State
-  const [themes, setThemes] = useState([]);
-
-  // Theme Media Picker Modal State
+  // Media Picker Modal State
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
 
-  const fetchThemesLookup = async () => {
-    try {
-      const res = await api.get('/themes/lookup');
-      const items = res.data?.data || [];
-      setThemes(Array.isArray(items) ? items : []);
-    } catch (err) {
-      console.error('Failed to load themes lookup:', err);
-    }
-  };
-
   const openMediaPicker = () => {
-    fetchThemesLookup();
     setIsMediaPickerOpen(true);
   };
 
@@ -106,9 +90,6 @@ export default function CelebrateGiftsView() {
     if (chosenUrl) {
       setImageUrl(chosenUrl);
       setImageKey(chosenKey);
-      if (item.themeId && !themeId) {
-        setThemeId(item.themeId);
-      }
       toast.success('Selected image from gallery');
     }
     setIsMediaPickerOpen(false);
@@ -283,8 +264,6 @@ export default function CelebrateGiftsView() {
     setCategoryId('');
     setMenuItemIds([]);
     setImageUrl('');
-    setThemeId('');
-    setPendingThemeImages({});
     setImageKey('');
     setStatus('active');
     setSelectedProducts([]);
@@ -322,8 +301,6 @@ export default function CelebrateGiftsView() {
     setCategoryId(catId);
     setMenuItemIds(mIds);
     setImageUrl(item.image?.url || '');
-    setThemeId(item.themeId?._id || item.themeId || '');
-    setPendingThemeImages({});
     setImageKey(item.image?.key || '');
     setStatus(item.status || 'active');
     const loadedProducts = Array.isArray(item.products) && item.products.length > 0
@@ -357,9 +334,15 @@ export default function CelebrateGiftsView() {
       (p) => !p.title && !p.basicInfo?.title && !p.name && (p._id || p.id)
     );
     if (hasStubs) {
-      api.get('/products/lookup?limit=100')
-        .then((res) => {
-          const lookupItems = res.data?.data || [];
+      getCachedOrFetch(
+        'lookup:products-100',
+        async () => {
+          const res = await api.get('/products/lookup?limit=100');
+          return res.data?.data || [];
+        },
+        120_000
+      )
+        .then((lookupItems) => {
           const lookupMap = new Map(lookupItems.map((l) => [String(l._id || l.id), l]));
           setSelectedProducts((prev) =>
             prev.map((p) => {
@@ -400,7 +383,6 @@ export default function CelebrateGiftsView() {
       setSubmitting(true);
       const effectivePlacement = placement || (placementFilter !== 'all' ? placementFilter : 'Celebrate');
       const payload = {
-        themeId: themeId || null,
         name: effectiveTitle,
         slug: slug.trim() || undefined,
         display: {
@@ -421,20 +403,14 @@ export default function CelebrateGiftsView() {
         productIds: selectedProducts.map((p) => String(p._id || p.id || p.productId || p)),
       };
 
-      let saveResponse;
       if (editingItem?._id) {
-        saveResponse = await api.put(`/featured/${editingItem._id}`, payload);
+        await api.put(`/featured/${editingItem._id}`, payload);
         toast.success('Campaign group updated successfully');
       } else {
-        saveResponse = await api.post('/featured', payload);
+        const saveResponse = await api.post('/featured', payload);
         if (saveResponse.data?.data) setEditingItem(saveResponse.data.data);
         toast.success('Campaign group created successfully');
       }
-      const savedId = saveResponse.data?.data?._id || editingItem?._id;
-      if (savedId && Object.keys(pendingThemeImages).length) {
-        await savePendingThemeMedia(themeId, 'featured', savedId, pendingThemeImages);
-      }
-      setPendingThemeImages({});
 
       setIsModalOpen(false);
       await fetchFeatured();
@@ -1185,7 +1161,7 @@ export default function CelebrateGiftsView() {
                 </div>
               </div>
 
-              {/* ─── SECTION 2: WEBSITE THEME & MEDIA ─── */}
+              {/* ─── SECTION 2: SHOWCASE MEDIA ─── */}
               <div className="rounded-2xl border border-stone-200/90 bg-[#fcfbf9] p-4 sm:p-5 space-y-4 shadow-2xs">
                 {/* Top: Section Header */}
                 <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-200/70">
@@ -1194,7 +1170,7 @@ export default function CelebrateGiftsView() {
                   </span>
                   <div>
                     <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                      Website theme & media
+                      Showcase media
                     </h4>
                     <p className="text-[11px] text-stone-500 mt-0.5">
                       Select campaign cover image from the media gallery.
@@ -1541,9 +1517,7 @@ export default function CelebrateGiftsView() {
         onClose={() => setIsMediaPickerOpen(false)}
         onSelect={handleSelectPickerImage}
         currentSelectedUrl={imageUrl}
-        initialTheme={themeId || 'all'}
         initialPlacement={(placement || 'celebrate').toLowerCase()}
-        themes={themes}
         title="Gallery Media Picker"
         subtitle={`Select a cover image for ${placement || 'Celebrate & Gifts'} campaign.`}
       />

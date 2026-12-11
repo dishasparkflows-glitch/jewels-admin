@@ -18,7 +18,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { productsAPI } from '../../api/services';
 import { uploadWithPresignedUrl, deleteUploadedFile } from '../../utils/uploadWithPresignedUrl';
-import { clearRequestCache } from '../../utils/requestCache';
+import { getCachedOrFetch, clearRequestCache } from '../../utils/requestCache';
 import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import Dropdown from '../../components/common/Dropdown';
 import { DeleteActionButton } from '../../components/common/RowActions';
@@ -124,49 +124,67 @@ export default function AddDiamonds() {
   const [publishing, setPublishing] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
 
-  // Fetch Lookups from API
+  // Fetch Lookups from API (shared & deduplicated)
   useEffect(() => {
+    let active = true;
     const fetchLookups = async () => {
       try {
         setLoadingLookups(true);
-        const res = await api.get('/diamonds/attributes');
-        const data = res.data?.data || {};
-        if (data.diamondTypes?.length) {
+        const data = await getCachedOrFetch(
+          'lookup:diamonds-masters',
+          async () => {
+            const res = await api.get('/diamonds/masters');
+            return res.data?.data || {};
+          },
+          300_000
+        );
+        if (!active) return;
+        if (data?.diamondTypes?.length) {
           setTypes(data.diamondTypes);
           setSelectedType(data.diamondTypes[0].name);
         }
-        if (data.diamondShapes?.length) {
+        if (data?.diamondShapes?.length) {
           setShapes(data.diamondShapes);
           setSelectedShape(data.diamondShapes[0].name);
         }
-        if (data.diamondColors?.length) {
+        if (data?.diamondColors?.length) {
           setColors(data.diamondColors);
           setSelectedColor(data.diamondColors[0].name);
         }
-        if (data.diamondClarities?.length) {
+        if (data?.diamondClarities?.length) {
           setClarities(data.diamondClarities);
           setSelectedClarity(data.diamondClarities[0].name);
         }
       } catch (err) {
+        if (!active) return;
         console.error('Failed to load diamond attribute lookups:', err);
         toast.error('Failed to load diamond attributes');
       } finally {
-        setLoadingLookups(false);
+        if (active) setLoadingLookups(false);
       }
     };
     fetchLookups();
+    return () => { active = false; };
   }, []);
 
-  // Fetch Center Diamond Price Lookup Matrix
+  // Fetch Center Diamond Price Lookup Matrix (shared & deduplicated)
   useEffect(() => {
-    api
-      .get('/center-diamond-prices/lookup')
-      .then((res) => {
-        setPricingMatrix(res.data?.data || []);
+    let active = true;
+    getCachedOrFetch(
+      'lookup:center-diamond-prices',
+      async () => {
+        const res = await api.get('/center-diamond-prices/lookup');
+        return res.data?.data || [];
+      },
+      300_000
+    )
+      .then((rows) => {
+        if (active) setPricingMatrix(Array.isArray(rows) ? rows : []);
       })
       .catch((err) => {
-        console.warn('Failed to load center diamond price matrix:', err);
+        if (active) console.warn('Failed to load center diamond price matrix:', err);
       });
+    return () => { active = false; };
   }, []);
 
   // Matrix rules matching the currently chosen 4C combination

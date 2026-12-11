@@ -14,6 +14,7 @@ import {
 import { IoMapOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { storesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -171,8 +172,14 @@ export default function StoresView() {
 
   const fetchStorefrontSetting = useCallback(async () => {
     try {
-      const { data } = await api.get('/settings');
-      const setting = data?.data || data;
+      const setting = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const { data } = await api.get('/settings');
+          return data?.data || data || {};
+        },
+        300_000
+      );
       setShowOnStorefront(setting?.featureFlags?.showStoreLocator !== false);
     } catch {
       // ignore initial setting fetch error

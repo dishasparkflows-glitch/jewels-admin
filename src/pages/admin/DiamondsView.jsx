@@ -30,6 +30,7 @@ import { useAdminPageSize } from '../../utils/adminPagination';
 import {
   getCachedData,
   setCachedData,
+  getCachedOrFetch,
   clearRequestCache,
   isAbortError,
 } from '../../utils/requestCache';
@@ -156,13 +157,19 @@ export default function DiamondsView() {
   const fetchLookups = async () => {
     if (types.length > 0 && shapes.length > 0) return { types, shapes, colors, clarities };
     try {
-      const res = await api.get('/diamonds/attributes');
-      const data = res.data?.data || {};
-      if (data.diamondTypes) setTypes(data.diamondTypes);
-      if (data.diamondShapes) setShapes(data.diamondShapes);
-      if (data.diamondColors) setColors(data.diamondColors);
-      if (data.diamondClarities) setClarities(data.diamondClarities);
-      return data;
+      const data = await getCachedOrFetch(
+        'lookup:diamonds-masters',
+        async () => {
+          const res = await api.get('/diamonds/masters');
+          return res.data?.data || {};
+        },
+        300_000
+      );
+      if (data?.diamondTypes) setTypes(data.diamondTypes);
+      if (data?.diamondShapes) setShapes(data.diamondShapes);
+      if (data?.diamondColors) setColors(data.diamondColors);
+      if (data?.diamondClarities) setClarities(data.diamondClarities);
+      return data || {};
     } catch {
       return {};
     }

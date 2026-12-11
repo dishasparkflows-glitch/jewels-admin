@@ -6,6 +6,7 @@ import {
   COMPRESSION_PRESETS,
   formatBytes,
 } from './imageCompression.js';
+import { getCachedOrFetch } from './requestCache.js';
 
 export {
   compressImageFile,
@@ -98,11 +99,15 @@ export async function getUploadCompressionSettings() {
     return uploadCompressionSettingsCache;
   }
   if (!uploadCompressionSettingsRequest) {
-    uploadCompressionSettingsRequest = api.get('/settings')
-      .then((response) => {
-        const payload = response.data?.data || response.data;
-        return setUploadCompressionSettings(payload?.mediaCompression);
-      })
+    uploadCompressionSettingsRequest = getCachedOrFetch(
+      'settings:main',
+      async () => {
+        const response = await api.get('/settings');
+        return response.data?.data || response.data || {};
+      },
+      300_000,
+    )
+      .then((payload) => setUploadCompressionSettings(payload?.mediaCompression))
       .catch((error) => {
         console.warn('[uploadWithPresignedUrl] Could not load global image compression settings; using defaults:', error?.message);
         return setUploadCompressionSettings(DEFAULT_UPLOAD_COMPRESSION_SETTINGS);

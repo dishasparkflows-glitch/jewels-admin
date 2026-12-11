@@ -55,7 +55,7 @@ export const PLACEMENT_OPTIONS = [
   },
   {
     value: 'customizebanner',
-    label: 'Custom Banner',
+    label: 'Customize Banner',
     icon: HiOutlineSparkles,
   },
   {
@@ -73,7 +73,7 @@ export const PLACEMENT_LABELS = {
   celebrate: 'Celebrate & Gifts',
   mobileappbanner: 'Mobile App Banner',
   bookappointbanner: 'Appointment Banner',
-  customizebanner: 'Custom Banner',
+  customizebanner: 'Customize Banner',
   websitebanner: 'Website Banner',
   asset: 'Media Library Asset',
 };

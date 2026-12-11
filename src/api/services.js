@@ -105,6 +105,7 @@ export const diamondsAPI = {
   getById: (id) => api.get(`/diamonds/${id}`),
   getBySku: (sku) => api.get(`/diamonds/sku/${sku}`),
   getAttributes: () => api.get('/diamonds/attributes'),
+  getMasters: () => api.get('/diamonds/masters'),
   getLookup: (params) => api.get('/diamonds/lookup', { params }),
   create: (data) => api.post('/diamonds', data),
   bulkCreate: (items) => api.post('/diamonds/bulk', { items }),

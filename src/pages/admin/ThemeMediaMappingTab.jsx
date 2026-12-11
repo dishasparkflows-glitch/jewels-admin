@@ -67,9 +67,9 @@ const BANNER_TYPES = [
   },
   {
     key: 'customizebanner',
-    label: 'Custom Banner',
+    label: 'Customize Banner',
     icon: HiOutlineCode,
-    desc: 'Custom banners for special pages or campaigns.',
+    desc: 'Customize banners for special pages or campaigns.',
   },
   {
     key: 'websitebanner',
@@ -1190,6 +1190,7 @@ export default function ThemeMediaMappingTab({
             : pickerTarget?.record?.desktopMapping?.imageUrl || pickerTarget?.record?.image?.url || ''
         }
         initialTheme={themeId ? String(themeId) : 'all'}
+        themes={theme ? [theme] : []}
         initialPlacement={
           mappingMode === 'celebrate'
             ? 'celebrate'

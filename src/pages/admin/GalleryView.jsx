@@ -36,6 +36,7 @@ import { DeleteActionButton, EditActionButton } from '../../components/common/Ro
 import {
   getCachedData,
   setCachedData,
+  getCachedOrFetch,
   clearRequestCache,
   isAbortError,
 } from '../../utils/requestCache';
@@ -49,7 +50,7 @@ const BANNER_TYPES = [
   { key: 'celebrate', label: 'Celebrate & Gifts', icon: IoDiamondOutline },
   { key: 'mobileappbanner', label: 'Mobile App', icon: HiOutlineDeviceMobile },
   { key: 'bookappointbanner', label: 'Appointments', icon: HiOutlineCalendar },
-  { key: 'customizebanner', label: 'Custom Banners', icon: HiOutlineSparkles },
+  { key: 'customizebanner', label: 'Customize Banners', icon: HiOutlineSparkles },
   { key: 'asset', label: 'Media Assets', icon: HiOutlinePhotograph },
 ];
 
@@ -130,9 +131,15 @@ export default function GalleryView() {
   // ─── Fetch Themes Lookup (Only called when uploading/editing images) ────────
   const fetchThemesLookup = useCallback(async () => {
     try {
-      const themesRes = await themesAPI.getLookup();
-      const rawList = themesRes.data?.data || [];
-      const themeList = rawList.map((t) => ({
+      const rawList = await getCachedOrFetch(
+        'lookup:themes',
+        async () => {
+          const themesRes = await themesAPI.getLookup();
+          return themesRes.data?.data || [];
+        },
+        300_000
+      );
+      const themeList = (Array.isArray(rawList) ? rawList : []).map((t) => ({
         ...t,
         isLive: t.isLive ?? t.status === 'active',
       }));
@@ -364,7 +371,9 @@ export default function GalleryView() {
 
   // ─── Open Edit Modal ────────────────────────────────────────
   const handleOpenEdit = (item) => {
-    fetchThemesLookup();
+    if (themes.length === 0) {
+      fetchThemesLookup();
+    }
     const rawTheme = item.themeId || item.theme;
     const resolvedThemeId =
       typeof rawTheme === 'object' && rawTheme !== null
@@ -378,7 +387,9 @@ export default function GalleryView() {
   };
 
   const handleOpenUploadModal = () => {
-    fetchThemesLookup();
+    if (themes.length === 0) {
+      fetchThemesLookup();
+    }
     setUploadModalOpen(true);
   };
 

@@ -8,6 +8,7 @@ import { preloadRoute } from '../../utils/routeLoaders';
 import {
   getCachedData,
   setCachedData,
+  getCachedOrFetch,
   clearRequestCache,
   isAbortError,
 } from '../../utils/requestCache';
@@ -623,15 +624,21 @@ const DynamicModuleView = () => {
     if (lookupFields.length === 0) return;
 
     const fetchLookups = async () => {
-      // If we are configuring diamonds, fetch all diamond attributes in ONE single API call
+      // If we are configuring diamonds, fetch all diamond masters via cached single lookup
       if (config.endpoint === '/diamonds') {
         try {
-          const res = await api.get('/diamonds/attributes');
-          const data = res.data?.data || {};
-          const shapeList = data.diamondShapes || [];
-          const colorList = data.diamondColors || [];
-          const clarityList = data.diamondClarities || [];
-          const typeList = data.diamondTypes || [];
+          const data = await getCachedOrFetch(
+            'lookup:diamonds-masters',
+            async () => {
+              const res = await api.get('/diamonds/masters');
+              return res.data?.data || {};
+            },
+            300_000
+          );
+          const shapeList = data?.diamondShapes || [];
+          const colorList = data?.diamondColors || [];
+          const clarityList = data?.diamondClarities || [];
+          const typeList = data?.diamondTypes || [];
 
           setLookupData((prev) => ({
             ...prev,

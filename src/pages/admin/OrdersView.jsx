@@ -32,6 +32,7 @@ import usePagination from '../../hooks/usePagination';
 import useDebounce from '../../hooks/useDebounce';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { downloadBlob } from '../../utils/fileDownload';
+import { openProductPreview } from '../../utils/productPreview';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -1522,8 +1523,25 @@ export default function OrdersView() {
                       refDoc?.media ||
                       refDoc?.basicInfo?.images?.[0]
                     );
+                    const previewTarget =
+                      refDoc && typeof refDoc === 'object'
+                        ? {
+                            ...refDoc,
+                            title: refDoc.title || refDoc.basicInfo?.title || item.title,
+                            slug: refDoc.slug || refDoc.basicInfo?.slug || item.slug,
+                          }
+                        : {
+                            _id: typeof refDoc === 'string' ? refDoc : item.productId || item._id,
+                            title: item.title,
+                            slug: item.slug,
+                          };
                     return (
-                      <div key={item._id || i} className="p-3.5 flex items-center gap-3.5 hover:bg-stone-50/50 transition-colors">
+                      <div
+                        key={item._id || i}
+                        onClick={() => openProductPreview(previewTarget)}
+                        title="Open product on storefront"
+                        className="group p-3.5 flex items-center gap-3.5 hover:bg-stone-50/80 transition-colors cursor-pointer"
+                      >
                         <div className="w-14 h-14 rounded-xl bg-[#faf6f0] border border-stone-200/80 p-1 overflow-hidden flex items-center justify-center shrink-0">
                           {itemThumb ? (
                             <img src={itemThumb} alt={item.title} className="w-full h-full object-contain rounded-lg" />
@@ -1532,7 +1550,12 @@ export default function OrdersView() {
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-stone-900 text-xs leading-snug line-clamp-2">{item.title || 'Jewellery Item'}</p>
+                          <div className="flex items-start gap-1.5">
+                            <p className="font-bold text-stone-900 group-hover:text-[#8b6f4e] group-hover:underline text-xs leading-snug line-clamp-2 transition-colors">
+                              {item.title || 'Jewellery Item'}
+                            </p>
+                            <HiOutlineExternalLink className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#8b6f4e] shrink-0 mt-0.5 transition-colors" />
+                          </div>
                           <div className="flex items-center gap-1.5 flex-wrap text-[10.5px] text-stone-600 mt-1.5">
                             {item.selectedMetal && (
                               <span className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 font-medium border border-stone-200/70">

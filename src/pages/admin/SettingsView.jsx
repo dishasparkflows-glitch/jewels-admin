@@ -17,6 +17,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { seasonalEffectsAPI, settingsAPI, themesAPI } from '../../api/services';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 import {
   DEFAULT_UPLOAD_COMPRESSION_SETTINGS,
@@ -165,8 +166,14 @@ export default function SettingsView() {
   const fetchSeasonalEffectLookup = async () => {
     try {
       setLoadingSeasonalPresets(true);
-      const res = await seasonalEffectsAPI.getLookup();
-      const list = Array.isArray(res.data?.data) ? res.data.data : [];
+      const list = await getCachedOrFetch(
+        'lookup:seasonal-effects',
+        async () => {
+          const res = await seasonalEffectsAPI.getLookup();
+          return Array.isArray(res.data?.data) ? res.data.data : [];
+        },
+        300_000
+      );
       setSeasonalEffectPresets(list);
     } catch (err) {
       console.warn('Failed to fetch seasonal effect lookup:', err);
@@ -179,11 +186,17 @@ export default function SettingsView() {
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const [res] = await Promise.all([
-        settingsAPI.get(),
+      const [data] = await Promise.all([
+        getCachedOrFetch(
+          'settings:main',
+          async () => {
+            const res = await settingsAPI.get();
+            return res.data?.data || {};
+          },
+          300_000
+        ),
         fetchSeasonalEffectLookup(),
       ]);
-      const data = res.data?.data || {};
       setSettings(data);
       setTrustBadges(Array.isArray(data.trustBadges) ? data.trustBadges : []);
       const compressionSettings = { ...DEFAULT_UPLOAD_COMPRESSION_SETTINGS, ...(data.mediaCompression || {}) };
@@ -530,8 +543,14 @@ export default function SettingsView() {
   // Fetch Theme lookup
   const fetchThemesLookup = async () => {
     try {
-      const res = await themesAPI.getLookup();
-      const list = res.data?.data || [];
+      const list = await getCachedOrFetch(
+        'lookup:themes',
+        async () => {
+          const res = await themesAPI.getLookup();
+          return res.data?.data || [];
+        },
+        300_000
+      );
       setThemesList(list);
       if (selectedThemeId) {
         const found = list.find((t) => String(t._id) === String(selectedThemeId));

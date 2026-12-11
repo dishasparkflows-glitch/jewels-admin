@@ -2,10 +2,8 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   HiOutlineCube,
-  HiOutlineDownload,
   HiOutlineEye,
   HiOutlinePlus,
-  HiOutlineRefresh,
   HiOutlineSearch,
   HiOutlineSparkles,
   HiOutlineTag,
@@ -18,7 +16,6 @@ import { fetchNextOrder } from '../../utils/nextOrder';
 import { clearRequestCache } from '../../utils/requestCache';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
-import { downloadCsv } from '../../utils/fileDownload';
 import Pagination from './Pagination';
 import Dropdown from './Dropdown';
 import useAdminList from '../../hooks/useAdminList';
@@ -155,7 +152,6 @@ export default function ConfigEntityView({
   const [extraValues, setExtraValues] = useState({});
   const [isUploading, setIsUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   const fileInputRef = useRef(null);
 
@@ -652,44 +648,6 @@ export default function ConfigEntityView({
     [extraFields]
   );
 
-  const handleRefresh = async () => {
-    if (refreshing) return;
-    setRefreshing(true);
-    try {
-      await invalidateAndRefetch();
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  const handleExportCsv = () => {
-    if (!filteredItems.length) {
-      toast.error(`No ${title.toLowerCase()} to export`);
-      return;
-    }
-    const headers = ['SR NO', nameColumnLabel];
-    if (hasCode) headers.push(codeLabel.toUpperCase());
-    tableExtraColumns.forEach((col) => headers.push((col.tableHeader || col.label).toUpperCase()));
-    if (hasStatusColumn) headers.push('STATUS');
-    if (hasCreatedDateColumn) headers.push('CREATED DATE');
-
-    const rows = filteredItems.map((it, idx) => {
-      const row = [idx + 1, `"${String(it.name || '').replace(/"/g, '""')}"`];
-      if (hasCode) row.push(`"${String(it.code || '').replace(/"/g, '""')}"`);
-      tableExtraColumns.forEach((col) => {
-        const val = it[col.name] !== undefined && it[col.name] !== null ? String(it[col.name]) : '';
-        row.push(`"${val.replace(/"/g, '""')}"`);
-      });
-      if (hasStatusColumn) row.push(it.status === 'active' ? 'Active' : 'Inactive');
-      if (hasCreatedDateColumn) row.push(`"${resolveFormattedDate(it)}"`);
-      return row;
-    });
-
-    const fileSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    downloadCsv(headers, rows, `${fileSlug || 'export'}.csv`);
-    toast.success(`Exported ${filteredItems.length} ${title.toLowerCase()}`);
-  };
-
   return (
     <div className="space-y-4">
       {/* ─── Header & Stat Cards ─── */}
@@ -770,27 +728,6 @@ export default function ConfigEntityView({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={handleExportCsv}
-                disabled={filteredItems.length === 0}
-                title={`Export ${title} to CSV`}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-[11px] font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <HiOutlineDownload className="w-3.5 h-3.5 text-stone-500" />
-                <span className="hidden sm:inline">Export</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={refreshing}
-                title="Refresh list"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-600 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-              >
-                <HiOutlineRefresh className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#8b6f4e]' : ''}`} />
-              </button>
-
-              <button
-                type="button"
                 onClick={handleBulkDelete}
                 disabled={selectedIds.size === 0}
                 title={selectedIds.size > 0 ? `Delete ${selectedIds.size} selected` : 'Select rows to delete'}
@@ -810,14 +747,6 @@ export default function ConfigEntityView({
 
       {/* ─── Table Card (Mobile Grid + Desktop Table) ─── */}
       <div className="bg-white rounded-xl border border-stone-200/90 shadow-2xs overflow-hidden relative">
-        {refreshing && (
-          <div className="h-0.5 w-full bg-stone-200/70 overflow-hidden">
-            <div
-              style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-              className="h-full w-1/3 rounded-full animate-pulse"
-            />
-          </div>
-        )}
         <MobileGridList
           loading={loading}
           loadingText={`Loading ${title.toLowerCase()}...`}

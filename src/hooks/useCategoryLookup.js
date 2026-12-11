@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../api/axios';
-import { getCachedData, setCachedData } from '../utils/requestCache';
+import { getCachedData, getCachedOrFetch } from '../utils/requestCache';
 
 /**
  * Reusable hook that fetches the category lookup list from the backend.
@@ -28,31 +28,35 @@ export default function useCategoryLookup(opts = {}) {
     }
 
     let cancelled = false;
-    const cached = getCachedData(cacheKey, 120_000);
+    const cached = getCachedData(cacheKey, 300_000);
     if (cached) {
       setCategories(cached);
       setLoading(false);
-    } else {
-      setLoading(true);
+      return () => {
+        cancelled = true;
+      };
     }
 
-    const fetchLookup = async () => {
-      try {
+    setLoading(true);
+    getCachedOrFetch(
+      cacheKey,
+      async () => {
         const params = {};
         if (opts.type) params.type = opts.type;
-
         const res = await api.get('/categories/lookup', { params });
-        const list = Array.isArray(res.data?.data) ? res.data.data : [];
-        setCachedData(cacheKey, list);
-        if (!cancelled) setCategories(list);
-      } catch {
-        if (!cancelled && !cached) setCategories([]);
-      } finally {
+        return Array.isArray(res.data?.data) ? res.data.data : [];
+      },
+      300_000
+    )
+      .then((list) => {
+        if (!cancelled) setCategories(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (!cancelled) setCategories([]);
+      })
+      .finally(() => {
         if (!cancelled) setLoading(false);
-      }
-    };
-
-    fetchLookup();
+      });
 
     return () => {
       cancelled = true;

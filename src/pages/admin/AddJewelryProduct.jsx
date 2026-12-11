@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import api from '../../api/axios';
-import { getCachedData, setCachedData, clearRequestCache } from '../../utils/requestCache';
+import { getCachedData, getCachedOrFetch, clearRequestCache } from '../../utils/requestCache';
 import toast from 'react-hot-toast';
 import {
   createProductId,
@@ -24,9 +24,6 @@ import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import {
   categoriesAPI,
   diamondsAPI,
-  gemstoneShapesAPI,
-  gemstoneTypesAPI,
-  metalColorsAPI,
   productsAPI,
   uploadAPI,
   vtoMastersAPI,
@@ -113,57 +110,35 @@ export default function AddJewelryProduct() {
   const [diamondColorsList, setDiamondColorsList] = useState([]);
   const [diamondClaritiesList, setDiamondClaritiesList] = useState([]);
   const [diamondMasters, setDiamondMasters] = useState({ types: [], shapes: [], colors: [], clarities: [] });
-  const mastersFetchedRef = useRef(false);
 
-  // Fetch Metal Colors master from lookup API immediately on mount (SWR cached)
+  // Load Gemstone Types/Shapes, Metal Purities/Colors, and Diamond masters via /diamonds/attributes
+  const [gemstoneTypeOptions, setGemstoneTypeOptions] = useState([]);
+  const [gemstoneShapeOptions, setGemstoneShapeOptions] = useState([]);
+
   useEffect(() => {
-    let isMounted = true;
-    const applyMetalColors = (list) => {
-      if (!Array.isArray(list) || list.length === 0) return;
-      registerMetalColors(list);
-      const mapped = list.map((c) => ({
-        id: c._id || c.id,
-        name: c.name,
-        colorCode: c.colorCode || '',
-        colorCodeEnd: c.colorCodeEnd || c.colorCode || '',
-        code: c.colorCode || '',
-        border: c.colorCodeEnd || c.colorCode || '',
-      }));
-      setColorsList((prev) => (prev.length > 0 && mastersFetchedRef.current ? prev : mapped));
-    };
-
-    const cached = getCachedData('lookup:metal-colors', 120_000);
-    if (cached) {
-      applyMetalColors(cached);
-    }
-
-    metalColorsAPI
-      .getLookup()
-      .then((res) => {
-        if (!isMounted) return;
-        const list = res.data?.data || res.data || [];
-        if (Array.isArray(list) && list.length > 0) {
-          setCachedData('lookup:metal-colors', list);
-          applyMetalColors(list);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load metal colors lookup:', err);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Lazy-load Metal Purities, Metal Colors, and Diamond masters ONLY when user enters Step 2 (Variant Configuration) or later
-  useEffect(() => {
-    if (activeStep < 2 || mastersFetchedRef.current) return;
-    mastersFetchedRef.current = true;
     let isMounted = true;
 
     const applyDiamondAttributes = (combinedData) => {
       if (!combinedData) return;
+      if (Array.isArray(combinedData.gemstoneTypes)) {
+        setGemstoneTypeOptions(
+          combinedData.gemstoneTypes.map((item) => ({
+            value: item._id,
+            label: item.name,
+            image: item.image?.url || item.swatchImage?.url,
+            color: item.colorCode,
+          }))
+        );
+      }
+      if (Array.isArray(combinedData.gemstoneShapes)) {
+        setGemstoneShapeOptions(
+          combinedData.gemstoneShapes.map((item) => ({
+            value: item._id,
+            label: item.name,
+            image: item.image?.url,
+          }))
+        );
+      }
       if (Array.isArray(combinedData.metalPurities)) {
         const sorted = sortPurities(combinedData.metalPurities);
         setPurityMasterList(sorted);
@@ -215,33 +190,40 @@ export default function AddJewelryProduct() {
       });
     };
 
-    const cachedAttrs = getCachedData('lookup:diamonds-attributes', 120_000);
+    const cachedAttrs = getCachedData('lookup:diamonds-attributes', 300_000);
     if (cachedAttrs) {
       applyDiamondAttributes(cachedAttrs);
       setMastersLoaded(true);
+      return () => {
+        isMounted = false;
+      };
     }
 
-    const fetchMasters = async () => {
-      try {
+    getCachedOrFetch(
+      'lookup:diamonds-attributes',
+      async () => {
         const res = await diamondsAPI.getAttributes();
+        return res.data?.data || null;
+      },
+      300_000
+    )
+      .then((combinedData) => {
         if (!isMounted) return;
-        const combinedData = res.data?.data;
         if (combinedData) {
-          setCachedData('lookup:diamonds-attributes', combinedData);
           applyDiamondAttributes(combinedData);
         }
-      } catch (err) {
+      })
+      .catch((err) => {
         console.warn('Failed to load diamond attributes:', err);
-      } finally {
+      })
+      .finally(() => {
         if (isMounted) setMastersLoaded(true);
-      }
-    };
+      });
 
-    fetchMasters();
     return () => {
       isMounted = false;
     };
-  }, [activeStep]);
+  }, []);
 
   useEffect(() => {
     if (!productId) return undefined;
@@ -268,58 +250,6 @@ export default function AddJewelryProduct() {
   }, [productId, navigate, productListPath, isSilverProduct]);
 
   // ─── Step 1: Basic Details ──────────────────────────────
-  const [gemstoneTypeOptions, setGemstoneTypeOptions] = useState([]);
-  const [gemstoneShapeOptions, setGemstoneShapeOptions] = useState([]);
-
-  useEffect(() => {
-    let isMounted = true;
-    const applyGemstoneTypes = (types) => {
-      setGemstoneTypeOptions(
-        types.map((item) => ({
-          value: item._id,
-          label: item.name,
-          image: item.image?.url || item.swatchImage?.url,
-          color: item.colorCode,
-        }))
-      );
-    };
-    const applyGemstoneShapes = (shapes) => {
-      setGemstoneShapeOptions(
-        shapes.map((item) => ({
-          value: item._id,
-          label: item.name,
-          image: item.image?.url,
-        }))
-      );
-    };
-
-    const cachedTypes = getCachedData('lookup:gemstone-types', 120_000);
-    const cachedShapes = getCachedData('lookup:gemstone-shapes', 120_000);
-    if (cachedTypes) applyGemstoneTypes(cachedTypes);
-    if (cachedShapes) applyGemstoneShapes(cachedShapes);
-
-    Promise.all([
-      gemstoneTypesAPI.getLookup().catch(() => ({ data: { data: [] } })),
-      gemstoneShapesAPI.getLookup().catch(() => ({ data: { data: [] } })),
-    ]).then(([typesRes, shapesRes]) => {
-      if (!isMounted) return;
-      const types = Array.isArray(typesRes.data?.data)
-        ? typesRes.data.data
-        : typesRes.data?.data?.items || [];
-      const shapes = Array.isArray(shapesRes.data?.data)
-        ? shapesRes.data.data
-        : shapesRes.data?.data?.items || [];
-
-      setCachedData('lookup:gemstone-types', types);
-      setCachedData('lookup:gemstone-shapes', shapes);
-      applyGemstoneTypes(types);
-      applyGemstoneShapes(shapes);
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   const [basicDetails, setBasicDetails] = useState({
     title: '',
     sku: '',
@@ -403,26 +333,32 @@ export default function AddJewelryProduct() {
     }
     let cancelled = false;
     const sizeCacheKey = `lookup:sizes:${basicDetails.category}`;
-    const cached = getCachedData(sizeCacheKey, 120_000);
+    const cached = getCachedData(sizeCacheKey, 300_000);
     if (cached) {
       setCategorySizes(cached);
       setLoadingSizes(false);
-    } else {
-      setLoadingSizes(true);
+      return () => {
+        cancelled = true;
+      };
     }
 
-    api.get(`/sizes/lookup?categoryId=${basicDetails.category}`)
-      .then((res) => {
-        if (cancelled) return;
+    setLoadingSizes(true);
+    getCachedOrFetch(
+      sizeCacheKey,
+      async () => {
+        const res = await api.get(`/sizes/lookup?categoryId=${basicDetails.category}`);
         const items = res.data?.data?.items || res.data?.data || [];
-        const list = Array.isArray(items) ? items : [];
-        setCachedData(sizeCacheKey, list);
-        setCategorySizes(list);
+        return Array.isArray(items) ? items : [];
+      },
+      300_000
+    )
+      .then((list) => {
+        if (!cancelled) setCategorySizes(Array.isArray(list) ? list : []);
       })
       .catch((err) => {
         if (cancelled) return;
         console.warn('Failed to load sizes for category:', err);
-        if (!cached) setCategorySizes([]);
+        setCategorySizes([]);
       })
       .finally(() => {
         if (!cancelled) setLoadingSizes(false);
@@ -1302,26 +1238,35 @@ export default function AddJewelryProduct() {
       setVtoEnvOptions(opts);
     };
 
-    const cachedVto = getCachedData('lookup:vto-masters', 120_000);
+    const cachedVto = getCachedData('lookup:vto-masters', 300_000);
     if (cachedVto) {
+      vtoMastersFetchedRef.current = true;
       applyVtoMasters(cachedVto);
+      return;
     }
 
-    const fetchVtoMasters = async () => {
-      try {
-        vtoMastersFetchedRef.current = true;
+    let active = true;
+    getCachedOrFetch(
+      'lookup:vto-masters',
+      async () => {
         const res = await vtoMastersAPI.getLookup();
         const items = res.data?.data?.items || res.data?.data || [];
-        if (Array.isArray(items)) {
-          setCachedData('lookup:vto-masters', items);
-          applyVtoMasters(items);
-        }
-      } catch (err) {
-        if (!cachedVto) vtoMastersFetchedRef.current = false;
+        return Array.isArray(items) ? items : [];
+      },
+      300_000
+    )
+      .then((items) => {
+        if (!active) return;
+        vtoMastersFetchedRef.current = true;
+        applyVtoMasters(items);
+      })
+      .catch((err) => {
         console.warn('VTO Masters fetch notice:', err);
-      }
+      });
+
+    return () => {
+      active = false;
     };
-    fetchVtoMasters();
   }, [activeStep, isVtoStudioOpen]);
 
   const handleCloseCompressionHub = () => {

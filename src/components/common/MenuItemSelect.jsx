@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { HiOutlineChevronDown, HiOutlineSearch } from 'react-icons/hi';
 import api from '../../api/axios';
 import { groupMenuItems } from '../../utils/menuItems';
+import { getCachedData, getCachedOrFetch } from '../../utils/requestCache';
 
 async function allPages(endpoint, signal, params = {}) {
   let page = 1;
@@ -184,16 +185,37 @@ export default function MenuItemSelect({
     setError('');
     (async () => {
       try {
-        let categories = [];
+        let categories = getCachedData('lookup:categories:all', 300_000) || [];
         if (categoryId) {
-          const categoryResponse = await api.get(`/categories/${categoryId}`, { signal: controller.signal });
-          categories = categoryResponse.data?.data ? [categoryResponse.data.data] : [];
-        } else {
-          const catRes = await api.get('/categories/lookup', { signal: controller.signal });
-          categories = catRes.data?.data || [];
+          const cachedMatch = categories.find((c) => String(c._id || c.id) === String(categoryId));
+          if (cachedMatch) {
+            categories = [cachedMatch];
+          } else {
+            const categoryResponse = await api.get(`/categories/${categoryId}`, { signal: controller.signal });
+            categories = categoryResponse.data?.data ? [categoryResponse.data.data] : [];
+          }
+        } else if (!categories.length) {
+          categories = await getCachedOrFetch(
+            'lookup:categories:all',
+            async () => {
+              const catRes = await api.get('/categories/lookup');
+              return Array.isArray(catRes.data?.data) ? catRes.data.data : [];
+            },
+            300_000
+          );
         }
-        const sections = await allPages('/menu-sections', controller.signal, categoryId ? { categoryId } : {});
-        const items = await allPages('/menu-items', controller.signal, categoryId ? { categoryId } : {});
+        const menuKey = `lookup:menu:${categoryId || 'all'}`;
+        const { sections, items } = await getCachedOrFetch(
+          menuKey,
+          async () => {
+            const [secRows, itemRows] = await Promise.all([
+              allPages('/menu-sections', undefined, categoryId ? { categoryId } : {}),
+              allPages('/menu-items', undefined, categoryId ? { categoryId } : {}),
+            ]);
+            return { sections: secRows, items: itemRows };
+          },
+          300_000
+        );
         if (!controller.signal.aborted) {
           setGroups(groupMenuItems(categories, sections, items));
           setLoaded(true);

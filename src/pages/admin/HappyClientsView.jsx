@@ -12,6 +12,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { happyClientsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -96,8 +97,14 @@ export default function HappyClientsView() {
 
   const fetchStorefrontVisibility = async () => {
     try {
-      const res = await api.get('/settings');
-      const data = res.data?.data || {};
+      const data = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const res = await api.get('/settings');
+          return res.data?.data || {};
+        },
+        300_000
+      );
       setShowOnStorefront(data?.happyClients?.showOnStorefront !== false);
     } catch {
       // Keep default visibility state

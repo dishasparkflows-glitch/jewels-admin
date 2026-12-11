@@ -107,8 +107,8 @@ export default function GalleryUploadModal({
       singular: 'Appointment Banner',
     },
     customizebanner: {
-      title: 'Custom Banner',
-      singular: 'Custom Banner',
+      title: 'Customize Banner',
+      singular: 'Customize Banner',
     },
   };
 

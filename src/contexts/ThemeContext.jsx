@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import { getMediaUrl } from '../utils/imageUrl';
+import { getCachedOrFetch, setCachedData, clearRequestCache } from '../utils/requestCache';
 import {
   DEFAULT_THEME,
   THEME_PRESETS,
@@ -114,20 +115,32 @@ export const ThemeProvider = ({ children }) => {
 
   const applyStoreSettings = useCallback((settingsData) => {
     if (settingsData && typeof settingsData === 'object') {
+      setCachedData('settings:main', settingsData);
       setStoreSettings(settingsData);
     }
   }, []);
 
-  const refreshBrandSettings = useCallback(async () => {
+  const refreshBrandSettings = useCallback(async ({ force = false } = {}) => {
     try {
-      const { data } = await api.get('/settings');
-      const s = data?.data || {};
-      applyStoreSettings(s);
+      if (force) {
+        clearRequestCache('settings:main');
+      }
+      const s = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const { data } = await api.get('/settings');
+          return data?.data || {};
+        },
+        300_000
+      );
+      if (s && typeof s === 'object') {
+        setStoreSettings(s);
+      }
       return s;
     } catch {
       return null;
     }
-  }, [applyStoreSettings]);
+  }, []);
 
   useEffect(() => {
     refreshBrandSettings();

@@ -21,6 +21,7 @@ import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import {
   getCachedData,
   setCachedData,
+  getCachedOrFetch,
   clearRequestCache,
   isAbortError,
 } from '../../utils/requestCache';
@@ -77,62 +78,57 @@ export default function DiamondPricingMasterView() {
     if (qClarity) setClarityFilter(qClarity.toUpperCase());
   }, [searchParams]);
 
-  // Fetch Master Lookups (Shapes, Colors, Clarities, Types)
+  // Fetch Master Lookups via single cached /diamonds/masters call
   useEffect(() => {
+    let active = true;
     const loadMasters = async () => {
       try {
-        const [resTypes, resShapes, resColors, resClarities] = await Promise.allSettled([
-          api.get('/diamond-types/lookup').catch(() => api.get('/diamond-types?limit=100')),
-          api.get('/diamond-shapes/lookup').catch(() => api.get('/diamond-shapes?limit=100')),
-          api.get('/diamond-colors/lookup').catch(() => api.get('/diamond-colors?limit=100')),
-          api.get('/diamond-clarities/lookup').catch(() => api.get('/diamond-clarities?limit=100')),
-        ]);
+        const data = await getCachedOrFetch(
+          'lookup:diamonds-masters',
+          async () => {
+            const res = await api.get('/diamonds/masters');
+            return res.data?.data || null;
+          },
+          300_000
+        );
+        if (!active || !data) return;
 
         const ids = { types: {}, shapes: {}, colors: {}, clarities: {} };
 
-        if (resTypes.status === 'fulfilled' && resTypes.value.data?.data) {
-          const items = resTypes.value.data.data.items || resTypes.value.data.data || [];
-          if (Array.isArray(items)) {
-            const names = items.map((i) => i.name).filter(Boolean);
-            setTypesList(names);
-            setActiveType((current) => names.some((name) => name.toLowerCase() === current.toLowerCase()) ? current : (names[0] || ''));
-            items.forEach((i) => { if (i.name) ids.types[i.name.toLowerCase()] = i._id || i.id; });
-          }
+        if (Array.isArray(data.diamondTypes)) {
+          const names = data.diamondTypes.map((i) => i.name).filter(Boolean);
+          setTypesList(names);
+          setActiveType((current) => (names.some((name) => name.toLowerCase() === current.toLowerCase()) ? current : (names[0] || '')));
+          data.diamondTypes.forEach((i) => { if (i.name) ids.types[i.name.toLowerCase()] = i._id || i.id; });
         }
 
-        if (resShapes.status === 'fulfilled' && resShapes.value.data?.data) {
-          const items = resShapes.value.data.data.items || resShapes.value.data.data || [];
-          if (Array.isArray(items)) {
-            setShapesList(items.map((i) => String(i.name || '').toUpperCase()).filter(Boolean));
-            items.forEach((i) => { if (i.name) ids.shapes[String(i.name).toUpperCase()] = i._id || i.id; });
-          }
+        if (Array.isArray(data.diamondShapes)) {
+          setShapesList(data.diamondShapes.map((i) => String(i.name || '').toUpperCase()).filter(Boolean));
+          data.diamondShapes.forEach((i) => { if (i.name) ids.shapes[String(i.name).toUpperCase()] = i._id || i.id; });
         }
 
-        if (resColors.status === 'fulfilled' && resColors.value.data?.data) {
-          const items = resColors.value.data.data.items || resColors.value.data.data || [];
-          if (Array.isArray(items)) {
-            setColorsList(items.map((i) => String(i.name || '').toUpperCase()).filter(Boolean));
-            items.forEach((i) => { if (i.name) ids.colors[String(i.name).toUpperCase()] = i._id || i.id; });
-          }
+        if (Array.isArray(data.diamondColors)) {
+          setColorsList(data.diamondColors.map((i) => String(i.name || '').toUpperCase()).filter(Boolean));
+          data.diamondColors.forEach((i) => { if (i.name) ids.colors[String(i.name).toUpperCase()] = i._id || i.id; });
         }
 
-        if (resClarities.status === 'fulfilled' && resClarities.value.data?.data) {
-          const items = resClarities.value.data.data.items || resClarities.value.data.data || [];
-          if (Array.isArray(items)) {
-            setClaritiesList(items.map((i) => String(i.name || '').toUpperCase()).filter(Boolean));
-            items.forEach((i) => { if (i.name) ids.clarities[String(i.name).toUpperCase()] = i._id || i.id; });
-          }
+        if (Array.isArray(data.diamondClarities)) {
+          setClaritiesList(data.diamondClarities.map((i) => String(i.name || '').toUpperCase()).filter(Boolean));
+          data.diamondClarities.forEach((i) => { if (i.name) ids.clarities[String(i.name).toUpperCase()] = i._id || i.id; });
         }
 
         setMasterIds(ids);
       } catch (err) {
         console.warn('Masters lookup notice:', err);
       } finally {
-        setMastersLoaded(true);
+        if (active) setMastersLoaded(true);
       }
     };
 
     loadMasters();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Fetch Diamond Prices from Backend API with AbortController + SWR cache

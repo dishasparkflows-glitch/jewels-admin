@@ -9,6 +9,7 @@ import {
 import { TbCoins } from 'react-icons/tb';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { currenciesAPI } from '../../api/services';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { fetchNextOrder } from '../../utils/nextOrder';
@@ -50,11 +51,17 @@ export default function CurrenciesView() {
   const [showOnStorefront, setShowOnStorefront] = useState(true);
   const [togglingStorefront, setTogglingStorefront] = useState(false);
 
-  // Fetch settings for currency storefront visibility
+  // Fetch settings for currency storefront visibility (shared cache)
   const fetchStorefrontSetting = async () => {
     try {
-      const res = await api.get('/settings');
-      const s = res.data?.data || res.data;
+      const s = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const res = await api.get('/settings');
+          return res.data?.data || res.data || {};
+        },
+        300_000
+      );
       if (s) {
         setShowOnStorefront(s.featureFlags?.showCurrency !== false);
       }

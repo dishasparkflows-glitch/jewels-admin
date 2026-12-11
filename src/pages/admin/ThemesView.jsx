@@ -15,6 +15,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { themesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -99,11 +100,18 @@ export default function ThemesView() {
   const [allThemesForChooser, setAllThemesForChooser] = useState([]);
   const [selectedThemeToActivate, setSelectedThemeToActivate] = useState(null);
 
-  // Fetch current active theme from Settings (matching SettingsView process)
+  // Fetch current active theme from Settings (shared cache)
   const fetchActiveThemeFromSettings = useCallback(async () => {
     try {
-      const res = await api.get('/settings');
-      const cur = res.data?.data?.currentThemeId;
+      const settingsData = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const res = await api.get('/settings');
+          return res.data?.data || {};
+        },
+        300_000
+      );
+      const cur = settingsData?.currentThemeId;
       const curId = typeof cur === 'object' ? cur?._id : cur;
       if (curId) setActiveStorefrontThemeId(String(curId));
     } catch (err) {

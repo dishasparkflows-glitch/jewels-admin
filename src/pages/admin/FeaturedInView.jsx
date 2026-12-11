@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   HiOutlineNewspaper,
   HiOutlineCheckCircle,
@@ -9,6 +9,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { featuredInAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -22,7 +23,7 @@ import MobileGridList from '../../components/common/MobileGridList';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import Pagination from '../../components/common/Pagination';
 import TableSrNo, { TableSrNoHeader } from '../../components/common/TableSrNo';
-import usePagination from '../../hooks/usePagination';
+import useServerPaginatedList from '../../hooks/useServerPaginatedList';
 import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
 import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
@@ -45,12 +46,27 @@ function normalizePreviewUrl(rawUrl) {
 
 export default function FeaturedInView() {
   const confirm = useConfirm();
-  const [items, setItems] = useState([]);
-  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
+  const {
+    items,
+    stats,
+    loading,
+    search,
+    statusFilter,
+    currentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    setCurrentPage,
+    handleSearchChange,
+    handleStatusChange,
+    handlePageSizeChange,
+    fetchItems,
+  } = useServerPaginatedList({
+    fetcher: (params) => featuredInAPI.getAll(params),
+    errorMessage: 'Failed to load Featured In publications',
+  });
+  const paginatedItems = items;
 
   // Storefront visibility toggle stored in Settings (settings.featuredIn.showOnStorefront)
   const [showOnStorefront, setShowOnStorefront] = useState(true);
@@ -63,31 +79,16 @@ export default function FeaturedInView() {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const logoInputRef = useRef(null);
 
-  const fetchItems = async () => {
-    try {
-      setLoading(true);
-      const res = await featuredInAPI.getAll({ limit: 100 });
-      const data = Array.isArray(res.data?.data) ? res.data.data : [];
-      setItems(data);
-      const activeCount = data.filter((item) => item.status === 'active').length;
-      setStats(
-        res.data?.stats || {
-          total: data.length,
-          active: activeCount,
-          inactive: data.length - activeCount,
-        }
-      );
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to load Featured In publications');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const fetchStorefrontVisibility = async () => {
     try {
-      const res = await api.get('/settings');
-      const data = res.data?.data || {};
+      const data = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const res = await api.get('/settings');
+          return res.data?.data || {};
+        },
+        300_000
+      );
       setShowOnStorefront(data?.featuredIn?.showOnStorefront !== false);
     } catch {
       // Keep default visibility state
@@ -95,7 +96,6 @@ export default function FeaturedInView() {
   };
 
   useEffect(() => {
-    fetchItems();
     fetchStorefrontVisibility();
   }, []);
 
@@ -116,27 +116,6 @@ export default function FeaturedInView() {
       setTogglingStorefront(false);
     }
   };
-
-  const filteredItems = useMemo(() => {
-    return items.filter((item) => {
-      if (statusFilter && item.status !== statusFilter) return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        return String(item.name || '').toLowerCase().includes(q);
-      }
-      return true;
-    });
-  }, [items, search, statusFilter]);
-
-  const {
-    paginatedItems,
-    currentPage,
-    totalPages,
-    totalItems,
-    pageSize,
-    setCurrentPage,
-    setPageSize,
-  } = usePagination(filteredItems, 10);
 
   const handleOpenAdd = () => {
     setEditingItem(null);
@@ -339,7 +318,7 @@ export default function FeaturedInView() {
             value: stats.total,
             icon: HiOutlineNewspaper,
             color: 'bronze',
-            onClick: () => setStatusFilter(''),
+            onClick: () => handleStatusChange(''),
             active: statusFilter === '',
           },
           {
@@ -347,7 +326,7 @@ export default function FeaturedInView() {
             value: stats.active,
             icon: HiOutlineCheckCircle,
             color: 'green',
-            onClick: () => setStatusFilter(statusFilter === 'active' ? '' : 'active'),
+            onClick: () => handleStatusChange(statusFilter === 'active' ? '' : 'active'),
             active: statusFilter === 'active',
           },
           {
@@ -355,7 +334,7 @@ export default function FeaturedInView() {
             value: stats.inactive,
             icon: HiOutlineBan,
             color: 'peach',
-            onClick: () => setStatusFilter(statusFilter === 'inactive' ? '' : 'inactive'),
+            onClick: () => handleStatusChange(statusFilter === 'inactive' ? '' : 'inactive'),
             active: statusFilter === 'inactive',
           },
         ]}
@@ -363,7 +342,7 @@ export default function FeaturedInView() {
 
       <SearchFilterBar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={handleSearchChange}
         searchPlaceholder="Search by publication name..."
         extraActions={
           <div className="flex items-center gap-2">
@@ -380,7 +359,7 @@ export default function FeaturedInView() {
             <div className="w-40">
               <Dropdown
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={handleStatusChange}
                 options={[
                   { value: '', label: 'All Status' },
                   { value: 'active', label: 'Active' },
@@ -570,7 +549,7 @@ export default function FeaturedInView() {
           totalItems={totalItems}
           pageSize={pageSize}
           onPageChange={setCurrentPage}
-          onPageSizeChange={setPageSize}
+          onPageSizeChange={handlePageSizeChange}
           itemLabel="publications"
         />
       </div>

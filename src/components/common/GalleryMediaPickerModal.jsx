@@ -21,27 +21,29 @@ import { useImagePreview } from '../../contexts/ImagePreviewContext';
 import {
   getCachedData,
   setCachedData,
+  getCachedOrFetch,
   clearRequestCache,
   isAbortError,
 } from '../../utils/requestCache';
 
-// Cache themes lookup across modal mounts for instant rendering
-let cachedThemesLookup = null;
-
 const loadThemesLookup = async () => {
-  if (cachedThemesLookup && cachedThemesLookup.length > 0) return cachedThemesLookup;
   try {
-    const res = await themesAPI.getLookup();
-    const raw = res.data?.data || res.data || [];
-    const list = Array.isArray(raw)
-      ? raw.map((t) => ({
-          ...t,
-          _id: String(t._id),
-          isLive: Boolean(t.isLive || t.status === 'active'),
-        }))
-      : [];
-    cachedThemesLookup = list;
-    return list;
+    const list = await getCachedOrFetch(
+      'lookup:themes',
+      async () => {
+        const res = await themesAPI.getLookup();
+        const raw = res.data?.data || res.data || [];
+        return Array.isArray(raw)
+          ? raw.map((t) => ({
+              ...t,
+              _id: String(t._id),
+              isLive: Boolean(t.isLive || t.status === 'active'),
+            }))
+          : [];
+      },
+      300_000
+    );
+    return Array.isArray(list) ? list : [];
   } catch (err) {
     console.error('Failed to load themes lookup in GalleryMediaPickerModal:', err);
     return [];
@@ -61,9 +63,9 @@ export default function GalleryMediaPickerModal({
   placementOptions = null,
   themes: passedThemes = null,
   title = 'Gallery Media Picker',
-  subtitle = 'Select an uploaded placement image from your active website themes or media gallery.',
+  subtitle = 'Select an uploaded media asset from your gallery.',
 }) {
-  const [internalThemes, setInternalThemes] = useState(() => cachedThemesLookup || []);
+  const [internalThemes, setInternalThemes] = useState([]);
   const [pickerThemeFilter, setPickerThemeFilter] = useState(initialTheme ? String(initialTheme) : 'all');
   const [pickerPlacementFilter, setPickerPlacementFilter] = useState(initialPlacement || 'all');
   const [pickerDeviceFilter, setPickerDeviceFilter] = useState(initialPlatform || 'web');
@@ -119,22 +121,23 @@ export default function GalleryMediaPickerModal({
     return () => clearTimeout(timer);
   }, [pickerSearch]);
 
-  // Synchronize passed themes if provided, else load via theme lookup API
+  // Lazily load theme lookup options only when the picker modal is open
   useEffect(() => {
+    if (!isOpen) return;
     if (Array.isArray(passedThemes) && passedThemes.length > 0) {
       setInternalThemes(passedThemes);
       return;
     }
     let isMounted = true;
     loadThemesLookup().then((list) => {
-      if (isMounted && list && list.length > 0) {
+      if (isMounted && Array.isArray(list) && list.length > 0) {
         setInternalThemes(list);
       }
     });
     return () => {
       isMounted = false;
     };
-  }, [passedThemes, isOpen]);
+  }, [isOpen, passedThemes]);
 
   // Fetch images matching filters and pagination via /gallery/lookup
   const fetchImages = useCallback(
@@ -234,7 +237,8 @@ export default function GalleryMediaPickerModal({
   }, [isOpen, pickerThemeFilter, pickerPlacementFilter, pickerDeviceFilter, page, pageSize, debouncedSearch, fetchImages]);
 
   const activeThemes = useMemo(() => {
-    const list = Array.isArray(passedThemes) && passedThemes.length > 0 ? passedThemes : internalThemes;
+    const list =
+      Array.isArray(passedThemes) && passedThemes.length > 0 ? passedThemes : internalThemes;
     return (list || []).map((t) => ({
       ...t,
       _id: String(t._id),
@@ -433,7 +437,9 @@ export default function GalleryMediaPickerModal({
               <HiOutlinePhotograph className="w-12 h-12 text-stone-300 mb-2 stroke-1" />
               <p className="text-sm font-medium text-stone-600">No images found</p>
               <p className="text-xs text-stone-400 mt-1 max-w-sm mx-auto">
-                No images matching the selected theme and placement. Try switching to &quot;All Website Themes&quot; or &quot;All Placements&quot;.
+                {activeThemes.length > 0
+                  ? 'No images matching the selected theme and placement. Try switching to "All Website Themes" or "All Placements".'
+                  : 'No images matching the selected placement or search. Try switching to "All Placements" or uploading media.'}
               </p>
               <button
                 type="button"
@@ -537,7 +543,7 @@ export default function GalleryMediaPickerModal({
 
                     {/* Metadata Card Footer */}
                     <div className="p-2 bg-white flex items-center justify-between text-[10px] text-stone-500 gap-1 min-w-0">
-                      <span className="truncate font-medium">{imgTheme || 'Default Theme'}</span>
+                      <span className="truncate font-medium">{imgTheme || 'Global Media'}</span>
                       {img.platform && (
                         <span className="shrink-0 uppercase font-mono px-1 py-0.5 rounded bg-stone-100 text-stone-600">
                           {img.platform}

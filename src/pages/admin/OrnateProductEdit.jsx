@@ -5,7 +5,7 @@ import { selectedMenuIds } from '../../utils/menuItems';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
-import { clearRequestCache } from '../../utils/requestCache';
+import { clearRequestCache, getCachedOrFetch } from '../../utils/requestCache';
 import toast from 'react-hot-toast';
 import { createProductId, deleteUploadedFile, uploadWithPresignedUrl, uploadFilesWithPresignedUrls, formatBytes } from '../../utils/uploadWithPresignedUrl';
 import Dropdown from '../../components/common/Dropdown';
@@ -121,7 +121,7 @@ export default function OrnateProductEdit() {
     const catInList = (rawCategoryList || []).find(
       (c) => String(c?._id || c?.id) === String(baseInfo.category)
     );
-    if (Array.isArray(catInList?.promoBanners) && catInList.promoBanners.length > 0) {
+    if (catInList && Array.isArray(catInList.promoBanners)) {
       setCategoryPromoBanners(catInList.promoBanners);
       return;
     }
@@ -309,31 +309,32 @@ export default function OrnateProductEdit() {
 
   // Load Menu Items and Live Metal Colors on mount
   useEffect(() => {
-    const fetchDropdownData = async () => {
-      try {
-        const [colorRes] = await Promise.allSettled([
-          api.get('/metal-colors?limit=100').catch(() =>
-            api.get('/diamonds/attributes').then((r) => ({
-              data: { data: r.data?.data?.metalColors || [] },
-            }))
-          ),
-        ]);
-
-        if (colorRes.status === 'fulfilled') {
-          const rawColors = colorRes.value.data?.data?.items || colorRes.value.data?.data || [];
-          if (Array.isArray(rawColors) && rawColors.length > 0) {
-            const built = rawColors
-              .filter((c) => c.name?.toLowerCase() !== 'general')
-              .map(buildColorOption);
-            setColorOptions(built);
-          }
+    let active = true;
+    getCachedOrFetch(
+      'lookup:diamonds-attributes',
+      async () => {
+        const res = await api.get('/diamonds/attributes');
+        return res.data?.data || null;
+      },
+      300_000
+    )
+      .then((attrs) => {
+        if (!active) return;
+        const rawColors = attrs?.metalColors || [];
+        if (Array.isArray(rawColors) && rawColors.length > 0) {
+          const built = rawColors
+            .filter((c) => c.name?.toLowerCase() !== 'general')
+            .map(buildColorOption);
+          setColorOptions(built);
         }
-      } catch (err) {
+      })
+      .catch((err) => {
         console.warn('Could not fetch auxiliary dropdown options:', err);
-      }
-    };
+      });
 
-    fetchDropdownData();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Fetch product data if in edit mode

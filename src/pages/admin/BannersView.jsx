@@ -21,6 +21,7 @@ import {
     } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { uploadWithPresignedUrl, formatBytes } from '../../utils/uploadWithPresignedUrl';
 import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
@@ -48,7 +49,6 @@ import {
 } from '../../config/collectionShapeBuilder';
 import MobileGridList from '../../components/common/MobileGridList';
 import { useAdminPageSize } from '../../utils/adminPagination';
-import { savePendingThemeMedia } from '../../utils/savePendingThemeMedia';
 import { fetchNextOrder } from '../../utils/nextOrder';
 import GalleryMediaPickerModal from '../../components/common/GalleryMediaPickerModal';
 import ImageUploadDropzone from '../../components/common/ImageUploadDropzone';
@@ -138,10 +138,10 @@ const BANNER_TYPES = [
   },
   {
     key: 'customizebanner',
-    label: 'Custom Banner',
+    label: 'Customize Banner',
     icon: HiOutlineCode,
-    desc: 'Custom banners for special pages or campaigns.',
-    placement: 'Custom page',
+    desc: 'Customize banners for special pages or campaigns.',
+    placement: 'Customize page',
     placementBadge: 'bg-[#fdf7e7] text-[#9c6a15] border border-[#fae8b8]/70',
     recDesktop: '1920 × 600',
     recMobile: '768 × 1200',
@@ -247,7 +247,6 @@ export default function BannersView() {
   const [order, setOrder] = useState(1);
   const [showOnDesktop, setShowOnDesktop] = useState(true);
   const [showOnMobile, setShowOnMobile] = useState(true);
-  const [themeId, setThemeId] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [collectionImages, setCollectionImages] = useState([]);
@@ -256,13 +255,8 @@ export default function BannersView() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedMenuItemIds, setSelectedMenuItemIds] = useState([]);
   const [, setNavigationCategories] = useState([]);
-  const [pendingThemeImages, setPendingThemeImages] = useState({});
 
-  // Theme lookup states
-  const [themes, setThemes] = useState([]);
-  const [, setLoadingThemes] = useState(false);
-
-  // Theme Media Picker Modal State
+  // Media Picker Modal State
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
   const [mediaPickerSlot, setMediaPickerSlot] = useState('desktop'); // 'desktop' | 'mobile' | 'collection'
   const [mediaPickerSlotIndex, setMediaPickerSlotIndex] = useState(null);
@@ -366,9 +360,16 @@ export default function BannersView() {
   useEffect(() => {
     if (!isFormModalOpen) return;
     let cancelled = false;
-    api.get('/categories/navigation')
-      .then((res) => {
+    getCachedOrFetch(
+      'lookup:categories:navigation',
+      async () => {
+        const res = await api.get('/categories/navigation');
         const rows = res.data?.data || [];
+        return Array.isArray(rows) ? rows : [];
+      },
+      300_000
+    )
+      .then((rows) => {
         if (!cancelled) setNavigationCategories(Array.isArray(rows) ? rows : []);
       })
       .catch(() => {
@@ -378,26 +379,12 @@ export default function BannersView() {
   }, [isFormModalOpen]);
 
   // -------------------------------------------------------------------------
-  // THEME LOOKUP & THEME PLACEMENT IMAGES API CALLS
+  // GALLERY MEDIA PICKER HANDLERS
   // -------------------------------------------------------------------------
-  const fetchThemesLookup = async () => {
-    try {
-      setLoadingThemes(true);
-      const res = await api.get('/themes/lookup');
-      const items = res.data?.data || [];
-      setThemes(Array.isArray(items) ? items : []);
-    } catch (err) {
-      console.error('Failed to load themes lookup:', err);
-    } finally {
-      setLoadingThemes(false);
-    }
-  };
-
-  // Open Theme Media Picker Modal (fetch themes lookup only when admin clicks Choose Media)
+  // Open Media Picker Modal
   const openMediaPicker = (slot, index = null) => {
     setMediaPickerSlot(slot);
     setMediaPickerSlotIndex(index);
-    fetchThemesLookup();
     setIsMediaPickerOpen(true);
   };
 
@@ -430,12 +417,9 @@ export default function BannersView() {
         };
         return next;
       });
-      toast.success(`Selected theme image for Tile ${mediaPickerSlotIndex + 1}`);
+      toast.success(`Selected gallery image for Tile ${mediaPickerSlotIndex + 1}`);
     }
 
-    if (item.themeId && !themeId) {
-      setThemeId(item.themeId);
-    }
     setIsMediaPickerOpen(false);
   };
 
@@ -518,9 +502,6 @@ export default function BannersView() {
       order: img.order ?? idx + 1,
     })));
 
-    const currentThemeId = banner.themeId?._id || banner.themeId || '';
-    setThemeId(currentThemeId);
-    setPendingThemeImages({});
     setDesktopUploadStats(null);
     setMobileUploadStats(null);
   };
@@ -546,8 +527,6 @@ export default function BannersView() {
     setLayoutPickerTab('presets');
     setSelectedCategory('');
     setSelectedMenuItemIds([]);
-    setThemeId('');
-    setPendingThemeImages({});
     setDesktopUploadStats(null);
     setMobileUploadStats(null);
   };
@@ -686,7 +665,6 @@ export default function BannersView() {
         display: payloadDisplay,
         mediaType: 'image',
         status: typeof saveStatus === 'string' ? saveStatus : formStatus,
-        themeId: themeId || undefined,
       };
 
       if (effectiveType !== 'collectionbanner') {
@@ -727,20 +705,12 @@ export default function BannersView() {
       if (startDate) payload.startDate = new Date(startDate).toISOString();
       if (endDate) payload.endDate = new Date(endDate).toISOString();
 
-      let savedBanner;
       if (editingBanner?._id) {
-        const res = await api.put(`/banners/${editingBanner._id}`, payload);
-        savedBanner = res.data?.data || editingBanner;
+        await api.put(`/banners/${editingBanner._id}`, payload);
         toast.success(`Banner ${saveStatus === 'active' ? 'published' : 'saved as draft'} successfully`);
       } else {
-        const res = await api.post('/banners', payload);
-        savedBanner = res.data?.data;
+        await api.post('/banners', payload);
         toast.success(`Banner ${saveStatus === 'active' ? 'published' : 'saved as draft'} successfully`);
-      }
-
-      // Handle theme overrides if present
-      if (savedBanner?._id && Object.keys(pendingThemeImages).length && themeId) {
-        await savePendingThemeMedia(themeId, 'banner', savedBanner._id, pendingThemeImages);
       }
 
       setIsFormModalOpen(false);
@@ -1393,7 +1363,7 @@ export default function BannersView() {
               <div className="px-5 sm:px-6 pt-2.5 bg-stone-50/70 border-b border-stone-200 flex items-center gap-2 shrink-0">
                 {[
                   { id: 'details', label: 'Details & Settings', icon: HiOutlinePhotograph },
-                  { id: 'media', label: 'Website Theme & Media', icon: HiOutlineColorSwatch },
+                  { id: 'media', label: 'Banner Media', icon: HiOutlineColorSwatch },
                 ].map((tab) => {
                   const TabIcon = tab.icon;
                   const isActive = activeModalTab === tab.id;
@@ -2434,10 +2404,8 @@ export default function BannersView() {
               ? collectionImages[mediaPickerSlotIndex]?.url
               : ''
           }
-          initialTheme={themeId || 'all'}
           initialPlacement={currentBannerType.key}
           initialPlatform="web"
-          themes={themes}
           title="Gallery Media Picker"
           subtitle={`Select an image for ${currentBannerType.label} · ${
             mediaPickerSlot === 'mobile'

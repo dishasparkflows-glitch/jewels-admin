@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   HiOutlineDocumentText,
   HiOutlinePaperAirplane,
@@ -16,7 +16,7 @@ import { IoCheckmarkDoneOutline } from 'react-icons/io5';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import Pagination from '../../components/common/Pagination';
-import usePagination from '../../hooks/usePagination';
+import useServerPaginatedList from '../../hooks/useServerPaginatedList';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import Dropdown from '../../components/common/Dropdown';
@@ -27,7 +27,6 @@ import MobileGridList from '../../components/common/MobileGridList';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
-import { useAdminPageSize } from '../../utils/adminPagination';
 import { formatDateParts } from '../../utils/formatters';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 
@@ -38,18 +37,52 @@ export default function WhatsAppView() {
   // Tab State: 'templates' | 'history'
   const [activeTab, setActiveTab] = useState('templates');
 
-  // Templates & Messages
-  const [templates, setTemplates] = useState([]);
-  const [messages, setMessages] = useState([]);
-
-  // Filters for Templates
-  const [search, setSearch] = useState('');
+  // Filter state for Templates category
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  const [selectedStatus, setSelectedStatus] = useState('All Status');
+  const templateExtraParams = useMemo(
+    () => (selectedCategory !== 'All Categories' ? { category: selectedCategory } : null),
+    [selectedCategory]
+  );
 
-  // Filters for Sent Message History
-  const [historySearch, setHistorySearch] = useState('');
-  const [historyStatusFilter, setHistoryStatusFilter] = useState('all');
+  // Server-paginated Templates list
+  const {
+    items: templates,
+    search,
+    statusFilter: selectedStatus,
+    currentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    setCurrentPage,
+    handleSearchChange: handleTemplateSearchChange,
+    handleStatusChange: handleTemplateStatusChange,
+    handlePageSizeChange: handleTemplatePageSizeChange,
+    fetchItems: fetchTemplates,
+  } = useServerPaginatedList({
+    fetcher: (params) => api.get('/whatsapp/templates', { params }),
+    extraParams: templateExtraParams,
+    errorMessage: 'Could not load WhatsApp templates. Please retry.',
+  });
+
+  // Server-paginated Sent Message History list
+  const {
+    items: messages,
+    search: historySearch,
+    statusFilter: historyStatusFilter,
+    currentPage: msgPage,
+    pageSize: msgPageSize,
+    totalItems: msgTotalItems,
+    totalPages: msgTotalPages,
+    setCurrentPage: setMsgPage,
+    handleSearchChange: handleHistorySearchChange,
+    handleStatusChange: handleHistoryStatusChange,
+    handlePageSizeChange: handleHistoryPageSizeChange,
+    fetchItems: fetchMessages,
+  } = useServerPaginatedList({
+    fetcher: (params) => api.get('/whatsapp/messages', { params }),
+    errorMessage: 'Could not load WhatsApp messages. Please retry.',
+  });
+
   const [selectedMsgIds, setSelectedMsgIds] = useState(new Set());
   const [bulkDeletingMsgs, setBulkDeletingMsgs] = useState(false);
 
@@ -70,108 +103,8 @@ export default function WhatsAppView() {
   const [testSelectedTemplate, setTestSelectedTemplate] = useState('');
   const [sendingTest, setSendingTest] = useState(false);
 
-  const [pageSize, setPageSize] = useAdminPageSize();
-
-  // Fetch Templates & Messages from backend
-  const fetchData = async (limit = pageSize) => {
-    try {
-      const [resTemplates, resMessages] = await Promise.allSettled([
-        api.get(`/whatsapp/templates?limit=${limit}`),
-        api.get(`/whatsapp/messages?limit=${limit}`),
-      ]);
-
-      if (resTemplates.status === 'rejected' || resMessages.status === 'rejected') toast.error('Could not load WhatsApp data. Please retry.');
-
-      if (resTemplates.status === 'fulfilled' && resTemplates.value.data?.data) {
-        const backendItems = resTemplates.value.data.data.items || resTemplates.value.data.data;
-        if (Array.isArray(backendItems)) {
-          setTemplates(backendItems);
-        }
-      }
-
-      if (resMessages.status === 'fulfilled' && resMessages.value.data?.data) {
-        const backendMsgItems = resMessages.value.data.data.items || resMessages.value.data.data;
-        if (Array.isArray(backendMsgItems)) {
-          setMessages(backendMsgItems);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to fetch WhatsApp data:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchData(pageSize);
-  }, [pageSize]);
-
-  // Filtered Templates
-  const filteredTemplates = useMemo(() => {
-    return templates.filter((tmpl) => {
-      // Search
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchesName = (tmpl.name || '').toLowerCase().includes(q);
-        const matchesBody = (tmpl.body || '').toLowerCase().includes(q);
-        const matchesCategory = (tmpl.category || '').toLowerCase().includes(q);
-        if (!matchesName && !matchesBody && !matchesCategory) return false;
-      }
-
-      // Category
-      if (selectedCategory !== 'All Categories') {
-        if ((tmpl.category || '').toUpperCase() !== selectedCategory.toUpperCase()) {
-          return false;
-        }
-      }
-
-      // Status
-      if (selectedStatus !== 'All Status') {
-        if ((tmpl.status || '').toUpperCase() !== selectedStatus.toUpperCase()) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [templates, search, selectedCategory, selectedStatus]);
-
-  // Pagination for Templates
-  const {
-    currentPage,
-    setCurrentPage,
-    totalItems,
-    totalPages,
-    paginatedItems: paginatedTemplates = [],
-  } = usePagination(filteredTemplates, pageSize);
-
-  // Filtered Messages
-  const filteredMessages = useMemo(() => {
-    return messages.filter((msg) => {
-      if (historySearch.trim()) {
-        const q = historySearch.toLowerCase();
-        const matchesTo = (msg.to || '').toLowerCase().includes(q);
-        const matchesTmpl = (msg.templateName || '').toLowerCase().includes(q);
-        const matchesPreview = (msg.renderedPreview || msg.message || '').toLowerCase().includes(q);
-        if (!matchesTo && !matchesTmpl && !matchesPreview) return false;
-      }
-      if (historyStatusFilter !== 'all') {
-        if ((msg.status || '').toLowerCase() !== historyStatusFilter.toLowerCase()) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [messages, historySearch, historyStatusFilter]);
-
-  // Pagination for Messages
-  const {
-    currentPage: msgPage,
-    setCurrentPage: setMsgPage,
-    pageSize: msgPageSize,
-    setPageSize: setMsgPageSize,
-    totalItems: msgTotalItems,
-    totalPages: msgTotalPages,
-    paginatedItems: paginatedMessages = [],
-  } = usePagination(filteredMessages, pageSize);
+  const paginatedTemplates = templates;
+  const paginatedMessages = messages;
 
   const allPageMsgsSelected =
     paginatedMessages.length > 0 && paginatedMessages.every((m) => selectedMsgIds.has(m._id));
@@ -213,9 +146,9 @@ export default function WhatsAppView() {
       setBulkDeletingMsgs(true);
       const ids = Array.from(selectedMsgIds);
       await api.post('/whatsapp/messages/bulk-delete', { ids });
-      setMessages((prev) => prev.filter((m) => !selectedMsgIds.has(m._id)));
       setSelectedMsgIds(new Set());
       toast.success(`${count} message${count === 1 ? '' : 's'} deleted successfully`);
+      await fetchMessages();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete selected messages');
     } finally {
@@ -224,10 +157,10 @@ export default function WhatsAppView() {
   };
 
   // Stats Counters
-  const approvedCount = useMemo(() => {
-    const fromList = templates.filter((t) => (t.status || '').toUpperCase() === 'APPROVED').length;
-    return fromList > 0 ? fromList : 12;
-  }, [templates]);
+  const approvedCount = useMemo(
+    () => templates.filter((t) => (t.status || '').toUpperCase() === 'APPROVED').length,
+    [templates]
+  );
 
   // Format Date and Time like screenshot: "08 Oct 2026 \n 10:24 AM"
   const formatDateTime = (dateVal) =>
@@ -257,7 +190,7 @@ export default function WhatsAppView() {
       };
 
       await api.post('/whatsapp/templates', payload);
-      await fetchData();
+      await fetchTemplates();
 
       toast.success('Template submitted successfully!');
       setIsNewModalOpen(false);
@@ -282,8 +215,8 @@ export default function WhatsAppView() {
 
     try {
       await api.delete(`/whatsapp/templates/${tmpl._id}`);
-      setTemplates((prev) => prev.filter((t) => t._id !== tmpl._id));
       toast.success('Template removed');
+      await fetchTemplates();
     } catch (err) {
       await handleDeleteError(confirm, err, 'Failed to delete template');
     }
@@ -307,7 +240,7 @@ export default function WhatsAppView() {
       await api.post('/whatsapp/messages/test', {
         to: fullPhone, templateName: chosenTemplate.name, message: chosenTemplate.body,
       });
-      await fetchData();
+      await fetchMessages();
 
       toast.success(`Test WhatsApp message dispatched to ${fullPhone}!`);
       setTestPhone('');
@@ -327,8 +260,8 @@ export default function WhatsAppView() {
       color: 'green',
     },
     {
-      label: 'Loaded Messages',
-      value: messages.length,
+      label: 'Total Messages',
+      value: msgTotalItems,
       icon: HiOutlinePaperAirplane,
       color: 'bronze',
     },
@@ -408,7 +341,7 @@ export default function WhatsAppView() {
                 : undefined
             }
           >
-            {templates.length}
+            {totalItems}
           </span>
           {activeTab === 'templates' && (
             <span
@@ -452,7 +385,7 @@ export default function WhatsAppView() {
                 : undefined
             }
           >
-            {messages.length}
+            {msgTotalItems}
           </span>
           {activeTab === 'history' && (
             <span
@@ -469,10 +402,7 @@ export default function WhatsAppView() {
           {/* Compact Search & Filter Bar */}
           <SearchFilterBar
             search={search}
-            onSearchChange={(val) => {
-              setSearch(val);
-              setCurrentPage(1);
-            }}
+            onSearchChange={handleTemplateSearchChange}
             placeholder="Search templates by name, body, or category..."
             extraActions={
               <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
@@ -495,12 +425,9 @@ export default function WhatsAppView() {
 
                 <Dropdown
                   value={selectedStatus}
-                  onChange={(val) => {
-                    setSelectedStatus(val);
-                    setCurrentPage(1);
-                  }}
+                  onChange={handleTemplateStatusChange}
                   options={[
-                    { value: 'All Status', label: 'All Status' },
+                    { value: '', label: 'All Status' },
                     { value: 'APPROVED', label: 'Approved', dotColor: 'bg-emerald-500' },
                     { value: 'PENDING', label: 'Pending', dotColor: 'bg-amber-500' },
                     { value: 'REJECTED', label: 'Rejected', dotColor: 'bg-rose-500' },
@@ -511,13 +438,12 @@ export default function WhatsAppView() {
                   buttonClassName="h-[42px] px-3.5 text-xs sm:text-[13px] font-medium bg-white border border-stone-200 hover:border-stone-300 rounded-xl shadow-2xs text-stone-700 min-w-[125px]"
                 />
 
-                {(selectedCategory !== 'All Categories' || selectedStatus !== 'All Status') && (
+                {(selectedCategory !== 'All Categories' || selectedStatus !== '') && (
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedCategory('All Categories');
-                      setSelectedStatus('All Status');
-                      setCurrentPage(1);
+                      handleTemplateStatusChange('');
                     }}
                     className="h-[42px] px-3 text-xs font-semibold text-stone-500 hover:text-stone-800 hover:bg-stone-100 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                   >
@@ -729,7 +655,7 @@ export default function WhatsAppView() {
             </div>
 
             {/* Pagination */}
-            {filteredTemplates.length > 0 && (
+            {totalItems > 0 && (
               <div className="border-t border-stone-200 px-4 py-3 bg-stone-50/60">
                 <Pagination
                   currentPage={currentPage}
@@ -737,7 +663,7 @@ export default function WhatsAppView() {
                   pageSize={pageSize}
                   totalItems={totalItems}
                   onPageChange={setCurrentPage}
-                  onPageSizeChange={setPageSize}
+                  onPageSizeChange={handleTemplatePageSizeChange}
                 />
               </div>
             )}
@@ -751,10 +677,7 @@ export default function WhatsAppView() {
           {/* Compact Search & Filter Bar */}
           <SearchFilterBar
             search={historySearch}
-            onSearchChange={(val) => {
-              setHistorySearch(val);
-              setMsgPage(1);
-            }}
+            onSearchChange={handleHistorySearchChange}
             placeholder="Search message history by phone or recipient..."
             extraActions={
               <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
@@ -780,12 +703,9 @@ export default function WhatsAppView() {
 
                 <Dropdown
                   value={historyStatusFilter}
-                  onChange={(val) => {
-                    setHistoryStatusFilter(val);
-                    setMsgPage(1);
-                  }}
+                  onChange={handleHistoryStatusChange}
                   options={[
-                    { value: 'all', label: 'All Status' },
+                    { value: '', label: 'All Status' },
                     { value: 'delivered', label: 'Delivered', dotColor: 'bg-emerald-500' },
                     { value: 'sent', label: 'Sent', dotColor: 'bg-blue-500' },
                     { value: 'failed', label: 'Failed', dotColor: 'bg-rose-500' },
@@ -796,13 +716,10 @@ export default function WhatsAppView() {
                   buttonClassName="h-[42px] px-3.5 text-xs sm:text-[13px] font-medium bg-white border border-stone-200 hover:border-stone-300 rounded-xl shadow-2xs text-stone-700 min-w-[125px]"
                 />
 
-                {historyStatusFilter !== 'all' && (
+                {historyStatusFilter !== '' && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setHistoryStatusFilter('all');
-                      setMsgPage(1);
-                    }}
+                    onClick={() => handleHistoryStatusChange('')}
                     className="h-[42px] px-3 text-xs font-semibold text-stone-500 hover:text-stone-800 hover:bg-stone-100 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Reset
@@ -907,7 +824,7 @@ export default function WhatsAppView() {
                           </td>
 
                           {/* Sr No */}
-                          <TableSrNo currentPage={msgPage} pageSize={pageSize} index={idx} className="py-3.5 px-3 text-center align-middle whitespace-nowrap" />
+                          <TableSrNo currentPage={msgPage} pageSize={msgPageSize} index={idx} className="py-3.5 px-3 text-center align-middle whitespace-nowrap" />
 
                           <td className="py-3.5 px-4 align-middle whitespace-nowrap">
                             <span className="font-mono text-xs text-stone-900 font-semibold bg-stone-100/80 px-2 py-0.5 rounded border border-stone-200/60">
@@ -963,7 +880,7 @@ export default function WhatsAppView() {
               </table>
             </div>
 
-            {filteredMessages.length > 0 && (
+            {msgTotalItems > 0 && (
               <div className="border-t border-stone-200 px-4 py-3 bg-stone-50/60">
                 <Pagination
                   currentPage={msgPage}
@@ -971,7 +888,7 @@ export default function WhatsAppView() {
                   pageSize={msgPageSize}
                   totalItems={msgTotalItems}
                   onPageChange={setMsgPage}
-                  onPageSizeChange={setMsgPageSize}
+                  onPageSizeChange={handleHistoryPageSizeChange}
                   itemLabel="messages"
                 />
               </div>

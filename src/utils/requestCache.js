@@ -7,7 +7,8 @@
  */
 
 const cacheStore = new Map();
-const MAX_ENTRIES = 60;
+const inFlightStore = new Map();
+const MAX_ENTRIES = 120;
 const DEFAULT_TTL_MS = 60_000;
 
 export function getCachedData(key, ttlMs = DEFAULT_TTL_MS) {
@@ -30,14 +31,53 @@ export function setCachedData(key, data) {
   cacheStore.set(key, { data, timestamp: Date.now() });
 }
 
+/**
+ * Returns fresh cached data immediately without issuing a network request,
+ * and deduplicates concurrent / StrictMode in-flight requests for the same key.
+ */
+export async function getCachedOrFetch(key, fetcher, ttlMs = 120_000) {
+  const cached = getCachedData(key, ttlMs);
+  if (cached !== null) {
+    return cached;
+  }
+  if (key && inFlightStore.has(key)) {
+    return inFlightStore.get(key);
+  }
+
+  const promise = (async () => {
+    try {
+      const data = await fetcher();
+      if (key && data !== undefined && data !== null) {
+        setCachedData(key, data);
+      }
+      return data;
+    } finally {
+      if (key) {
+        inFlightStore.delete(key);
+      }
+    }
+  })();
+
+  if (key) {
+    inFlightStore.set(key, promise);
+  }
+  return promise;
+}
+
 export function clearRequestCache(keyPrefix = '') {
   if (!keyPrefix) {
     cacheStore.clear();
+    inFlightStore.clear();
     return;
   }
   for (const key of cacheStore.keys()) {
     if (String(key).startsWith(keyPrefix)) {
       cacheStore.delete(key);
+    }
+  }
+  for (const key of inFlightStore.keys()) {
+    if (String(key).startsWith(keyPrefix)) {
+      inFlightStore.delete(key);
     }
   }
 }

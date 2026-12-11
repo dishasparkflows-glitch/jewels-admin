@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getAdminPageSize } from '../utils/adminPagination';
+import { clearRequestCache } from '../utils/requestCache';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -44,9 +45,56 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor - handle auth errors
+// Auto-invalidate shared lookup & settings caches whenever mutations succeed
+const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+const invalidateLookupCachesForUrl = (rawUrl = '') => {
+  const url = String(rawUrl).toLowerCase();
+  if (url.includes('/categories')) {
+    clearRequestCache('lookup:categories');
+  }
+  if (url.includes('/menu-sections') || url.includes('/menu-items')) {
+    clearRequestCache('lookup:menu');
+    clearRequestCache('lookup:categories');
+  }
+  if (url.includes('/diamond-')) {
+    clearRequestCache('lookup:diamonds-masters');
+    clearRequestCache('lookup:diamonds-attributes');
+  }
+  if (url.includes('/metal-') || url.includes('/gemstone-')) {
+    clearRequestCache('lookup:diamonds-attributes');
+  }
+  if (url.includes('/sizes')) {
+    clearRequestCache('lookup:sizes');
+  }
+  if (url.includes('/themes')) {
+    clearRequestCache('lookup:themes');
+  }
+  if (url.includes('/vto-masters')) {
+    clearRequestCache('lookup:vto-masters');
+  }
+  if (url.includes('/seasonal-effects')) {
+    clearRequestCache('lookup:seasonal-effects');
+  }
+  if (url.includes('/center-diamond-prices')) {
+    clearRequestCache('lookup:center-diamond-prices');
+  }
+  if (url.includes('/products')) {
+    clearRequestCache('lookup:products');
+  }
+  if (url.includes('/settings')) {
+    clearRequestCache('settings:');
+  }
+};
+
+// Response interceptor - handle auth errors & cache invalidation
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = response.config?.method?.toLowerCase();
+    if (method && MUTATING_METHODS.has(method)) {
+      invalidateLookupCachesForUrl(response.config?.url);
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token');

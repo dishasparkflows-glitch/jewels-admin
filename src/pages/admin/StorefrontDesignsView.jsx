@@ -7,6 +7,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import { STOREFRONT_TEMPLATES, getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import { VITE_FRONT_URL } from '../../config/env';
@@ -21,9 +22,15 @@ const StorefrontDesignsView = () => {
   const fetchCurrentDesign = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/settings');
-      const data = res?.data?.data || res?.data || {};
-      if (data.selectedFrontend) {
+      const data = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const res = await api.get('/settings');
+          return res?.data?.data || res?.data || {};
+        },
+        300_000
+      );
+      if (data?.selectedFrontend) {
         setSelectedFrontend(data.selectedFrontend);
       }
     } catch (err) {

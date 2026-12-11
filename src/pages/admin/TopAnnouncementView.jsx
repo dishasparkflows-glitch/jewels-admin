@@ -17,6 +17,7 @@ import { MdDragIndicator } from 'react-icons/md';
 import toast from 'react-hot-toast';
 import { topAnnouncementsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { getCachedOrFetch } from '../../utils/requestCache';
 import Modal from '../../components/common/Modal';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
@@ -79,14 +80,17 @@ export default function TopAnnouncementView() {
       setLoading(true);
       const [announcementsRes, settingsRes] = await Promise.allSettled([
         topAnnouncementsAPI.getAll({ limit: 100 }),
-        topAnnouncementsAPI.getSettings(),
+        getCachedOrFetch('settings:main', async () => {
+          const res = await topAnnouncementsAPI.getSettings();
+          return res.data?.data || {};
+        }, 300_000),
       ]);
       if (announcementsRes.status === 'fulfilled') {
         const items = announcementsRes.value.data?.data || [];
         setAnnouncements(Array.isArray(items) ? items : []);
       }
       if (settingsRes.status === 'fulfilled') {
-        const topSetting = settingsRes.value.data?.data?.topAnnouncement;
+        const topSetting = settingsRes.value?.topAnnouncement;
         if (topSetting) {
           setSettings((prev) => ({ ...prev, ...topSetting }));
         }
