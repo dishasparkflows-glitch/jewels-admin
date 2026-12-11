@@ -658,7 +658,7 @@ export default function DiamondPricingMasterView() {
                   #{String((currentPage - 1) * pageSize + index + 1).padStart(2, '0')}
                 </span>
                 <DeleteActionButton
-                  onClick={() => handleDeleteRow(row.id)}
+                  onClick={() => handleDeleteRow(row.id, row.shape, row.color, row.clarity)}
                   title="Delete Row"
                 />
               </div>
@@ -698,8 +698,8 @@ export default function DiamondPricingMasterView() {
                   <label className="block text-[10px] font-semibold uppercase text-stone-400 mb-1">INR / Carat</label>
                   <input
                     type="number"
-                    value={row.price ?? ''}
-                    onChange={(e) => handleUpdateRow(row.id, 'price', e.target.value)}
+                    value={row.priceINR ?? ''}
+                    onChange={(e) => handleUpdateRow(row.id, 'priceINR', e.target.value)}
                     placeholder="Price"
                     className="w-full h-9 px-2.5 text-xs font-bold rounded-xl border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
                   />

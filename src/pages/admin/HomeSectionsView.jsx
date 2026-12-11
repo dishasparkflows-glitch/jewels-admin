@@ -471,7 +471,7 @@ export default function HomeSectionsView() {
                           }
                           websiteTitle="View on Storefront"
                           onEdit={() => handleOpenEdit(sec)}
-                          onDelete={() => handleDelete(sec._id, sec.title)}
+                          onDelete={() => handleDelete(sec)}
                         />
                       </div>
                     </div>

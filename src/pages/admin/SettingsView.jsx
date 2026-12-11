@@ -14,10 +14,11 @@ import {
   HiOutlineFire,
   HiOutlineShare,
   HiOutlineLink,
+  HiOutlinePencilAlt,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { seasonalEffectsAPI, settingsAPI, themesAPI } from '../../api/services';
-import { getCachedOrFetch } from '../../utils/requestCache';
+import { clearRequestCache, getCachedOrFetch } from '../../utils/requestCache';
 import { getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 import {
   DEFAULT_UPLOAD_COMPRESSION_SETTINGS,
@@ -28,8 +29,12 @@ import { getMediaUrl } from '../../utils/imageUrl';
 import BusinessIdentityModal from '../../components/settings/BusinessIdentityModal';
 import ThemeColorsModal from '../../components/settings/ThemeColorsModal';
 import FooterLinksModal from '../../components/settings/FooterLinksModal';
+import BrandVisionModal from '../../components/settings/BrandVisionModal';
 import StorefrontSettingsModals from '../../components/settings/StorefrontSettingsModals';
 import {
+  BRAND_VISION_FONT_OPTIONS,
+  DEFAULT_BRAND_VISION,
+  normalizeBrandVisionState,
   FOOTER_LINK_COLUMNS,
   DEFAULT_FOOTER_LINKS_PRESETS,
   DEFAULT_FOOTER_CONFIG,
@@ -46,7 +51,7 @@ export default function SettingsView() {
   const [, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Active modal: null | 'logos' | 'compression' | 'trust' | 'business' | 'theme' | 'socialProof' | 'socialMedia' | 'otpSettings' | 'footerLinks' | 'seasonalEffect'
+  // Active modal: null | 'logos' | 'compression' | 'trust' | 'business' | 'theme' | 'socialProof' | 'socialMedia' | 'otpSettings' | 'footerLinks' | 'seasonalEffect' | 'brandVision'
   const [activeModal, setActiveModal] = useState(null);
 
   // Storefront Theme state
@@ -163,6 +168,10 @@ export default function SettingsView() {
   const [uploadingSeasonalImg, setUploadingSeasonalImg] = useState(false);
   const seasonalImgInputRef = useRef(null);
 
+  // Homepage Brand Vision & Intro Text state
+  const [brandVisionForm, setBrandVisionForm] = useState(DEFAULT_BRAND_VISION);
+  const [savingBrandVision, setSavingBrandVision] = useState(false);
+
   const fetchSeasonalEffectLookup = async () => {
     try {
       setLoadingSeasonalPresets(true);
@@ -204,6 +213,7 @@ export default function SettingsView() {
       setUploadCompressionSettings(compressionSettings);
       setFooterLinksForm(normalizeFooterLinksState(data.footerLinks));
       setFooterConfigForm(normalizeFooterConfigState(data.footerConfig));
+      setBrandVisionForm(normalizeBrandVisionState(data.brandVision));
       if (data.seasonalEffect) {
         setSeasonalEffectForm({
           enabled: data.seasonalEffect.enabled === true,
@@ -343,6 +353,7 @@ export default function SettingsView() {
       }
       setFooterLinksForm(normalizeFooterLinksState(settings.footerLinks));
       setFooterConfigForm(normalizeFooterConfigState(settings.footerConfig));
+      setBrandVisionForm(normalizeBrandVisionState(settings.brandVision));
     }
     setActiveModal(null);
   };
@@ -819,6 +830,45 @@ export default function SettingsView() {
     }
   };
 
+  // Save Homepage Brand Vision & Dynamic Typography
+  const handleSaveBrandVision = async () => {
+    const cleanPayload = {
+      isEnabled: brandVisionForm.isEnabled !== false,
+      showOnAllTemplates: brandVisionForm.showOnAllTemplates === true,
+      title: String(brandVisionForm.title ?? ''),
+      description: String(brandVisionForm.description ?? ''),
+      titleStyle: { ...DEFAULT_BRAND_VISION.titleStyle, ...(brandVisionForm.titleStyle || {}) },
+      descriptionStyle: {
+        ...DEFAULT_BRAND_VISION.descriptionStyle,
+        ...(brandVisionForm.descriptionStyle || {}),
+      },
+    };
+
+    try {
+      setSavingBrandVision(true);
+      const res = await settingsAPI.update({ brandVision: cleanPayload });
+      clearRequestCache('settings:');
+      const updated = res.data?.data;
+      const savedVision = normalizeBrandVisionState(updated?.brandVision || cleanPayload);
+      setSettings((prev) => ({
+        ...(prev || {}),
+        ...(updated && typeof updated === 'object' ? updated : {}),
+        brandVision: savedVision,
+      }));
+      setBrandVisionForm(savedVision);
+      if (updated && typeof updated === 'object') {
+        applyStoreSettings(updated);
+      }
+      toast.success('Homepage intro text & formatting saved');
+      setActiveModal(null);
+    } catch (err) {
+      console.error('Failed to save brand vision settings:', err);
+      toast.error(err.response?.data?.message || 'Failed to update homepage intro text');
+    } finally {
+      setSavingBrandVision(false);
+    }
+  };
+
   const handleOpenModal = (id) => {
     setActiveModal(id);
     if (id === 'theme') {
@@ -937,6 +987,21 @@ export default function SettingsView() {
       subtitle: 'Toggle falling snow, golden sparkles, rose petals, stars, or custom particle animations on the storefront.',
       icon: HiOutlineSparkles,
       badgeText: `${seasonalEffectForm.enabled ? 'Active: ON' : 'Turned OFF'} · ${seasonalEffectForm.type.toUpperCase()} (${seasonalEffectForm.intensity})`,
+      hasPreview: false,
+    },
+    {
+      id: 'brandVision',
+      title: 'Homepage Intro & Vision Text',
+      subtitle: 'Edit dynamic title, story description, fonts, colors, sizes, alignment, and rich text formatting.',
+      icon: HiOutlinePencilAlt,
+      badgeText: (() => {
+        if (brandVisionForm.isEnabled === false) return 'Hidden on homepage';
+        const fontLabel =
+          BRAND_VISION_FONT_OPTIONS.find((f) => f.value === brandVisionForm.titleStyle?.fontFamily)
+            ?.label?.split(' (')[0] || 'Adelia Script';
+        const sizePx = brandVisionForm.titleStyle?.fontSize ?? 28;
+        return `Visible · ${fontLabel} · ${sizePx}px`;
+      })(),
       hasPreview: false,
     },
   ];
@@ -1080,7 +1145,7 @@ export default function SettingsView() {
                   : businessModalSize === 'wide'
                   ? 'max-w-5xl'
                   : 'max-w-3xl'
-                : activeModal === 'compression'
+                : activeModal === 'compression' || activeModal === 'brandVision'
                 ? 'max-w-4xl'
                 : activeModal === 'logos' || activeModal === 'footerLinks'
                 ? 'max-w-3xl'
@@ -1107,6 +1172,7 @@ export default function SettingsView() {
                     {activeModal === 'otpSettings' && 'OTP Verification & Security Settings'}
                     {activeModal === 'footerLinks' && 'Footer Section & Links'}
                     {activeModal === 'seasonalEffect' && 'Seasonal & Festive Storefront Effects'}
+                    {activeModal === 'brandVision' && 'Homepage Intro & Vision Text'}
                   </h2>
                   <p className="mt-0.5 text-xs text-stone-500">
                     {activeModal === 'logos' && 'Manage your desktop & mobile logos, and the customer login modal banner.'}
@@ -1119,6 +1185,7 @@ export default function SettingsView() {
                     {activeModal === 'otpSettings' && 'Enable or disable mobile OTP verification pop-up requirements for customer registration and order checkout.'}
                     {activeModal === 'footerLinks' && 'Configure footer column headings, Category Lookup display, section visibility toggles, tagline, and navigation links.'}
                     {activeModal === 'seasonalEffect' && 'Enable or disable falling snow, festival effects, petals, or custom animations on your Home page.'}
+                    {activeModal === 'brandVision' && 'Customize dynamic homepage title, story description, fonts, colors, sizes, alignment, and rich formatting.'}
                   </p>
                 </div>
               </div>
@@ -1259,6 +1326,14 @@ export default function SettingsView() {
                   onRemoveFooterLink={handleRemoveFooterLink}
                 />
               )}
+
+              {activeModal === 'brandVision' && (
+                <BrandVisionModal
+                  brandVisionForm={brandVisionForm}
+                  setBrandVisionForm={setBrandVisionForm}
+                  currentTheme={currentTheme}
+                />
+              )}
             </div>
 
             {/* Modal Footer */}
@@ -1376,6 +1451,18 @@ export default function SettingsView() {
                   className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
                 >
                   {savingSeasonalEffect ? 'Saving…' : 'Save Effect Settings'}
+                </button>
+              )}
+
+              {activeModal === 'brandVision' && (
+                <button
+                  type="button"
+                  onClick={handleSaveBrandVision}
+                  disabled={savingBrandVision}
+                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {savingBrandVision ? 'Saving…' : 'Save Intro Settings'}
                 </button>
               )}
             </div>

@@ -25,6 +25,7 @@ const {
   ResetPassword,
   Dashboard,
   OrdersView,
+  ReturnsView,
   CodSequencesView,
   CustomersView,
   AppointmentsView,
@@ -214,6 +215,7 @@ function App() {
 
             {/* Sales & Orders */}
             <Route path="/orders" element={<OrdersView />} />
+            <Route path="/returns" element={<ReturnsView />} />
             <Route path="/customers" element={<CustomersView />} />
             <Route path="/appointments" element={<AppointmentsView />} />
             <Route path="/custom-inquiries" element={<CustomInquiriesView />} />

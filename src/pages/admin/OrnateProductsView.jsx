@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -11,8 +11,6 @@ import {
   HiOutlineX,
   HiOutlineSparkles,
   HiOutlineCheckCircle,
-  HiOutlineChevronDown,
-  HiOutlineChevronUp,
 } from 'react-icons/hi';
 import { IoDiamondOutline, IoLayersOutline } from 'react-icons/io5';
 import Dropdown from '../../components/common/Dropdown';
@@ -51,7 +49,6 @@ export default function OrnateProductsView() {
   // Tab & View State
   const [activeTab, setActiveTab] = useState('all'); // all, draft, approved, sold, ungrouped
   const [groupFilterType, setGroupFilterType] = useState('single'); // 'single', 'multi'
-  const [collapsedSections, setCollapsedSections] = useState({ single: false, multi: false });
   const [viewMode, setViewMode] = useState('grid'); // grid, list
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -304,16 +301,6 @@ export default function OrnateProductsView() {
     setPage(1);
     setSelectedIds(new Set());
   };
-
-  // Split loaded groups into 1-product (single) and multi-product groups
-  const singleGroups = useMemo(
-    () => groups.filter((g) => (g.productCount ?? (g.productIds?.length || 0)) === 1),
-    [groups]
-  );
-  const multiGroups = useMemo(
-    () => groups.filter((g) => (g.productCount ?? (g.productIds?.length || 0)) !== 1),
-    [groups]
-  );
 
   // Bulk Selection Handlers
   const currentItems = activeTab === 'ungrouped' ? products : groups;
@@ -1054,203 +1041,7 @@ export default function OrnateProductsView() {
                 );
               }
 
-              return (
-                <div className="space-y-6">
-                  {/* ═══ PART 1: SINGLE PRODUCTS (1 PRODUCT) ═══ */}
-                  <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-2xs space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-700">
-                          <IoDiamondOutline className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-200">
-                              Part 1
-                            </span>
-                            <h2 className="text-sm font-bold text-stone-900 tracking-tight">
-                              Single Products (1-Product Groups)
-                            </h2>
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                              {singleGroups.length} {singleGroups.length === 1 ? 'Product' : 'Products'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-stone-500">
-                            Standalone products assigned to their own dedicated group
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {singleGroups.length > 0 && (() => {
-                          const selectedSingles = singleGroups.filter((g) => selectedIds.has(g._id));
-                          if (selectedSingles.length === 0) return null;
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => handleBulkApproveGroups(selectedSingles.map((g) => g._id))}
-                              disabled={bulkApproving}
-                              className="px-3.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-xs"
-                            >
-                              <HiOutlineCheckCircle className="w-4 h-4" />
-                              <span>{bulkApproving ? 'Approving Products...' : `Approve Selected Groups (${selectedSingles.length})`}</span>
-                            </button>
-                          );
-                        })()}
-                        {singleGroups.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const allSingleSelected = singleGroups.every((g) => selectedIds.has(g._id));
-                              setSelectedIds((prev) => {
-                                const next = new Set(prev);
-                                singleGroups.forEach((g) => {
-                                  if (allSingleSelected) next.delete(g._id);
-                                  else next.add(g._id);
-                                });
-                                return next;
-                              });
-                            }}
-                            className="text-xs font-semibold px-2.5 py-1.5 rounded-xl text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer"
-                          >
-                            {singleGroups.every((g) => selectedIds.has(g._id))
-                              ? 'Deselect 1-Product'
-                              : `Select 1-Product (${singleGroups.length})`}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCollapsedSections((prev) => ({ ...prev, single: !prev.single }))
-                          }
-                          className="text-xs font-semibold px-2.5 py-1.5 rounded-xl text-stone-600 bg-stone-100 hover:bg-stone-200 transition-colors cursor-pointer flex items-center gap-1"
-                        >
-                          <span>{collapsedSections.single ? 'Expand' : 'Collapse'}</span>
-                          {collapsedSections.single ? (
-                            <HiOutlineChevronDown className="w-3.5 h-3.5" />
-                          ) : (
-                            <HiOutlineChevronUp className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {!collapsedSections.single && (
-                      singleGroups.length > 0 ? (
-                        renderCardsGrid(singleGroups)
-                      ) : (
-                        <div className="text-center py-6 text-stone-400 text-xs italic">
-                          No 1-product groups on this page
-                        </div>
-                      )
-                    )}
-                  </div>
-
-                  {/* ═══ VISUAL DIVIDER (Where the admin drew the red line) ═══ */}
-                  <div className="relative py-2 flex items-center justify-center">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t-2 border-dashed border-[#8b6f4e]/30" />
-                    </div>
-                    <div className="relative bg-[#fcfaf7] px-3 sm:px-4 py-1.5 rounded-full border border-[#8b6f4e]/30 text-[10px] sm:text-[11px] font-bold text-[#8b6f4e] uppercase tracking-wider flex items-center gap-1.5 sm:gap-2 shadow-2xs text-center max-w-[92%]">
-                      <HiOutlineSparkles className="w-3.5 h-3.5 text-[#8b6f4e] shrink-0" />
-                      <span className="truncate">Part 2: Multiple Products in Group Below</span>
-                      <span className="px-2 py-0.2 rounded-full text-[10px] bg-[#8b6f4e]/10 text-[#8b6f4e] font-semibold shrink-0">
-                        {multiGroups.length}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* ═══ PART 2: MULTI-PRODUCT GROUPS (2+ PRODUCTS) ═══ */}
-                  <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-2xs space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-700">
-                          <IoLayersOutline className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-900 border border-blue-200">
-                              Part 2
-                            </span>
-                            <h2 className="text-sm font-bold text-stone-900 tracking-tight">
-                              Multi-Product Groups (Multiple Products)
-                            </h2>
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
-                              {multiGroups.length} {multiGroups.length === 1 ? 'Group' : 'Groups'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-stone-500">
-                            Product groups containing multiple items, variants, designs, or matching sets
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {multiGroups.length > 0 && (() => {
-                          const selectedMultis = multiGroups.filter((g) => selectedIds.has(g._id));
-                          if (selectedMultis.length === 0) return null;
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => handleBulkApproveGroups(selectedMultis.map((g) => g._id))}
-                              disabled={bulkApproving}
-                              className="px-3.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-xs"
-                            >
-                              <HiOutlineCheckCircle className="w-4 h-4" />
-                              <span>{bulkApproving ? 'Approving Products...' : `Approve Selected Groups (${selectedMultis.length})`}</span>
-                            </button>
-                          );
-                        })()}
-                        {multiGroups.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const allMultiSelected = multiGroups.every((g) => selectedIds.has(g._id));
-                              setSelectedIds((prev) => {
-                                const next = new Set(prev);
-                                multiGroups.forEach((g) => {
-                                  if (allMultiSelected) next.delete(g._id);
-                                  else next.add(g._id);
-                                });
-                                return next;
-                              });
-                            }}
-                            className="text-xs font-semibold px-2.5 py-1.5 rounded-xl text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer"
-                          >
-                            {multiGroups.every((g) => selectedIds.has(g._id))
-                              ? 'Deselect Multi'
-                              : `Select Multi (${multiGroups.length})`}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCollapsedSections((prev) => ({ ...prev, multi: !prev.multi }))
-                          }
-                          className="text-xs font-semibold px-2.5 py-1.5 rounded-xl text-stone-600 bg-stone-100 hover:bg-stone-200 transition-colors cursor-pointer flex items-center gap-1"
-                        >
-                          <span>{collapsedSections.multi ? 'Expand' : 'Collapse'}</span>
-                          {collapsedSections.multi ? (
-                            <HiOutlineChevronDown className="w-3.5 h-3.5" />
-                          ) : (
-                            <HiOutlineChevronUp className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {!collapsedSections.multi && (
-                      multiGroups.length > 0 ? (
-                        renderCardsGrid(multiGroups)
-                      ) : (
-                        <div className="text-center py-6 text-stone-400 text-xs italic">
-                          No multi-product groups on this page
-                        </div>
-                      )
-                    )}
-                  </div>
-                </div>
-              );
+              return null;
             })()}
 
             <Pagination

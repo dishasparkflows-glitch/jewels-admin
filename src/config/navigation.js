@@ -81,7 +81,7 @@ export const navSections = [
         icon: TbCoins,
         children: [
           { id: 'metal-rates', title: 'Metal Rates', path: '/pricing-hub/metal-rates', icon: TbCoins, apiEndpoint: '/gold-rates' },
-          { id: 'diamond-rates', title: 'Diamond rates', path: '/pricing-hub/diamond-rates', icon: IoDiamondOutline, apiEndpoint: '/diamond-prices' },
+          { id: 'diamond-rates', title: 'Diamond rates', path: '/pricing-hub/diamond-rates', icon: IoDiamondOutline, apiEndpoint: '/center-diamond-prices' },
           { id: 'currencies', title: 'Currencies', path: '/currencies', icon: TbCurrencyDollar, apiEndpoint: '/currencies' },
         ],
       },

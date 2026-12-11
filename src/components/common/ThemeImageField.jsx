@@ -20,26 +20,41 @@ export default function ThemeImageField({ module, recordId, slots, children, the
   useEffect(() => {
     if (fixedThemeId) { setLocalThemeId(fixedThemeId); return; }
     let cancelled = false;
-    api.get('/website/themes', { params: { status: 'all', limit: 100 } }).then(({ data }) => {
-      const rows = Array.isArray(data.data) ? data.data : data.data?.items || [];
-      if (!cancelled) setThemes(rows.filter((theme) => theme.status !== 'archived'));
+    api.get('/themes', { params: { status: 'all', limit: 100 } }).then(({ data }) => {
+      const list = Array.isArray(data.data) ? data.data : data.data?.items || [];
+      if (!cancelled) setThemes(list.filter((theme) => theme.status !== 'archived'));
     }).catch(() => { if (!cancelled) setError('Could not load themes. Reopen this form to retry.'); });
     return () => { cancelled = true; };
   }, [fixedThemeId]);
   const themeId = fixedThemeId || selectedThemeId || localThemeId;
   const selectedTheme = themes.find((theme) => String(theme._id) === String(themeId));
-  const canEditThemeImages = !selectedTheme || selectedTheme.status === 'draft';
+  const canEditThemeImages = !selectedTheme || selectedTheme.status !== 'archived';
   useEffect(() => {
     let cancelled = false;
     setRows([]);
-    if (!themeId) return;
+    if (!themeId || !recordId) return;
     setLoading(true);
-    api.get(`/website/themes/${themeId}/preview`).then(({ data }) => {
-      if (!cancelled) { setRows(data.data?.config?.mediaOverrides || []); setError(''); }
+    api.get(`/themes/${themeId}/media-mapping/records`, { params: { module: module === 'category' ? 'category' : module, limit: 100 } }).then(({ data }) => {
+      if (cancelled) return;
+      const items = data.data?.records || data.data?.items || [];
+      const matched = items.find((r) => String(r._id) === String(recordId));
+      const nextRows = [];
+      if (matched?.desktopMapping?.imageUrl) {
+        (slots || []).forEach((s) => {
+          nextRows.push({
+            module,
+            recordId,
+            slot: s.key,
+            asset: { url: matched.desktopMapping.imageUrl, key: matched.desktopMapping.imageKey },
+          });
+        });
+      }
+      setRows(nextRows);
+      setError('');
     }).catch(() => { if (!cancelled) setError('Could not load existing theme images. You can still upload a new one.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [themeId, recordId]);
+  }, [themeId, recordId, module, slots]);
   const save = async (slot, file) => {
     setBusy(true);
     try {
@@ -53,7 +68,7 @@ export default function ThemeImageField({ module, recordId, slots, children, the
         toast.success(`Theme image ready · ${formatBytes(upload.originalSize)} → ${formatBytes(upload.compressedSize)}`);
         return;
       }
-      const { data } = await api.put(`/website/themes/${themeId}/media`, { module, recordId, slot, key: upload?.key || null });
+      const { data } = await api.put(`/themes/${themeId}/media`, { module, recordId, slot, key: upload?.key || null });
       setRows(data.data?.mediaOverrides || []);
       if (upload) setUploadStats((current) => ({ ...current, [slot]: upload }));
       toast.success(upload ? `Theme image saved · ${formatBytes(upload.originalSize)} → ${formatBytes(upload.compressedSize)}` : 'Theme image removed; default will be used');

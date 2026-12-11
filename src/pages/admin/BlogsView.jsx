@@ -1,15 +1,13 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   HiOutlineDocumentText,
   HiOutlinePhotograph,
   HiOutlineClock,
   HiOutlineTag,
-  HiOutlineSparkles,
   HiOutlineTrash,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { blogsAPI, blogCategoriesAPI } from '../../api/services';
-import { uploadWithPresignedUrl } from '../../utils/uploadWithPresignedUrl';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ModuleHeader from '../../components/common/ModuleHeader';
@@ -22,18 +20,14 @@ import Modal from '../../components/common/Modal';
 import Pagination from '../../components/common/Pagination';
 import usePagination from '../../hooks/usePagination';
 import useDebounce from '../../hooks/useDebounce';
-import RichTextEditor from '../../components/common/RichTextEditor';
 import { useNavigate } from 'react-router-dom';
 import Dropdown from '../../components/common/Dropdown';
-import ToggleSwitch from '../../components/common/ToggleSwitch';
-import { getUploadTriggerProps } from '../../utils/filePickerAutoOpen';
 import { getMediaUrl } from '../../utils/imageUrl';
 import MediaAssetPreview from '../../components/common/MediaAssetPreview';
 
 export default function BlogsView() {
   const navigate = useNavigate();
   const confirm = useConfirm();
-  const fileInputRef = useRef(null);
 
   const [blogs, setBlogs] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -46,27 +40,8 @@ export default function BlogsView() {
   const [serverTotal, setServerTotal] = useState(null);
   const [serverFacets, setServerFacets] = useState(null);
 
-  // Form & Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
-
   // Live Preview Modal State
   const [previewBlog, setPreviewBlog] = useState(null);
-
-  // Form Fields
-  const [formData, setFormData] = useState({
-    title: '',
-    slug: '',
-    blogCategory: '',
-    description: '',
-    shortDescription: '',
-    image: { url: '', key: '', alt: '' },
-    readTime: '3 min read',
-    status: 'active',
-    author: 'Admin',
-    tags: '',
-  });
 
   // Load category lookup once on mount
   useEffect(() => {
@@ -150,117 +125,6 @@ export default function BlogsView() {
       { label: 'Categories Available', value: categories.length, color: 'text-[#8b6f4e]' },
     ];
   }, [serverFacets, serverTotal, blogs, categories]);
-
-  // Auto-calculate read time helper
-  const calculateReadTimeFromText = (htmlText) => {
-    const clean = (htmlText || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const words = clean ? clean.split(/\s+/).length : 0;
-    const mins = Math.max(1, Math.ceil(words / 200));
-    return `${mins} min read`;
-  };
-
-  // Title change with auto-slug using hyphens
-  const handleTitleChange = (e) => {
-    const title = e.target.value;
-    const autoSlug = title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+/, '');
-
-    setFormData((prev) => ({
-      ...prev,
-      title,
-      slug: autoSlug,
-    }));
-  };
-
-  // Featured image upload via Presigned URL
-  const handleFeaturedImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setUploadingImage(true);
-      const loadingToast = toast.loading('Uploading featured image...');
-      const uploaded = await uploadWithPresignedUrl(file, 'blog');
-      toast.dismiss(loadingToast);
-
-      if (uploaded?.url) {
-        setFormData((prev) => ({
-          ...prev,
-          image: {
-            url: uploaded.url,
-            key: uploaded.key || '',
-            alt: file.name.replace(/\.[^/.]+$/, ''),
-          },
-        }));
-        toast.success('Featured image uploaded!');
-      }
-    } catch (err) {
-      console.error('Image upload failed:', err);
-      toast.error('Failed to upload image');
-    } finally {
-      setUploadingImage(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
-  // Submit Blog
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (!formData.title.trim()) {
-      toast.error('Please enter a blog title');
-      return;
-    }
-
-    if (!formData.blogCategory) {
-      toast.error('Please select a blog category');
-      return;
-    }
-
-    if (!formData.description.trim()) {
-      toast.error('Please write some content in the rich editor');
-      return;
-    }
-
-    // Process tags
-    const processedTags = formData.tags
-      ? formData.tags.split(',').map((t) => t.trim()).filter(Boolean)
-      : [];
-
-    const payload = {
-      blogCategory: formData.blogCategory,
-      basicInfo: {
-        title: formData.title.trim(),
-        slug: formData.slug || formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, ''),
-        description: formData.description,
-        shortDescription: formData.shortDescription || '',
-        readTime: formData.readTime || '3 min read',
-        author: formData.author || 'Admin',
-      },
-      image: {
-        url: formData.image?.url || '',
-        key: formData.image?.key || '',
-        alt: formData.image?.alt || '',
-      },
-      status: formData.status || 'active',
-      tags: processedTags,
-    };
-
-    try {
-      setSubmitting(true);
-      await blogsAPI.create(payload);
-      toast.success('Blog article published successfully');
-      setIsModalOpen(false);
-      fetchBlogs();
-    } catch (err) {
-      console.error('Failed to save blog:', err);
-      toast.error(err.response?.data?.message || 'Failed to save blog article');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   // Quick Toggle Status
   const handleToggleStatus = async (blog) => {
@@ -540,7 +404,7 @@ export default function BlogsView() {
                       }}
                       websiteTitle="View on Storefront"
                       onEdit={() => navigate(`/blogs/edit/${blog._id}`)}
-                      onDelete={() => handleDelete(blog._id, blogTitle)}
+                      onDelete={() => handleDelete(blog)}
                     />
                   </div>
                 </div>
@@ -766,313 +630,6 @@ export default function BlogsView() {
           </div>
         )}
       </div>
-
-      {/* ─── Add / Edit Full Luxury Modal ─── */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Write New Luxury Journal Article"
-        subtitle="Curate editorial stories, jewelry care recommendations, and diamond guides"
-        maxWidth="max-w-5xl"
-      >
-        <form onSubmit={handleSubmit} className="space-y-6 pt-1">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* ─── Left 2 Columns: Main Content & Rich Editor ─── */}
-            <div className="lg:col-span-2 space-y-4">
-              {/* Title */}
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Article Title <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. The Anatomy of a Perfect Diamond: Cut, Fire & Brilliance"
-                  value={formData.title}
-                  onChange={handleTitleChange}
-                  className="w-full px-3.5 py-2.5 text-sm font-semibold text-stone-900 border border-stone-200 rounded-xl focus:outline-none focus:border-[#8b6f4e] placeholder:font-normal"
-                />
-              </div>
-
-              {/* Slug */}
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  URL Slug <span className="text-stone-400 font-normal">(auto-generated from title)</span>
-                </label>
-                <div className="flex items-center">
-                  <span className="px-3 py-2 bg-stone-100 border border-r-0 border-stone-200 rounded-l-xl text-xs text-stone-500 font-mono shrink-0">
-                    /blog/
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="anatomy-of-a-perfect-diamond"
-                    value={formData.slug}
-                    onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                    className="flex-1 min-w-0 px-3 py-2 text-xs font-mono border border-stone-200 rounded-r-xl focus:outline-none focus:border-[#8b6f4e]"
-                  />
-                </div>
-              </div>
-
-              {/* Rich Editor for Description */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-stone-700">
-                    Article Content (Rich Editor) <span className="text-rose-500">*</span>
-                  </label>
-                  <span className="text-[11px] text-stone-400">
-                    Supports headings, images, quotes, lists & styles
-                  </span>
-                </div>
-                <RichTextEditor
-                  value={formData.description}
-                  onChange={(html) => setFormData((prev) => ({ ...prev, description: html }))}
-                  placeholder="Craft your captivating jewellery article with rich formatting, heading hierarchy, and embedded imagery..."
-                  onApplyReadTime={(calculatedTime) =>
-                    setFormData((prev) => ({ ...prev, readTime: calculatedTime }))
-                  }
-                />
-              </div>
-
-              {/* Short Excerpt */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-stone-700">
-                    Short Excerpt / Meta Summary
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const plain = (formData.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-                      const excerpt = plain.length > 160 ? plain.substring(0, 157) + '...' : plain;
-                      setFormData((prev) => ({ ...prev, shortDescription: excerpt }));
-                      toast.success('Generated excerpt from content!');
-                    }}
-                    className="text-[11px] text-[#8b6f4e] hover:underline font-semibold cursor-pointer"
-                  >
-                    Auto-generate from content
-                  </button>
-                </div>
-                <textarea
-                  rows={2}
-                  placeholder="Brief preview snippet displayed on blog cards and search engines..."
-                  value={formData.shortDescription}
-                  onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
-                  className="w-full px-3 py-2 text-xs border border-stone-200 rounded-xl focus:outline-none focus:border-[#8b6f4e] resize-y"
-                />
-              </div>
-            </div>
-
-            {/* ─── Right 1 Column: Metadata, Category, Image, Read Time ─── */}
-            <div className="space-y-4">
-              {/* Category */}
-              <div className="p-4 bg-[#faf8f5] rounded-2xl border border-stone-200/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-stone-800">
-                    Blog Category <span className="text-rose-500">*</span>
-                  </label>
-                  {categories.length === 0 && (
-                    <span className="text-[10px] text-amber-600 font-semibold">No categories yet</span>
-                  )}
-                </div>
-
-                <Dropdown
-                  value={formData.blogCategory}
-                  onChange={(val) => setFormData((prev) => ({ ...prev, blogCategory: val }))}
-                  options={categories.map((c) => ({
-                    value: c._id,
-                    label: c.name,
-                  }))}
-                  placeholder="-- Select Category --"
-                  buttonClassName="w-full h-10 px-3.5 rounded-xl border border-stone-200 text-xs sm:text-[13px] font-medium text-stone-800 bg-white shadow-2xs hover:border-[#8b6f4e] focus:border-[#8b6f4e]"
-                  menuClassName="z-[70]"
-                />
-
-                <p className="text-[10px] text-stone-500">
-                  Select the best matching topic for this story
-                </p>
-              </div>
-
-              {/* Featured Image */}
-              <div className="p-4 bg-white rounded-2xl border border-stone-200 space-y-3">
-                <label className="block text-xs font-bold text-stone-800">
-                  Featured Image <span className="text-stone-400 font-normal">(Hero banner)</span>
-                </label>
-
-                {formData.image?.url ? (
-                  <div className="relative rounded-xl overflow-hidden border border-stone-200 group h-36">
-                    <MediaAssetPreview
-                      url={getMediaUrl(formData.image.url)}
-                      alt="Featured Preview"
-                      mode="thumb"
-                      className="w-full h-36 object-cover"
-                    />
-                    <div className="absolute inset-0 bg-stone-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        data-upload-trigger="true"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="px-2.5 py-1.5 bg-white text-stone-800 rounded-lg text-xs font-semibold hover:bg-stone-100 cursor-pointer shadow-xs"
-                      >
-                        Change
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            image: { url: '', key: '', alt: '' },
-                          }))
-                        }
-                        className="px-2.5 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-semibold hover:bg-rose-700 cursor-pointer shadow-xs"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    {...getUploadTriggerProps(() => fileInputRef.current?.click())}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-stone-300 rounded-xl p-5 text-center bg-stone-50/60 hover:bg-stone-50 hover:border-[#8b6f4e] focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/25 transition-colors cursor-pointer space-y-1.5"
-                  >
-                    <HiOutlinePhotograph className="w-8 h-8 text-[#8b6f4e] mx-auto" />
-                    <p className="text-xs font-semibold text-stone-800">
-                      {uploadingImage ? 'Uploading image...' : 'Upload Featured Image'}
-                    </p>
-                  </div>
-                )}
-
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  className="hidden"
-                  onChange={handleFeaturedImageUpload}
-                />
-
-                {/* Direct Image URL input */}
-                <div>
-                  <input
-                    type="url"
-                    placeholder="Or paste direct image URL..."
-                    value={formData.image?.url || ''}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        image: { ...prev.image, url: e.target.value },
-                      }))
-                    }
-                    className="w-full px-3 py-1.5 text-xs border border-stone-200 rounded-lg focus:outline-none focus:border-[#8b6f4e]"
-                  />
-                </div>
-              </div>
-
-              {/* Read Time & Status */}
-              <div className="p-4 bg-[#faf8f5] rounded-2xl border border-stone-200/80 space-y-3">
-                {/* Read Time */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-bold text-stone-800">
-                      Read Time
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const calculated = calculateReadTimeFromText(formData.description);
-                        setFormData((prev) => ({ ...prev, readTime: calculated }));
-                        toast.success(`Calculated: ${calculated}`);
-                      }}
-                      className="text-[10px] font-semibold text-[#8b6f4e] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <HiOutlineSparkles className="w-3 h-3" />
-                      Auto-calculate
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="e.g. 4 min read"
-                    value={formData.readTime}
-                    onChange={(e) => setFormData({ ...formData, readTime: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-stone-200 rounded-xl bg-white focus:outline-none focus:border-[#8b6f4e]"
-                  />
-                </div>
-
-                {/* Status */}
-                <div>
-                  <label className="block text-xs font-bold text-stone-800 mb-1">
-                    Publication Status
-                  </label>
-                  <div className="h-10 px-3.5 rounded-xl border border-stone-200 bg-white shadow-2xs flex items-center justify-between">
-                    <span className="text-xs font-semibold text-stone-800">
-                      {formData.status === 'active' ? 'Published' : 'Draft'}
-                    </span>
-                    <ToggleSwitch
-                      checked={formData.status === 'active'}
-                      onChange={(checked) =>
-                        setFormData((prev) => ({ ...prev, status: checked ? 'active' : 'inactive' }))
-                      }
-                      size="sm"
-                      ariaLabel="Publication Status"
-                    />
-                  </div>
-                </div>
-
-                {/* Author */}
-                <div>
-                  <label className="block text-xs font-bold text-stone-800 mb-1">
-                    Author Credit
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Admin"
-                    value={formData.author}
-                    onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-stone-200 rounded-xl bg-white focus:outline-none focus:border-[#8b6f4e]"
-                  />
-                </div>
-
-                {/* Tags */}
-                <div>
-                  <label className="block text-xs font-bold text-stone-800 mb-1">
-                    Tags <span className="text-stone-400 font-normal">(comma-separated)</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="diamonds, gold, care, solitaire"
-                    value={formData.tags}
-                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-stone-200 rounded-xl bg-white focus:outline-none focus:border-[#8b6f4e]"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Modal Footer */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-stone-100">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-6 py-2.5 text-xs font-semibold bg-[#8b6f4e] hover:bg-[#785e40] text-white rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50 flex items-center gap-2"
-            >
-              {submitting ? (
-                <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Saving Article...</span>
-                </>
-              ) : (
-                <span>Publish Article</span>
-              )}
-            </button>
-          </div>
-        </form>
-      </Modal>
 
       {/* ─── Interactive Live Preview Modal ─── */}
       {previewBlog && (

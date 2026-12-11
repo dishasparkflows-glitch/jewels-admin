@@ -7,8 +7,6 @@ import {
   HiOutlineX,
   HiOutlinePhotograph,
   HiOutlineCheck,
-  HiOutlineArrowUp,
-  HiOutlineArrowDown,
   HiOutlineEye,
   HiOutlineGift,
   HiOutlineLink,
@@ -54,7 +52,6 @@ export default function CelebrateGiftsView() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalSize, setModalSize] = useState('standard'); // 'standard' | 'wide' | 'full'
-  const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [viewingItem, setViewingItem] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
@@ -117,10 +114,6 @@ export default function CelebrateGiftsView() {
 
   // Upload state
   const [submitting, setSubmitting] = useState(false);
-
-  // Reorder state
-  const [reorderingItems, setReorderingItems] = useState([]);
-  const [savingReorder, setSavingReorder] = useState(false);
 
   // Format date helper: DD/MM/YYYY
   const formatDate = (dateStr) => formatSlashDate(dateStr, '24/03/2026');
@@ -484,50 +477,6 @@ export default function CelebrateGiftsView() {
       toast.success(`${count} item${count > 1 ? 's' : ''} deleted successfully`);
     } catch (err) {
       await handleDeleteError(confirm, err, 'Failed to delete showcase items');
-    }
-  };
-
-  // Open Reorder Modal
-  const openReorderModal = () => {
-    const listToReorder = placementFilter !== 'all'
-      ? featuredItems.filter(
-          (i) => (i.display?.type || '').toLowerCase() === placementFilter.toLowerCase()
-        )
-      : [...featuredItems];
-    setReorderingItems(listToReorder);
-    setIsReorderModalOpen(true);
-  };
-
-  // Move item in reorder
-  const moveReorderItem = (index, direction) => {
-    const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= reorderingItems.length) return;
-    const newItems = [...reorderingItems];
-    const [moved] = newItems.splice(index, 1);
-    newItems.splice(targetIndex, 0, moved);
-    setReorderingItems(newItems);
-  };
-
-  // Save Reorder
-  const handleSaveReorder = async () => {
-    try {
-      setSavingReorder(true);
-      const payload = reorderingItems.map((item, index) => ({
-        _id: item._id,
-        display: {
-          ...(item.display || {}),
-          order: index,
-        },
-      }));
-      await api.put('/featured/reorder', { items: payload });
-      toast.success('Order saved successfully');
-      setIsReorderModalOpen(false);
-      await fetchFeatured();
-    } catch (err) {
-      console.error('Reorder error:', err);
-      toast.error('Failed to save order');
-    } finally {
-      setSavingReorder(false);
     }
   };
 
@@ -1339,94 +1288,6 @@ export default function CelebrateGiftsView() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>, document.body)
-      )}
-
-      {/* ─── Reorder Modal ─── */}
-      {isReorderModalOpen && (
-        createPortal(<div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs"
-          onClick={() => setIsReorderModalOpen(false)}
-        >
-          <div
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-stone-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone-100">
-              <div>
-                <h3 className="text-base font-bold text-stone-900">
-                  Reorder {placementFilter === 'all' ? '' : `${placementFilter} `}Showcases
-                </h3>
-                <p className="text-[11px] text-stone-500 mt-0.5">
-                  Showing {reorderingItems.length} {placementFilter !== 'all' ? placementFilter.toLowerCase() : ''} showcase{reorderingItems.length === 1 ? '' : 's'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsReorderModalOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-700"
-              >
-                <HiOutlineX className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-4 sm:p-6 max-h-[60vh] overflow-y-auto space-y-2">
-              {reorderingItems.map((item, idx) => (
-                <div
-                  key={item._id}
-                  className="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 text-center text-xs font-bold text-stone-400 shrink-0">
-                      {idx + 1}
-                    </span>
-                    <span className="text-xs font-bold text-stone-800 truncate">
-                      {item.name}
-                    </span>
-                    {placementFilter === 'all' && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-stone-200/60 text-stone-600 shrink-0">
-                        {item.display?.type || 'Celebrate'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => moveReorderItem(idx, -1)}
-                      className="p-1.5 rounded-lg hover:bg-stone-200 text-stone-600 disabled:opacity-30"
-                    >
-                      <HiOutlineArrowUp className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === reorderingItems.length - 1}
-                      onClick={() => moveReorderItem(idx, 1)}
-                      className="p-1.5 rounded-lg hover:bg-stone-200 text-stone-600 disabled:opacity-30"
-                    >
-                      <HiOutlineArrowDown className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-stone-100 bg-[#faf8f5]">
-              <button
-                type="button"
-                onClick={() => setIsReorderModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveReorder}
-                disabled={savingReorder}
-                className="px-5 py-2 text-xs font-bold text-white bg-[#8f6d43] hover:bg-[#7b5e39] rounded-xl uppercase tracking-wider"
-              >
-                {savingReorder ? 'Saving...' : 'Save Order'}
-              </button>
-            </div>
           </div>
         </div>, document.body)
       )}

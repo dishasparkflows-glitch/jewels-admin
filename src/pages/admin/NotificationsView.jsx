@@ -69,7 +69,7 @@ export default function NotificationsView() {
       const pagination = payload.pagination || {};
 
       setNotifications(list);
-      setTotalItems(Number(pagination.total ?? list.length));
+      setTotalItems(Number(pagination.totalDocs ?? pagination.total ?? list.length));
       if (typeof payload.unreadCount === 'number') {
         setUnreadCount(payload.unreadCount);
       } else {

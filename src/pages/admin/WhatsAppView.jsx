@@ -267,13 +267,17 @@ export default function WhatsAppView() {
     },
     {
       label: 'Delivered (loaded)',
-      value: messages.filter((message) => ['delivered', 'read'].includes(message.status?.toLowerCase())).length,
+      value: messages.filter((message) =>
+        ['delivered', 'read'].includes((message.delivery?.status || message.status)?.toLowerCase())
+      ).length,
       icon: HiOutlineCheckCircle,
       color: 'blue',
     },
     {
       label: 'Failed (loaded)',
-      value: messages.filter((message) => message.status?.toLowerCase() === 'failed').length,
+      value: messages.filter(
+        (message) => (message.delivery?.status || message.status)?.toLowerCase() === 'failed'
+      ).length,
       icon: HiOutlineExclamationCircle,
       color: 'peach',
     },
@@ -735,7 +739,21 @@ export default function WhatsAppView() {
               emptyText="No sent messages recorded."
               items={paginatedMessages || []}
               renderCard={(msg, idx) => {
-                const { date, time } = formatDateTime(msg.createdAt);
+                const { date, time } = formatDateTime(msg.delivery?.sentAt || msg.createdAt);
+                const recipientPhone = msg.recipient?.phone || msg.to || '';
+                const recipientName = msg.recipient?.name || '';
+                const msgType = (msg.content?.type || msg.type || 'text').toLowerCase();
+                const templateLabel =
+                  msg.content?.template?.name ||
+                  msg.templateName ||
+                  (msgType === 'text' ? 'Direct Text Message' : 'Template Message');
+                const previewText =
+                  msg.content?.template?.renderedPreview ||
+                  msg.content?.text ||
+                  msg.renderedPreview ||
+                  msg.message ||
+                  '';
+                const msgStatus = (msg.delivery?.status || msg.status || 'sent').toLowerCase();
                 return (
                   <div
                     key={msg._id}
@@ -747,22 +765,29 @@ export default function WhatsAppView() {
                           type="checkbox"
                           checked={selectedMsgIds.has(msg._id)}
                           onChange={() => toggleSelectMsg(msg._id)}
-                          aria-label={`Select message to ${msg.to}`}
+                          aria-label={`Select message to ${recipientPhone}`}
                           className="mt-0.5 h-4 w-4 rounded border-stone-300 accent-[var(--theme-primary,#8b6f4e)] cursor-pointer shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="font-mono font-semibold text-xs text-stone-900 truncate">{msg.to}</p>
+                          <p className="font-mono font-semibold text-xs text-stone-900 truncate">
+                            {recipientPhone}
+                            {recipientName ? (
+                              <span className="font-sans font-medium text-stone-500 ml-1.5">
+                                ({recipientName})
+                              </span>
+                            ) : null}
+                          </p>
                           <p className="text-[10px] font-semibold text-[#8b6f4e] uppercase truncate mt-0.5">
-                            #{(msgPage - 1) * pageSize + idx + 1} · {msg.templateName}
+                            #{(msgPage - 1) * pageSize + idx + 1} · {templateLabel}
                           </p>
                         </div>
                       </div>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-stone-100 text-stone-700 shrink-0">
-                        {msg.status || 'sent'}
+                        {msgStatus}
                       </span>
                     </div>
-                    {(msg.renderedPreview || msg.message) && (
-                      <p className="text-xs text-stone-600 line-clamp-2">{msg.renderedPreview || msg.message}</p>
+                    {previewText && (
+                      <p className="text-xs text-stone-600 line-clamp-2">{previewText}</p>
                     )}
                     <p className="text-[10px] text-stone-400 pt-1 border-t border-stone-100">{date} · {time}</p>
                   </div>
@@ -800,12 +825,27 @@ export default function WhatsAppView() {
                     </tr>
                   ) : (
                     paginatedMessages.map((msg, idx) => {
-                      const { date, time } = formatDateTime(msg.createdAt);
-                      const isDelivered = msg.status === 'delivered';
-                      const isRead = msg.status === 'read';
-                      const isFailed = msg.status === 'failed';
+                      const { date, time } = formatDateTime(msg.delivery?.sentAt || msg.createdAt);
+                      const recipientPhone = msg.recipient?.phone || msg.to || '';
+                      const recipientName = msg.recipient?.name || '';
+                      const msgType = (msg.content?.type || msg.type || 'text').toLowerCase();
+                      const templateLabel =
+                        msg.content?.template?.name ||
+                        msg.templateName ||
+                        (msgType === 'text' ? 'Direct Text Message' : 'Template Message');
+                      const previewText =
+                        msg.content?.template?.renderedPreview ||
+                        msg.content?.text ||
+                        msg.renderedPreview ||
+                        msg.message ||
+                        '';
+                      const msgStatus = (msg.delivery?.status || msg.status || 'sent').toLowerCase();
+                      const isDelivered = msgStatus === 'delivered';
+                      const isRead = msgStatus === 'read';
+                      const isFailed = msgStatus === 'failed';
                       const isSent = !isDelivered && !isRead && !isFailed;
                       const isSelected = selectedMsgIds.has(msg._id);
+                      const failureHint = msg.error?.failureReason || msg.error?.message || '';
 
                       return (
                         <tr
@@ -818,7 +858,7 @@ export default function WhatsAppView() {
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleSelectMsg(msg._id)}
-                              aria-label={`Select message to ${msg.to}`}
+                              aria-label={`Select message to ${recipientPhone}`}
                               className="h-4 w-4 rounded border-stone-300 accent-[var(--theme-primary,#8b6f4e)] cursor-pointer align-middle"
                             />
                           </td>
@@ -827,17 +867,24 @@ export default function WhatsAppView() {
                           <TableSrNo currentPage={msgPage} pageSize={msgPageSize} index={idx} className="py-3.5 px-3 text-center align-middle whitespace-nowrap" />
 
                           <td className="py-3.5 px-4 align-middle whitespace-nowrap">
-                            <span className="font-mono text-xs text-stone-900 font-semibold bg-stone-100/80 px-2 py-0.5 rounded border border-stone-200/60">
-                              {msg.to}
-                            </span>
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-mono text-xs text-stone-900 font-semibold bg-stone-100/80 px-2 py-0.5 rounded border border-stone-200/60 w-fit">
+                                {recipientPhone}
+                              </span>
+                              {recipientName && (
+                                <span className="text-[11px] font-medium text-stone-500 pl-0.5">
+                                  {recipientName}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-3.5 px-4 align-middle max-w-md">
                             <div className="flex flex-col gap-0.5">
                               <span className="inline-block text-[11px] font-semibold text-[#8b6f4e] uppercase tracking-wider">
-                                {msg.templateName}
+                                {templateLabel}
                               </span>
                               <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed">
-                                {msg.renderedPreview || msg.message}
+                                {previewText}
                               </p>
                             </div>
                           </td>
@@ -860,7 +907,10 @@ export default function WhatsAppView() {
                               </span>
                             )}
                             {isFailed && (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/70 shadow-2xs">
+                              <span
+                                title={failureHint || undefined}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/70 shadow-2xs"
+                              >
                                 <HiOutlineExclamationCircle className="w-3.5 h-3.5" />
                                 Failed
                               </span>

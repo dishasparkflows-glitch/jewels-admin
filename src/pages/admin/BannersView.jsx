@@ -22,7 +22,6 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { getCachedOrFetch } from '../../utils/requestCache';
-import { uploadWithPresignedUrl, formatBytes } from '../../utils/uploadWithPresignedUrl';
 import Pagination from '../../components/common/Pagination';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import TableSrNo from '../../components/common/TableSrNo';
@@ -261,16 +260,6 @@ export default function BannersView() {
   const [mediaPickerSlot, setMediaPickerSlot] = useState('desktop'); // 'desktop' | 'mobile' | 'collection'
   const [mediaPickerSlotIndex, setMediaPickerSlotIndex] = useState(null);
 
-  // Image Upload States
-  const [, setIsUploadingDesktop] = useState(false);
-  const [, setDesktopUploadStats] = useState(null);
-  const [, setIsUploadingMobile] = useState(false);
-  const [, setMobileUploadStats] = useState(null);
-  const desktopInputRef = useRef(null);
-  const mobileInputRef = useRef(null);
-  const collectionSlotRef = useRef(null);
-  const [uploadingCollectionSlot, setUploadingCollectionSlot] = useState(null);
-
   // Screen 1: Banner counts by type
   const [bannerCounts, setBannerCounts] = useState({
     herobanner: 0,
@@ -400,12 +389,10 @@ export default function BannersView() {
     if (mediaPickerSlot === 'desktop') {
       setImageUrl(chosenUrl);
       setImageKey(chosenKey);
-      setDesktopUploadStats(null);
       toast.success('Selected theme image for Desktop Banner');
     } else if (mediaPickerSlot === 'mobile') {
       setMobileImageUrl(chosenUrl);
       setMobileImageKey(chosenKey);
-      setMobileUploadStats(null);
       toast.success('Selected theme image for Mobile Banner');
     } else if (mediaPickerSlot === 'collection' && mediaPickerSlotIndex !== null) {
       setCollectionImages((prev) => {
@@ -501,9 +488,6 @@ export default function BannersView() {
       categoryId: img.categoryId?._id || img.categoryId || banner.display?.categoryId?._id || banner.display?.categoryId || '',
       order: img.order ?? idx + 1,
     })));
-
-    setDesktopUploadStats(null);
-    setMobileUploadStats(null);
   };
 
   const resetForm = () => {
@@ -527,8 +511,6 @@ export default function BannersView() {
     setLayoutPickerTab('presets');
     setSelectedCategory('');
     setSelectedMenuItemIds([]);
-    setDesktopUploadStats(null);
-    setMobileUploadStats(null);
   };
 
   const updateCollectionTile = (slotIdx, patch) => {
@@ -541,72 +523,6 @@ export default function BannersView() {
 
   // Paginated items for Screen 2
   const { paginatedItems } = usePagination(banners, pageSize, serverTotal);
-
-  // Upload handler for Desktop or Mobile
-  const handleFileUpload = async (file, targetDevice) => {
-    if (!file) return;
-
-    const isDesktop = targetDevice === 'desktop';
-    if (isDesktop) setIsUploadingDesktop(true);
-    else setIsUploadingMobile(true);
-
-    try {
-      const res = await uploadWithPresignedUrl(file, 'banners');
-      if (isDesktop) {
-        setImageUrl(res.fileUrl);
-        setImageKey(res.key || '');
-        setDesktopUploadStats({
-          originalSize: res.originalSize,
-          compressedSize: res.compressedSize,
-          wasCompressed: res.wasCompressed,
-        });
-        toast.success(`Desktop banner uploaded · ${formatBytes(res.originalSize)} → ${formatBytes(res.compressedSize)}`);
-      } else {
-        setMobileImageUrl(res.fileUrl);
-        setMobileImageKey(res.key || '');
-        setMobileUploadStats({
-          originalSize: res.originalSize,
-          compressedSize: res.compressedSize,
-          wasCompressed: res.wasCompressed,
-        });
-        toast.success(`Mobile banner uploaded · ${formatBytes(res.originalSize)} → ${formatBytes(res.compressedSize)}`);
-      }
-    } catch (err) {
-      console.error('Upload failed:', err);
-      toast.error(err.response?.data?.message || err.message || 'Media upload failed');
-    } finally {
-      if (isDesktop) {
-        setIsUploadingDesktop(false);
-        if (desktopInputRef.current) desktopInputRef.current.value = '';
-      } else {
-        setIsUploadingMobile(false);
-        if (mobileInputRef.current) mobileInputRef.current.value = '';
-      }
-    }
-  };
-
-  // Upload handler for collection tile
-  const handleCollectionSlotUpload = async (file, slotIndex) => {
-    if (!file) return;
-    setUploadingCollectionSlot(slotIndex);
-    try {
-      const res = await uploadWithPresignedUrl(file, 'banners');
-      setCollectionImages((prev) => {
-        const next = [...prev];
-        next[slotIndex] = {
-          ...next[slotIndex],
-          url: res.fileUrl,
-          key: res.key || '',
-        };
-        return next;
-      });
-      toast.success(`Tile ${slotIndex + 1} media uploaded`);
-    } catch (err) {
-      toast.error(err.message || 'Upload failed');
-    } finally {
-      setUploadingCollectionSlot(null);
-    }
-  };
 
   // Submit banner from Modal
   const handleSaveBanner = async (saveStatus = null) => {
@@ -1299,30 +1215,6 @@ export default function BannersView() {
           </div>
         </div>
 
-        {/* Hidden inputs for media uploading */}
-        <input
-          ref={desktopInputRef}
-          type="file"
-          onChange={(e) => handleFileUpload(e.target.files?.[0], 'desktop')}
-          className="hidden"
-        />
-        <input
-          ref={mobileInputRef}
-          type="file"
-          onChange={(e) => handleFileUpload(e.target.files?.[0], 'mobile')}
-          className="hidden"
-        />
-        <input
-          ref={collectionSlotRef}
-          type="file"
-          onChange={(e) => {
-            if (uploadingCollectionSlot !== null) {
-              handleCollectionSlotUpload(e.target.files?.[0], uploadingCollectionSlot);
-            }
-          }}
-          className="hidden"
-        />
-
         {/* ─── ADD / EDIT BANNER POPUP MODAL (MATCHING SCREENSHOT) ─── */}
         {isFormModalOpen && createPortal((
           <div
@@ -1494,25 +1386,6 @@ export default function BannersView() {
                           />
                         </div>
                       </div>
-
-                      {/* Hero Banner extra options */}
-                      {currentBannerType.key === 'herobanner' && (
-                        <div className="pt-2 border-t border-stone-200/60">
-                          <label className="block text-xs font-semibold text-stone-700 mb-1">
-                            Category <span className="text-[11px] font-normal text-stone-400">(Optional)</span>
-                          </label>
-                          <Dropdown
-                            value={selectedCategory}
-                            onChange={setSelectedCategory}
-                            options={[
-                              { value: '', label: 'Select Category (Optional)' },
-                              ...categories.map((c) => ({ value: c._id, label: c.name })),
-                            ]}
-                            buttonClassName="w-full h-10 px-3 rounded-xl border border-stone-200 text-xs text-stone-800 bg-white"
-                            menuClassName="z-30"
-                          />
-                        </div>
-                      )}
 
                       {/* Collection Banner extra options */}
                       {currentBannerType.key === 'collectionbanner' && (

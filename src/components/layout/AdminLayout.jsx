@@ -5,6 +5,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import TopNavBar from './TopNavBar';
 import ErrorBoundary from '../common/ErrorBoundary';
 import CuteTopProgressBar from '../common/CuteTopProgressBar';
 import GlobalTooltip from '../common/GlobalTooltip';
@@ -60,7 +61,9 @@ const AdminLayout = () => {
   }, [mobileSidebarOpen]);
 
   const desktopLayoutClass =
-    sidebarPosition === 'right'
+    sidebarPosition === 'top'
+      ? 'w-full'
+      : sidebarPosition === 'right'
       ? sidebarOpen
         ? 'lg:mr-64 lg:w-[calc(100%-16rem)] w-full'
         : 'w-full'
@@ -91,7 +94,10 @@ const AdminLayout = () => {
       <div
         className={`admin-main-shell min-h-screen flex flex-col min-w-0 transition-[margin,width] duration-200 ${desktopLayoutClass}`}
       >
-        <Header />
+        <div className="sticky top-0 z-30">
+          <Header />
+          {sidebarPosition === 'top' && sidebarOpen && <TopNavBar />}
+        </div>
 
         {previewOwner && (
           <div className="bg-amber-50 border-b border-amber-200/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">

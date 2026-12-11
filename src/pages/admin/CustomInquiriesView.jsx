@@ -85,10 +85,20 @@ export default function CustomInquiriesView() {
   const [serverTotal, setServerTotal] = useState(null);
 
   // Fetch inquiries from backend
-  const fetchInquiries = async (page = currentPage, limit = pageSize) => {
+  const fetchInquiries = async (page = currentPage, limit = pageSize, activeStatus = statusFilter, activeSearch = search) => {
     try {
       setLoading(true);
-      const res = await api.get(`/custom-inquiries?page=${page}&limit=${limit}`);
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      if (activeStatus && activeStatus !== 'all') {
+        params.set('status', activeStatus);
+      }
+      if (activeSearch && activeSearch.trim()) {
+        params.set('search', activeSearch.trim());
+      }
+      const res = await api.get(`/custom-inquiries?${params.toString()}`);
       const data = res.data?.data?.items || res.data?.data || [];
       if (Array.isArray(data)) {
         setInquiries(data);
@@ -105,8 +115,15 @@ export default function CustomInquiriesView() {
   };
 
   useEffect(() => {
-    fetchInquiries(currentPage, pageSize);
-  }, [currentPage, pageSize]);
+    const timer = setTimeout(() => {
+      fetchInquiries(currentPage, pageSize, statusFilter, search);
+    }, search ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [currentPage, pageSize, statusFilter, search]);
+
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [currentPage, pageSize, statusFilter, search]);
 
   // Action: Update inquiry status (confirmed / completed / cancelled)
   const handleStatusUpdate = async () => {
@@ -239,9 +256,12 @@ export default function CustomInquiriesView() {
   // Paginated List
   const totalItems = filteredInquiries.length;
   const paginatedItems = useMemo(() => {
+    if (serverTotal !== null) {
+      return filteredInquiries;
+    }
     const start = (currentPage - 1) * pageSize;
     return filteredInquiries.slice(start, start + pageSize);
-  }, [filteredInquiries, currentPage, pageSize]);
+  }, [filteredInquiries, currentPage, pageSize, serverTotal]);
 
   // Checkbox handlers
   const handleSelectAll = (e) => {

@@ -696,7 +696,7 @@ export default function OwnersView() {
                   <div onClick={(e) => e.stopPropagation()} className="shrink-0">
                     <RowActions
                       onEdit={() => handleOpenEdit(owner)}
-                      onDelete={() => handleDelete(id, owner.name)}
+                      onDelete={() => handleDelete(owner)}
                     />
                   </div>
                 </div>

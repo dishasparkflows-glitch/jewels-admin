@@ -17,7 +17,7 @@ import { MdDragIndicator } from 'react-icons/md';
 import toast from 'react-hot-toast';
 import { topAnnouncementsAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { getCachedOrFetch } from '../../utils/requestCache';
+import { getCachedOrFetch, clearRequestCache } from '../../utils/requestCache';
 import Modal from '../../components/common/Modal';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
@@ -148,7 +148,12 @@ export default function TopAnnouncementView() {
       setSavingSettings(true);
       const updated = { ...settings, isEnabled: nextVal };
       setSettings(updated);
-      await topAnnouncementsAPI.updateSettings(updated);
+      const response = await topAnnouncementsAPI.updateSettings(updated);
+      clearRequestCache('settings:');
+      const savedTop = response.data?.data?.topAnnouncement;
+      if (savedTop) {
+        setSettings((prev) => ({ ...prev, ...savedTop }));
+      }
       toast.success(nextVal ? 'Announcement bar enabled on website' : 'Announcement bar hidden on website');
     } catch (err) {
       console.error('Failed to update announcement bar setting:', err);
@@ -167,7 +172,9 @@ export default function TopAnnouncementView() {
     try {
       setSavingSettings(true);
       const response = await topAnnouncementsAPI.updateSettings(updated);
-      setSettings(response.data?.data || updated);
+      clearRequestCache('settings:');
+      const savedTop = response.data?.data?.topAnnouncement;
+      setSettings(savedTop ? { ...previous, ...savedTop } : updated);
       toast.success(`Announcement display set to ${displayDirection === 'horizontal' ? 'left to right' : 'top to bottom'}`);
     } catch (err) {
       setSettings(previous);

@@ -8,7 +8,6 @@ import { preloadRoute } from '../../utils/routeLoaders';
 import {
   getCachedData,
   setCachedData,
-  getCachedOrFetch,
   clearRequestCache,
   isAbortError,
 } from '../../utils/requestCache';
@@ -34,7 +33,6 @@ import RowActions from '../../components/common/RowActions';
 import Dropdown from '../../components/common/Dropdown';
 import useCategoryLookup from '../../hooks/useCategoryLookup';
 import DynamicFormModal from '../../components/dynamicModule/DynamicFormModal';
-import DynamicRecordViewModal from '../../components/dynamicModule/DynamicRecordViewModal';
 import SecretRecomputeModal from '../../components/modals/SecretRecomputeModal';
 import { deleteUploadedFile, uploadWithPresignedUrl, formatBytes } from '../../utils/uploadWithPresignedUrl';
 import { getMediaUrl } from '../../utils/imageUrl';
@@ -139,7 +137,6 @@ const DynamicModuleView = () => {
     };
   };
 
-  const [viewingRecord, setViewingRecord] = useState(null);
   const [formData, setFormData] = useState({});
   const [pendingThemeImages, setPendingThemeImages] = useState({});
   const [saving, setSaving] = useState(false);
@@ -624,35 +621,6 @@ const DynamicModuleView = () => {
     if (lookupFields.length === 0) return;
 
     const fetchLookups = async () => {
-      // If we are configuring diamonds, fetch all diamond masters via cached single lookup
-      if (config.endpoint === '/diamonds') {
-        try {
-          const data = await getCachedOrFetch(
-            'lookup:diamonds-masters',
-            async () => {
-              const res = await api.get('/diamonds/masters');
-              return res.data?.data || {};
-            },
-            300_000
-          );
-          const shapeList = data?.diamondShapes || [];
-          const colorList = data?.diamondColors || [];
-          const clarityList = data?.diamondClarities || [];
-          const typeList = data?.diamondTypes || [];
-
-          setLookupData((prev) => ({
-            ...prev,
-            shapeId: shapeList.map((i) => ({ value: i._id || i.id, label: i.name })),
-            colorId: colorList.map((i) => ({ value: i._id || i.id, label: i.name })),
-            clarityId: clarityList.map((i) => ({ value: i._id || i.id, label: i.name })),
-            typeId: typeList.map((i) => ({ value: i._id || i.id, label: i.name })),
-          }));
-          return;
-        } catch (err) {
-          console.warn('Single diamond options fetch fallback:', err);
-        }
-      }
-
       const results = {};
       await Promise.all(
         lookupFields.map(async (field) => {
@@ -1029,7 +997,7 @@ const DynamicModuleView = () => {
     );
 
     try {
-      await productsAPI.update(rowId, { status: nextStatus });
+      await productsAPI.updateStatus(rowId, nextStatus);
       clearRequestCache(`dyn:${config.endpoint}`);
       toast.success(`Status updated to ${nextStatus}`);
     } catch (err) {
@@ -1125,8 +1093,6 @@ const DynamicModuleView = () => {
               ? 'Add Silver Product'
               : `Add ${singleName}`
         }
-        exportData={items}
-        exportFileName={`${config.title.toLowerCase().replace(/\s+/g, '_')}_export`}
       />
 
       {/* ─── 4 Stat Cards Row ─── */}
@@ -1878,22 +1844,6 @@ const DynamicModuleView = () => {
         onUpdateBannerTitle={handleUpdateBannerTitle}
         onDeletePromoBannerItem={handleDeletePromoBannerItem}
         openImagePreview={openImagePreview}
-      />
-
-      <DynamicRecordViewModal
-        viewingRecord={viewingRecord}
-        onClose={() => setViewingRecord(null)}
-        singleName={singleName}
-        config={config}
-        isProductCatalogPage={isProductCatalogPage}
-        isSilverPage={isSilverPage}
-        isJewelryPage={isJewelryPage}
-        getRowThumbnail={getRowThumbnail}
-        getRowLabel={getRowLabel}
-        openImagePreview={openImagePreview}
-        openProductPreview={openProductPreview}
-        onNavigateEdit={(path) => navigate(path)}
-        onOpenEdit={handleOpenEdit}
       />
 
       {/* ─── Hidden Catalogue Recompute & Rollback Modal (5x click title trigger) ─── */}

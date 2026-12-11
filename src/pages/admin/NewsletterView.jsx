@@ -276,7 +276,7 @@ export default function NewsletterView() {
       fetchSubscribers();
       fetchStats();
     } catch (err) {
-      handleDeleteError(err, 'subscriber');
+      await handleDeleteError(confirm, err, 'Failed to delete subscriber');
     }
   };
 

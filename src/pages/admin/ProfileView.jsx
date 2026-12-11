@@ -85,8 +85,8 @@ export default function ProfileView() {
     // Optionally persist in user profile
     try {
       if (user?._id) {
-        await usersAPI.updateMe({ themeColor: presetId });
-        updateUser({ themeColor: presetId });
+        const { data } = await usersAPI.updateMe({ profile: { themeColor: presetId } });
+        updateUser(data?.data || { profile: { ...(user?.profile || {}), themeColor: presetId } });
       }
     } catch {
       // LocalStorage already persisted in ThemeContext
@@ -106,8 +106,8 @@ export default function ProfileView() {
 
     try {
       if (user?._id) {
-        await usersAPI.updateMe({ themeColor: customHex });
-        updateUser({ themeColor: customHex });
+        const { data } = await usersAPI.updateMe({ profile: { themeColor: customHex } });
+        updateUser(data?.data || { profile: { ...(user?.profile || {}), themeColor: customHex } });
       }
     } catch {
       // LocalStorage updated
@@ -124,8 +124,8 @@ export default function ProfileView() {
 
     try {
       if (user?._id) {
-        await usersAPI.updateMe({ themeColor: 'default' });
-        updateUser({ themeColor: 'default' });
+        const { data } = await usersAPI.updateMe({ profile: { themeColor: 'default' } });
+        updateUser(data?.data || { profile: { ...(user?.profile || {}), themeColor: 'default' } });
       }
     } catch {
       // LocalStorage updated
@@ -144,8 +144,8 @@ export default function ProfileView() {
         bio: profileData.bio.trim(),
       };
 
-      const { data } = await usersAPI.updateMe(payload);
-      updateUser(data.data || payload);
+      const { data } = await usersAPI.updateMe({ profile: payload });
+      updateUser(data?.data || { profile: { ...(user?.profile || {}), ...payload } });
       toast.success('Profile details updated successfully!');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update profile details');

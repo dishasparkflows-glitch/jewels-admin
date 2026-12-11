@@ -3164,6 +3164,10 @@ export default function AddJewelryProduct() {
       let targetProductId = productId;
       if (productId) {
         await productsAPI.update(productId, payload);
+        if (payload.status && payload.status !== productRecord?.status) {
+          await productsAPI.updateStatus(productId, payload.status);
+          setProductRecord((prev) => (prev ? { ...prev, status: payload.status } : prev));
+        }
       } else {
         const createRes = await productsAPI.create(payload);
         targetProductId =
@@ -3229,6 +3233,7 @@ export default function AddJewelryProduct() {
     try {
       setTogglingStatus(true);
       await productsAPI.updateStatus(productId, nextStatus);
+      clearRequestCache('dyn:/products');
       setProductRecord((prev) => (prev ? { ...prev, status: nextStatus } : prev));
       toast.success(
         nextStatus === 'approved'

@@ -33,7 +33,6 @@ export default function CodSequencesView() {
   const [editingItem, setEditingItem] = useState(null);
   const [viewingItem, setViewingItem] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [filterActive, setFilterActive] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useAdminPageSize();
@@ -69,7 +68,7 @@ export default function CodSequencesView() {
 
   const handleOpenAdd = () => {
     setEditingItem(null);
-    setFormData({ uptoAmount: '', chargeType: '', chargeValue: '' });
+    setFormData({ uptoAmount: '', chargeType: 'Fixed', chargeValue: '' });
     setIsModalOpen(true);
   };
 
@@ -127,12 +126,12 @@ export default function CodSequencesView() {
     try {
       await api.delete(`/cod-sequences/${id}`);
       toast.success('COD sequence tier deleted');
-      setItems((prev) => prev.filter((i) => (i._id || i.id) !== id));
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(id);
         return next;
       });
+      await fetchItems(currentPage, pageSize);
     } catch (err) {
       await handleDeleteError(confirm, err, 'Failed to delete COD sequence tier');
     }
@@ -157,9 +156,9 @@ export default function CodSequencesView() {
     const idsToDelete = Array.from(selectedIds);
     try {
       await api.post('/cod-sequences/bulk-delete', { ids: idsToDelete });
-      setItems((prev) => prev.filter((i) => !selectedIds.has(i._id || i.id)));
       setSelectedIds(new Set());
       toast.success(`${count} COD tier${count > 1 ? 's' : ''} deleted successfully`);
+      await fetchItems(currentPage, pageSize);
     } catch (err) {
       await handleDeleteError(confirm, err, 'Failed to delete COD tiers');
     }
@@ -252,8 +251,6 @@ export default function CodSequencesView() {
         search={search}
         onSearchChange={setSearch}
         placeholder="Search tiers by amount or charge type..."
-        onFilterClick={() => setFilterActive(!filterActive)}
-        filterActive={filterActive}
         extraActions={
           <button
             type="button"
@@ -312,7 +309,7 @@ export default function CodSequencesView() {
                     />
                     <div className="min-w-0">
                       <p className="font-bold text-stone-900 text-xs truncate">
-                        ₹{Number(row.minOrderValue || 0).toLocaleString('en-IN')} – {row.maxOrderValue ? `₹${Number(row.maxOrderValue).toLocaleString('en-IN')}` : 'Above'}
+                        Upto ₹{Number(row.uptoAmount || 0).toLocaleString('en-IN')}
                       </p>
                       <p className="text-[10px] text-stone-400">#{srNo} · {row.chargeType || 'Fixed'}</p>
                     </div>
@@ -433,7 +430,7 @@ export default function CodSequencesView() {
 
                       {/* Balance Upon Delivery */}
                       <td className="py-2.5 px-3 whitespace-nowrap text-stone-500 font-medium text-xs">
-                        {isPercent ? `${100 - Number(row.chargeValue)}% on doorstep` : 'Remaining invoice at delivery'}
+                        {isPercent ? `${Math.max(0, 100 - Number(row.chargeValue || 0))}% on doorstep` : 'Remaining invoice at delivery'}
                       </td>
 
                       {/* Actions: Eye & Three Dots */}

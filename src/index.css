@@ -1,15 +1,30 @@
+@font-face {
+  font-family: 'Adelia';
+  src:
+    url('https://www.ourosjewels.com/cdn/shop/t/172/assets/adelia.woff2?v=109795387706654073971788847393') format('woff2'),
+    url('https://www.ourosjewels.com/cdn/shop/t/172/assets/adelia.ttf?v=2407320909651994881788847393') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  *,
-  *::before,
-  *::after {
+  :where(*:not(.bv-rich-scope):not(.bv-rich-scope *)),
+  :where(*:not(.bv-rich-scope):not(.bv-rich-scope *))::before,
+  :where(*:not(.bv-rich-scope):not(.bv-rich-scope *))::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
     font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif !important;
+  }
+
+  .bv-rich-scope,
+  .bv-rich-scope * {
+    box-sizing: border-box;
   }
 
   html,
@@ -34,9 +49,11 @@
     }
   }
 
-  h1, h2, h3, h4, h5, h6,
-  input, select, textarea, button,
-  p, span, label, a, td, th {
+  :where(
+    h1, h2, h3, h4, h5, h6,
+    input, select, textarea, button,
+    p, span, label, a, td, th
+  ):not(.bv-rich-scope *):not(.bv-font-option):not(.bv-font-option *) {
     font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif !important;
   }
 
@@ -123,12 +140,14 @@ main table {
   }
 }
 
-/* Enforce Plus Jakarta Sans globally for any font-serif or typography classes across the entire admin panel */
-.font-serif,
-.font-sans,
-[class*="font-serif"],
-h1, h2, h3, h4, h5, h6,
-p, span, label, input, select, textarea, button, div {
+/* Enforce Plus Jakarta Sans globally across the admin panel while preserving Brand Vision custom fonts & previews */
+:where(
+  .font-serif,
+  .font-sans,
+  [class*="font-serif"],
+  h1, h2, h3, h4, h5, h6,
+  p, span, label, input, select, textarea, button, div
+):not(.bv-rich-scope):not(.bv-rich-scope *):not(.bv-font-option):not(.bv-font-option *) {
   font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif !important;
 }
 
@@ -137,7 +156,7 @@ p, span, label, input, select, textarea, button, div {
 }
 
 /* Universal Form Label Luxury Typography Standard (matches AddJewelryProduct "Metal Name") */
-label:not([class*="toggle"]):not([class*="switch"]):not([class*="badge"]):not([class*="btn"]):not([class*="cursor-pointer"]):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])):not(:has(input[type="file"])) {
+label:not(.bv-rich-scope *):not([class*="toggle"]):not([class*="switch"]):not([class*="badge"]):not([class*="btn"]):not([class*="cursor-pointer"]):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])):not(:has(input[type="file"])) {
   font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif !important;
   font-size: 12px !important;
   font-weight: 700 !important;
@@ -458,7 +477,8 @@ html.dark .bg-\[\#fbfaf8\] {
   color: #e7e5e4;
 }
 
-html.dark header {
+html.dark header,
+html.dark #admin-top-nav {
   background-color: rgba(22, 25, 31, 0.95) !important;
   border-color: #262a33 !important;
 }

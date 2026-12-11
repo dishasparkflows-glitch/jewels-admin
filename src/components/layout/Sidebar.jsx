@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { hexToRgb } from '../../utils/themeUtils';
 import { preloadRoute } from '../../utils/routeLoaders';
+import BrandLogo from './BrandLogo';
 import {
   HiOutlineChevronRight,
   HiOutlineChevronDown,
@@ -37,14 +38,13 @@ const Sidebar = ({ isOpen: propIsOpen, mobileOpen: propMobileOpen, onMobileClose
     mobileSidebarOpen,
     setMobileSidebarOpen,
     currentTheme,
-    companyName,
-    brandLogo,
   } = useTheme();
 
   const isOpen = propIsOpen !== undefined ? propIsOpen : sidebarOpen;
   const mobileOpen = propMobileOpen !== undefined ? propMobileOpen : mobileSidebarOpen;
   const onMobileClose = propOnMobileClose || (() => setMobileSidebarOpen(false));
   const isRight = sidebarPosition === 'right';
+  const isTop = sidebarPosition === 'top';
   const isVisible = isMobileViewport ? mobileOpen : isOpen;
 
   const themeRgb = hexToRgb(currentTheme?.primary || '#8b6f4e');
@@ -108,6 +108,8 @@ const Sidebar = ({ isOpen: propIsOpen, mobileOpen: propMobileOpen, onMobileClose
     <aside
       id="admin-sidebar"
       className={`fixed top-0 z-50 h-screen h-[100dvh] bg-white flex flex-col justify-between shadow-2xl lg:shadow-xs w-72 max-w-[85vw] lg:w-64 transition-transform duration-300 ease-in-out ${
+        isTop ? 'lg:hidden ' : ''
+      }${
         isRight
           ? `right-0 border-l border-slate-200 ${
               isMobileViewport
@@ -131,55 +133,14 @@ const Sidebar = ({ isOpen: propIsOpen, mobileOpen: propMobileOpen, onMobileClose
     >
       {/* ─── Top Brand Header (Aligned h-14 with Top Header) ────────────── */}
       <div className="h-14 flex items-center justify-between px-4 border-b border-slate-200/80 shrink-0 bg-white">
-        <NavLink
-          to={homePath}
-          onClick={() => handleNavClick(homePath)}
-          className="flex items-center gap-2.5 min-w-0 cursor-pointer group"
-          title={`${companyName} Luxury Portal`}
-        >
-          {brandLogo.desktop ? (
-            <picture className="w-8 h-8 flex items-center justify-center flex-shrink-0">
-              {brandLogo.mobile && <source media="(max-width: 640px)" srcSet={brandLogo.mobile} />}
-              <img src={brandLogo.desktop} alt="Website logo" className="max-w-full max-h-full object-contain" />
-            </picture>
-          ) : (
-            /* Fine Jewellery Lotus Icon */
-            <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 text-[#C19B65] group-hover:scale-105 transition-transform">
-              <svg
-                className="w-7 h-7"
-                viewBox="0 0 48 48"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M24 10C24 10 27 18 27 24C27 28 25.5 32 24 34C22.5 32 21 28 21 24C21 18 24 10 24 10Z" />
-                <path d="M24 20C28 17 35 18 37 25C38 28.5 36 32 32 34C29 32.5 26 31 24 30" />
-                <path d="M24 20C20 17 13 18 11 25C10 28.5 12 32 16 34C19 32.5 22 31 24 30" />
-                <path d="M24 26C31 25 39 28 41 33C38 36 32 36.5 28 36" />
-                <path d="M24 26C17 25 9 28 7 33C10 36 16 36.5 20 36" />
-                <path d="M19 38C22 39.5 26 39.5 29 38" />
-              </svg>
-            </div>
-          )}
+        <BrandLogo to={homePath} onClick={() => handleNavClick(homePath)} />
 
-          <div className="flex flex-col min-w-0 text-left">
-            <span className="font-serif text-[13px] font-bold tracking-[0.16em] text-[#1F1D1A] dark:text-stone-100 group-hover:text-[#8a6d4b] uppercase truncate leading-tight transition-colors">
-              {companyName}
-            </span>
-            <span className="text-[7.5px] tracking-[0.24em] text-[#A67C52] dark:text-[#d4b087] uppercase font-semibold mt-0.5">
-              LUXURY PORTAL
-            </span>
-          </div>
-        </NavLink>
-
-        {/* ─── Controls: Move to Right / Hide Sidebar ─── */}
+        {/* ─── Controls: Switch Layout (Left / Right / Top) / Hide Sidebar ─── */}
         <div className="flex items-center gap-1.5 lg:gap-1 shrink-0 ml-1">
           <button
             type="button"
             onClick={toggleSidebarPosition}
-            title={isRight ? 'Move sidebar to Left side' : 'Move sidebar to Right side'}
+            title="Switch navigation layout (Left / Right / Top)"
             className="w-7 h-7 lg:w-6 lg:h-6 rounded-md border border-stone-200 text-stone-400 hover:text-stone-700 hover:bg-stone-50 flex items-center justify-center transition-colors cursor-pointer"
           >
             <HiOutlineSwitchHorizontal className="w-3.5 h-3.5 lg:w-3 lg:h-3" />

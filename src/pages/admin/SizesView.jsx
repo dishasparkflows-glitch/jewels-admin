@@ -35,7 +35,6 @@ export default function SizesView() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSize, setEditingSize] = useState(null);
-  const [viewingSize, setViewingSize] = useState(null);
   const [sizeName, setSizeName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [sizeType, setSizeType] = useState('');
@@ -794,87 +793,6 @@ export default function SizesView() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>, document.body)
-      )}
-
-      {/* ─── View Size Details Modal ─── */}
-      {viewingSize && (
-        createPortal(<div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 animate-fadeIn"
-          onClick={() => setViewingSize(null)}
-        >
-          <div
-            className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-200/90 space-y-5 animate-scaleUp"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-              <h3 className="font-bold text-stone-900 text-base">Size Details</h3>
-              <button
-                onClick={() => setViewingSize(null)}
-                className="p-1 text-stone-400 hover:text-stone-700 cursor-pointer"
-              >
-                <HiOutlineX className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 py-2 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-stone-100">
-                <span className="text-stone-400">Size Name:</span>
-                <span className="font-bold text-stone-800">{viewingSize.name}</span>
-              </div>
-              <div className="flex items-center justify-between py-2 border-b border-stone-100">
-                <span className="text-stone-400">Category:</span>
-                {(() => {
-                  const catName = resolveCategoryName(viewingSize);
-                  const badge = getCategoryBadgeStyle(catName);
-                  return (
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${badge.bg} ${badge.text} ${badge.border}`}
-                    >
-                      <span>{catName}</span>
-                    </span>
-                  );
-                })()}
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-stone-100">
-                <span className="text-stone-400">Created Date:</span>
-                <span className="font-medium text-stone-600">
-                  {viewingSize.meta?.createdAt
-                    ? new Date(viewingSize.meta.createdAt).toLocaleDateString('en-GB', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                    })
-                    : '12/06/2026'}
-                </span>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-stone-400">Visibility:</span>
-                <span className="font-semibold text-[#8f6d43] uppercase">
-                  {viewingSize.status}
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-2 flex items-center gap-2">
-              <button
-                onClick={() => {
-                  const current = viewingSize;
-                  setViewingSize(null);
-                  handleOpenEdit(current);
-                }}
-                className="flex-1 h-10 bg-[#8b6f4e] hover:bg-[#785e40] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer text-center"
-              >
-                Edit Size
-              </button>
-              <button
-                onClick={() => setViewingSize(null)}
-                className="px-4 h-10 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
           </div>
         </div>, document.body)
       )}

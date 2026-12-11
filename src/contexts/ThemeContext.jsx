@@ -77,11 +77,11 @@ export const ThemeProvider = ({ children }) => {
     return DEFAULT_THEME;
   });
 
-  // Sidebar Position: 'left' | 'right'
+  // Sidebar Position: 'left' | 'right' | 'top'
   const [sidebarPosition, setSidebarPositionState] = useState(() => {
     try {
       const saved = localStorage.getItem(SIDEBAR_POS_KEY);
-      if (saved === 'right' || saved === 'left') return saved;
+      if (saved === 'right' || saved === 'left' || saved === 'top') return saved;
     } catch {
       // Ignore storage access errors
     }
@@ -166,7 +166,10 @@ export const ThemeProvider = ({ children }) => {
   const setSidebarPosition = (pos) => {
     setSidebarPositionState((previous) => {
       const requested = typeof pos === 'function' ? pos(previous) : pos;
-      return requested === 'right' ? 'right' : 'left';
+      if (requested === 'right' || requested === 'top' || requested === 'left') {
+        return requested;
+      }
+      return 'left';
     });
   };
 
@@ -179,7 +182,11 @@ export const ThemeProvider = ({ children }) => {
   }, [sidebarPosition]);
 
   const toggleSidebarPosition = () => {
-    setSidebarPosition((previous) => previous === 'left' ? 'right' : 'left');
+    setSidebarPosition((previous) => {
+      if (previous === 'left') return 'right';
+      if (previous === 'right') return 'top';
+      return 'left';
+    });
   };
 
   const setSidebarOpen = (valueOrFn) => {
