@@ -203,7 +203,7 @@ export const DEFAULT_BRAND_VISION = {
   showOnAllTemplates: false,
   title: 'Your Vision. Our Craftsmanship',
   description:
-    'At Ouros Jewels, We Offer Beautifully Crafted Fine Jewelry That Blends Timeless Elegance With Modern Sophistication. Each Piece Is Designed With Care To Mark Life\u2019s Special Occasions And Become Part Of Your Story.',
+    'We Offer Beautifully Crafted Fine Jewelry That Blends Timeless Elegance With Modern Sophistication. Each Piece Is Designed With Care To Mark Life\u2019s Special Occasions And Become Part Of Your Story.',
   titleStyle: {
     fontFamily: 'Adelia',
     fontSize: 28,

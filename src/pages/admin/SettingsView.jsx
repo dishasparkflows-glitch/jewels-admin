@@ -15,6 +15,7 @@ import {
   HiOutlineShare,
   HiOutlineLink,
   HiOutlinePencilAlt,
+  HiOutlineKey,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { seasonalEffectsAPI, settingsAPI, themesAPI } from '../../api/services';
@@ -31,6 +32,8 @@ import ThemeColorsModal from '../../components/settings/ThemeColorsModal';
 import FooterLinksModal from '../../components/settings/FooterLinksModal';
 import BrandVisionModal from '../../components/settings/BrandVisionModal';
 import StorefrontSettingsModals from '../../components/settings/StorefrontSettingsModals';
+import CredentialsVaultModal from '../../components/settings/CredentialsVaultModal';
+import { decryptVaultFromServer, encryptVaultForServer } from '../../utils/credentialsVault';
 import {
   DEFAULT_BRAND_VISION,
   normalizeBrandVisionState,
@@ -171,6 +174,174 @@ export default function SettingsView() {
   const [brandVisionForm, setBrandVisionForm] = useState(DEFAULT_BRAND_VISION);
   const [savingBrandVision, setSavingBrandVision] = useState(false);
 
+  // Encrypted Credentials Vault state (decrypted strictly inside browser memory)
+  const EMPTY_VAULT_FORM = {
+    paymentProvider: 'razorpay',
+    cloudflareR2: {
+      accountId: '',
+      accessKeyId: '',
+      secretAccessKey: '',
+      bucketName: '',
+      endpoint: '',
+      publicDomain: '',
+    },
+    payment: {
+      razorpay: {
+        keyId: '',
+        keySecret: '',
+        webhookSecret: '',
+      },
+      ccavenue: {
+        merchantId: '',
+        accessCode: '',
+        workingKey: '',
+        environment: 'uat',
+        url: '',
+      },
+    },
+    googleOAuth: {
+      clientId: '',
+      clientSecret: '',
+      callbackUrl: '',
+    },
+    smtp: {
+      host: '',
+      port: '',
+      user: '',
+      pass: '',
+      storeName: '',
+      from: '',
+    },
+    ornate: {
+      baseUrl: '',
+      username: '',
+      password: '',
+      ftpHost: '',
+      ftpUser: '',
+      ftpPassword: '',
+      ftpPort: '',
+      timeout: '',
+      syncEnabled: 'false',
+      syncCron: '',
+    },
+    ga4: {
+      propertyId: '',
+      serviceAccountKey: '',
+    },
+    ipinfo: {
+      token: '',
+    },
+  };
+  const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  const [adminSecretInput, setAdminSecretInput] = useState('');
+  const [unlockingVault, setUnlockingVault] = useState(false);
+  const [unlockVaultError, setUnlockVaultError] = useState('');
+  const [vaultForm, setVaultForm] = useState(EMPTY_VAULT_FORM);
+  const [savingCredentials, setSavingCredentials] = useState(false);
+
+  const resetCredentialsVaultState = () => {
+    setVaultUnlocked(false);
+    setAdminSecretInput('');
+    setUnlockVaultError('');
+    setVaultForm(EMPTY_VAULT_FORM);
+  };
+
+  const handleUnlockCredentialsVault = async () => {
+    const secret = String(adminSecretInput || '').trim();
+    if (!secret) {
+      setUnlockVaultError('Please enter your Admin Secret Key.');
+      return;
+    }
+
+    try {
+      setUnlockingVault(true);
+      setUnlockVaultError('');
+      const res = await settingsAPI.unlockCredentials({ adminSecret: secret });
+      const encryptedVault = res.data?.data?.vault;
+      const decrypted = await decryptVaultFromServer(encryptedVault, secret);
+
+      setVaultForm({
+        paymentProvider: decrypted?.paymentProvider || settings?.paymentProvider || 'razorpay',
+        cloudflareR2: {
+          ...EMPTY_VAULT_FORM.cloudflareR2,
+          ...(decrypted?.cloudflareR2 || {}),
+        },
+        payment: {
+          razorpay: {
+            ...EMPTY_VAULT_FORM.payment.razorpay,
+            ...(decrypted?.payment?.razorpay || {}),
+          },
+          ccavenue: {
+            ...EMPTY_VAULT_FORM.payment.ccavenue,
+            ...(decrypted?.payment?.ccavenue || {}),
+          },
+        },
+        googleOAuth: {
+          ...EMPTY_VAULT_FORM.googleOAuth,
+          ...(decrypted?.googleOAuth || {}),
+        },
+        smtp: {
+          ...EMPTY_VAULT_FORM.smtp,
+          ...(decrypted?.smtp || {}),
+        },
+        ornate: {
+          ...EMPTY_VAULT_FORM.ornate,
+          ...(decrypted?.ornate || {}),
+        },
+        ga4: {
+          ...EMPTY_VAULT_FORM.ga4,
+          ...(decrypted?.ga4 || {}),
+        },
+        ipinfo: {
+          ...EMPTY_VAULT_FORM.ipinfo,
+          ...(decrypted?.ipinfo || {}),
+        },
+      });
+      setVaultUnlocked(true);
+      toast.success('Credentials decrypted locally in browser');
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to unlock credentials vault';
+      setUnlockVaultError(msg);
+      toast.error(msg);
+    } finally {
+      setUnlockingVault(false);
+    }
+  };
+
+  const handleSaveCredentialsVault = async () => {
+    const secret = String(adminSecretInput || '').trim();
+    if (!secret || !vaultUnlocked) {
+      toast.error('Unlock the credentials vault first.');
+      return;
+    }
+
+    try {
+      setSavingCredentials(true);
+      const encryptedVault = await encryptVaultForServer(vaultForm, secret);
+      const res = await settingsAPI.updateCredentials({
+        adminSecret: secret,
+        vault: encryptedVault,
+      });
+      clearRequestCache('settings:');
+      const updatedMeta = res.data?.data || {};
+      setSettings((prev) => ({
+        ...(prev || {}),
+        ...(updatedMeta.paymentProvider ? { paymentProvider: updatedMeta.paymentProvider } : {}),
+        ...(updatedMeta.integrationsStatus ? { integrationsStatus: updatedMeta.integrationsStatus } : {}),
+      }));
+      if (updatedMeta.paymentProvider) {
+        setBusinessForm((prev) => ({ ...prev, paymentProvider: updatedMeta.paymentProvider }));
+      }
+      resetCredentialsVaultState();
+      setActiveModal(null);
+      toast.success('Encrypted credentials saved to tenant settings');
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Failed to save encrypted credentials');
+    } finally {
+      setSavingCredentials(false);
+    }
+  };
+
   const fetchSeasonalEffectLookup = async () => {
     try {
       setLoadingSeasonalPresets(true);
@@ -194,17 +365,14 @@ export default function SettingsView() {
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const [data] = await Promise.all([
-        getCachedOrFetch(
-          'settings:main',
-          async () => {
-            const res = await settingsAPI.get();
-            return res.data?.data || {};
-          },
-          300_000
-        ),
-        fetchSeasonalEffectLookup(),
-      ]);
+      const data = await getCachedOrFetch(
+        'settings:main',
+        async () => {
+          const res = await settingsAPI.get();
+          return res.data?.data || {};
+        },
+        300_000
+      );
       setSettings(data);
       setTrustBadges(Array.isArray(data.trustBadges) ? data.trustBadges : []);
       const compressionSettings = { ...DEFAULT_UPLOAD_COMPRESSION_SETTINGS, ...(data.mediaCompression || {}) };
@@ -317,6 +485,7 @@ export default function SettingsView() {
   }, [activeModal]);
 
   const closeModal = () => {
+    resetCredentialsVaultState();
     // Reset forms to saved settings on cancel
     if (settings) {
       const bDetails = settings.businessDetails || {};
@@ -872,6 +1041,8 @@ export default function SettingsView() {
     setActiveModal(id);
     if (id === 'theme') {
       fetchThemesLookup();
+    } else if (id === 'seasonalEffect') {
+      fetchSeasonalEffectLookup();
     }
   };
 
@@ -999,6 +1170,25 @@ export default function SettingsView() {
         const fontLabel = !rawFont || rawFont === 'inherit' ? 'Storefront Default' : rawFont;
         const sizePx = brandVisionForm.titleStyle?.fontSize ?? 28;
         return `Visible · ${fontLabel} · ${sizePx}px`;
+      })(),
+      hasPreview: false,
+    },
+    {
+      id: 'credentials',
+      title: 'Integrations & Secret Credentials',
+      subtitle: 'Store encrypted Cloudflare R2, Payment, Google OAuth, and SMTP email keys per tenant. Unlockable via Admin Secret Key.',
+      icon: HiOutlineKey,
+      badgeText: (() => {
+        const st = settings?.integrationsStatus || {};
+        const r2 = st.cloudflareR2?.configured ? 'R2: Encrypted' : 'R2: Not Configured';
+        const rp = st.payment?.razorpay?.configured ? 'Razorpay: Encrypted' : null;
+        const cc = st.payment?.ccavenue?.configured ? 'CCAvenue: Encrypted' : null;
+        const go = st.googleOAuth?.configured ? 'OAuth: Encrypted' : null;
+        const sm = st.smtp?.configured ? 'SMTP: Encrypted' : null;
+        const or = st.ornate?.configured ? 'Ornate: Encrypted' : null;
+        const g4 = st.ga4?.configured ? 'GA4: Encrypted' : null;
+        const ip = st.ipinfo?.configured ? 'IPinfo: Encrypted' : null;
+        return [r2, rp, cc, go, sm, or, g4, ip].filter(Boolean).join(' · ');
       })(),
       hasPreview: false,
     },
@@ -1143,7 +1333,7 @@ export default function SettingsView() {
                   : businessModalSize === 'wide'
                   ? 'max-w-5xl'
                   : 'max-w-3xl'
-                : activeModal === 'compression' || activeModal === 'brandVision'
+                : activeModal === 'compression' || activeModal === 'brandVision' || activeModal === 'credentials'
                 ? 'max-w-4xl'
                 : activeModal === 'logos' || activeModal === 'footerLinks'
                 ? 'max-w-3xl'
@@ -1171,6 +1361,7 @@ export default function SettingsView() {
                     {activeModal === 'footerLinks' && 'Footer Section & Links'}
                     {activeModal === 'seasonalEffect' && 'Seasonal & Festive Storefront Effects'}
                     {activeModal === 'brandVision' && 'Homepage Intro & Vision Text'}
+                    {activeModal === 'credentials' && 'Integrations & Secret Credentials'}
                   </h2>
                   <p className="mt-0.5 text-xs text-stone-500">
                     {activeModal === 'logos' && 'Manage your desktop & mobile logos, and the customer login modal banner.'}
@@ -1184,6 +1375,7 @@ export default function SettingsView() {
                     {activeModal === 'footerLinks' && 'Configure footer column headings, Category Lookup display, section visibility toggles, tagline, and navigation links.'}
                     {activeModal === 'seasonalEffect' && 'Enable or disable falling snow, festival effects, petals, or custom animations on your Home page.'}
                     {activeModal === 'brandVision' && 'Customize dynamic homepage title, story description, fonts, colors, sizes, alignment, and rich formatting.'}
+                    {activeModal === 'credentials' && 'Encrypted per-tenant R2 storage, payment gateway, Google OAuth, and SMTP email keys. Decrypted strictly inside the browser.'}
                   </p>
                 </div>
               </div>
@@ -1332,6 +1524,21 @@ export default function SettingsView() {
                   currentTheme={currentTheme}
                 />
               )}
+
+              {activeModal === 'credentials' && (
+                <CredentialsVaultModal
+                  unlocked={vaultUnlocked}
+                  adminSecret={adminSecretInput}
+                  setAdminSecret={setAdminSecretInput}
+                  unlocking={unlockingVault}
+                  unlockError={unlockVaultError}
+                  onUnlock={handleUnlockCredentialsVault}
+                  onLock={resetCredentialsVaultState}
+                  integrationsStatus={settings?.integrationsStatus}
+                  vaultForm={vaultForm}
+                  setVaultForm={setVaultForm}
+                />
+              )}
             </div>
 
             {/* Modal Footer */}
@@ -1461,6 +1668,18 @@ export default function SettingsView() {
                   className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
                 >
                   {savingBrandVision ? 'Saving…' : 'Save Intro Settings'}
+                </button>
+              )}
+
+              {activeModal === 'credentials' && vaultUnlocked && (
+                <button
+                  type="button"
+                  onClick={handleSaveCredentialsVault}
+                  disabled={savingCredentials}
+                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {savingCredentials ? 'Encrypting & Saving…' : 'Encrypt & Save Credentials'}
                 </button>
               )}
             </div>

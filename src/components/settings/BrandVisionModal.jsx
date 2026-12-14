@@ -715,7 +715,7 @@ export default function BrandVisionModal({
             <div>
               <p className="text-xs font-bold text-stone-800">Show on Classic &amp; Luxe Too</p>
               <p className="text-[10.5px] text-stone-500">
-                Always shown on Ouros Atelier; toggle for other templates
+                Always shown on Indigo Atelier; toggle for other templates
               </p>
             </div>
           </div>

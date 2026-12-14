@@ -125,6 +125,8 @@ export const categoriesAPI = {
 export const settingsAPI = {
   get: () => api.get('/settings'),
   update: (data) => api.put('/settings', data),
+  unlockCredentials: (data) => api.post('/settings/credentials/unlock', data),
+  updateCredentials: (data) => api.put('/settings/credentials', data),
 };
 
 // ─── Product Groups (Ornate ERP) ──────────────────

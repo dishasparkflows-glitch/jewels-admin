@@ -17,9 +17,9 @@ export const STOREFRONT_TEMPLATES = [
   },
   {
     key: 'frontend-c',
-    name: 'Ouros Atelier',
+    name: 'Indigo Atelier',
     tagline: 'Midnight Indigo & Ivory',
-    description: 'Ouros Jewels-inspired editorial fine jewelry storefront with alabaster & indigo aesthetic, gemstone collections, bespoke diamond cuts, and signature stage.',
+    description: 'Editorial fine jewelry storefront with alabaster & indigo aesthetic, gemstone collections, bespoke diamond cuts, and signature stage.',
     previewAccent: '#2c2c54',
     previewBg: '#faf9f9',
   },

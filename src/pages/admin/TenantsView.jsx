@@ -587,13 +587,33 @@ export default function TenantsView() {
     navigate(targetPath);
   };
 
-  const handleOpenStorefront = (tenant) => {
+  const FRONTEND_DEV_PORTS = {
+    'frontend-a': '5173',
+    'frontend-b': '5174',
+    'frontend-c': '5176',
+  };
+
+  const isUrlReachable = async (originUrl, timeoutMs = 600) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      await fetch(originUrl, { method: 'GET', mode: 'no-cors', signal: controller.signal });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const handleOpenStorefront = async (tenant) => {
     if (tenant.status !== 'active') {
       toast.error('Activate this tenant before opening its storefront');
       return;
     }
 
     const adminHost = typeof window !== 'undefined' ? window.location.hostname : '';
+    const adminProtocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
     const isLocalAdmin =
       !adminHost ||
       adminHost === 'localhost' ||
@@ -612,16 +632,68 @@ export default function TenantsView() {
       return;
     }
 
-    const frontBase = (VITE_FRONT_URL || 'http://localhost:5173').replace(/\/+$/, '');
-    const frontendKey = tenant.selectedFrontend?.key || tenant.selectedFrontend || '';
+    const frontendKey =
+      typeof tenant.selectedFrontend === 'object'
+        ? tenant.selectedFrontend?.key || ''
+        : tenant.selectedFrontend || '';
+
     const params = new URLSearchParams({
       previewTenant: tenant._id,
       previewTenantName: tenant.name || '',
     });
-    if (frontendKey && typeof frontendKey === 'string') {
+    if (frontendKey) {
       params.set('previewFrontend', frontendKey);
     }
-    window.open(`${frontBase}?${params.toString()}`, '_blank', 'noopener,noreferrer');
+
+    // Open synchronously inside click gesture to avoid popup blockers
+    const previewWindow = window.open('about:blank', '_blank');
+    if (previewWindow) {
+      previewWindow.opener = null;
+    }
+
+    const preferredPort = FRONTEND_DEV_PORTS[frontendKey] || '5173';
+    const configuredFront = (VITE_FRONT_URL || '').replace(/\/+$/, '');
+    const candidateHosts = [];
+
+    if (isLocalAdmin) {
+      const host = adminHost || 'localhost';
+      const orderedPorts = Array.from(new Set([preferredPort, '5173', '5176', '5174']));
+      orderedPorts.forEach((port) => candidateHosts.push(`${adminProtocol}//${host}:${port}`));
+    }
+    if (configuredFront && !candidateHosts.includes(configuredFront)) {
+      candidateHosts.push(configuredFront);
+    }
+
+    let matchedBase = null;
+    for (const base of candidateHosts) {
+      if (await isUrlReachable(base)) {
+        matchedBase = base;
+        break;
+      }
+    }
+
+    if (!matchedBase) {
+      previewWindow?.close();
+      toast.error(
+        `Storefront server is not running on port ${preferredPort} (checked 5173/5174/5176). Start new-jewels-frontend-02 with "npm run dev" or "npm run dev:all".`
+      );
+      return;
+    }
+
+    const targetUrl = `${matchedBase}?${params.toString()}`;
+    if (previewWindow) {
+      previewWindow.location.replace(targetUrl);
+    } else {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    const matchedPort = new URL(matchedBase).port;
+    if (frontendKey && matchedPort && matchedPort !== preferredPort) {
+      toast(
+        `${frontendKey} (port ${preferredPort}) is not running — opened ${tenant.name} on running storefront (port ${matchedPort}).`,
+        { icon: 'ℹ️' }
+      );
+    }
   };
 
   const allSelected =
@@ -1012,7 +1084,7 @@ export default function TenantsView() {
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-xs font-bold text-stone-700 mb-1.5">
                 Database Name (db_name) <span className="text-rose-500">*</span>
               </label>
@@ -1043,6 +1115,27 @@ export default function TenantsView() {
                 {editingTenant
                   ? 'Database name is locked after creation.'
                   : 'Automatically creates and connects this database on your configured MongoDB cluster.'}
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                Client Status
+              </label>
+              <div className="h-10 px-3.5 rounded-xl border border-stone-200 bg-stone-50/60 flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-stone-700">
+                  {formStatus === 'active' ? 'Module access enabled' : 'Module access paused'}
+                </span>
+                <ToggleSwitch
+                  checked={formStatus === 'active'}
+                  onChange={(val) => setFormStatus(val ? 'active' : 'inactive')}
+                  showStatusText
+                  activeText="Active"
+                  inactiveText="Inactive"
+                />
+              </div>
+              <p className="text-[11px] text-stone-500 mt-1">
+                Inactive clients will have module access paused.
               </p>
             </div>
 
@@ -1084,22 +1177,6 @@ export default function TenantsView() {
                   );
                 })}
               </div>
-            </div>
-
-            <div className="sm:col-span-2 flex items-center justify-between pt-1">
-              <div>
-                <p className="text-xs font-bold text-stone-700">Client Status</p>
-                <p className="text-[11px] text-stone-500">
-                  Inactive clients will have module access paused.
-                </p>
-              </div>
-              <ToggleSwitch
-                checked={formStatus === 'active'}
-                onChange={(val) => setFormStatus(val ? 'active' : 'inactive')}
-                showStatusText
-                activeText="Active"
-                inactiveText="Inactive"
-              />
             </div>
           </div>
 
