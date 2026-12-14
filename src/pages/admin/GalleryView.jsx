@@ -8,6 +8,7 @@ import {
   HiOutlineExternalLink,
   HiOutlineX,
   HiOutlineSparkles,
+  HiOutlineCollection,
   HiOutlineTag,
   HiOutlineDeviceMobile,
   HiOutlineDesktopComputer,
@@ -51,6 +52,7 @@ const BANNER_TYPES = [
   { key: 'mobileappbanner', label: 'Mobile App', icon: HiOutlineDeviceMobile },
   { key: 'bookappointbanner', label: 'Appointments', icon: HiOutlineCalendar },
   { key: 'customizebanner', label: 'Customize Banners', icon: HiOutlineSparkles },
+  { key: 'showcasebanner', label: 'Showcase Banners', icon: HiOutlineCollection },
   { key: 'asset', label: 'Media Assets', icon: HiOutlinePhotograph },
 ];
 
@@ -95,6 +97,7 @@ export default function GalleryView() {
     mobileappbanner: 0,
     bookappointbanner: 0,
     customizebanner: 0,
+    showcasebanner: 0,
     asset: 0,
   });
   const [themes, setThemes] = useState([]);
@@ -435,6 +438,7 @@ export default function GalleryView() {
     mobileappbanner: counts.mobileappbanner ?? 0,
     bookappointbanner: counts.bookappointbanner ?? 0,
     customizebanner: counts.customizebanner ?? 0,
+    showcasebanner: counts.showcasebanner ?? 0,
     asset: counts.asset ?? 0,
   };
 

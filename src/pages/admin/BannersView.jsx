@@ -17,8 +17,10 @@ import {
   HiOutlineCode,
   HiOutlineDotsHorizontal,
   HiOutlineDesktopComputer,
-    HiOutlineAdjustments,
-    } from 'react-icons/hi';
+  HiOutlineAdjustments,
+  HiOutlineCollection,
+  HiOutlinePlus,
+} from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { getCachedOrFetch } from '../../utils/requestCache';
@@ -155,6 +157,16 @@ const BANNER_TYPES = [
     recDesktop: '1920 × 600',
     recMobile: '768 × 1200',
   },
+  {
+    key: 'showcasebanner',
+    label: 'Showcase Banner',
+    icon: HiOutlineCollection,
+    desc: 'Multi-image interactive showcase with item names, search keywords, or categories.',
+    placement: 'Interactive showcase section',
+    placementBadge: 'bg-stone-100 text-stone-700 border border-stone-200/80',
+    recDesktop: '1600 × 900',
+    recMobile: '1600 × 900',
+  },
 ];
 
 export default function BannersView() {
@@ -270,6 +282,7 @@ export default function BannersView() {
     bookappointbanner: 0,
     customizebanner: 0,
     websitebanner: 0,
+    showcasebanner: 0,
     total: 0,
   });
 
@@ -505,7 +518,11 @@ export default function BannersView() {
     setShowOnMobile(true);
     setStartDate('');
     setEndDate('');
-    setCollectionImages([]);
+    setCollectionImages(
+      typeKey === 'showcasebanner'
+        ? [{ url: '', key: '', title: '', keywords: '', categoryId: '', order: 1 }]
+        : []
+    );
     setCollectionLayout('bento_collage');
     setCollectionLayoutConfig(DEFAULT_CUSTOM_LAYOUT_CONFIG);
     setLayoutPickerTab('presets');
@@ -521,6 +538,21 @@ export default function BannersView() {
     });
   };
 
+  const addCollectionTile = () => {
+    setCollectionImages((prev) => [
+      ...prev,
+      { url: '', key: '', title: '', keywords: '', categoryId: '', order: prev.length + 1 },
+    ]);
+  };
+
+  const removeCollectionTile = (slotIdx) => {
+    setCollectionImages((prev) =>
+      prev
+        .filter((_, idx) => idx !== slotIdx)
+        .map((item, idx) => ({ ...item, order: idx + 1 }))
+    );
+  };
+
   // Paginated items for Screen 2
   const { paginatedItems } = usePagination(banners, pageSize, serverTotal);
 
@@ -528,6 +560,7 @@ export default function BannersView() {
   const handleSaveBanner = async (saveStatus = null) => {
     const effectiveType = typeKey || editingBanner?.type || currentBannerType?.key || 'herobanner';
     const isCategoryBanner = effectiveType === 'categorybanner';
+    const isMultiImageBanner = effectiveType === 'collectionbanner' || effectiveType === 'showcasebanner';
     const selectedCatObj = categories.find((c) => String(c._id) === String(selectedCategory));
 
     if (isCategoryBanner) {
@@ -538,6 +571,21 @@ export default function BannersView() {
     } else {
       if (!title.trim()) {
         toast.error('Please enter a banner title');
+        return;
+      }
+    }
+
+    if (effectiveType === 'showcasebanner') {
+      const uploadedTiles = collectionImages.filter((img) => img.url);
+      if (uploadedTiles.length === 0) {
+        setActiveModalTab('media');
+        toast.error('Please upload at least one image item in the Media tab');
+        return;
+      }
+      const missingNameIdx = uploadedTiles.findIndex((img) => !String(img.title || '').trim());
+      if (missingNameIdx !== -1) {
+        setActiveModalTab('media');
+        toast.error(`Please enter a name for Showcase Item ${missingNameIdx + 1}`);
         return;
       }
     }
@@ -583,7 +631,7 @@ export default function BannersView() {
         status: typeof saveStatus === 'string' ? saveStatus : formStatus,
       };
 
-      if (effectiveType !== 'collectionbanner') {
+      if (!isMultiImageBanner) {
         if (imageUrl) {
           payload.image = { url: imageUrl, key: imageKey || undefined };
         } else if (editingBanner?.image?.url) {
@@ -604,7 +652,7 @@ export default function BannersView() {
         payload.collectionLayoutConfig =
           collectionLayout === 'custom' ? collectionLayoutConfig : null;
       }
-      if (effectiveType === 'collectionbanner' && collectionImages.length > 0) {
+      if (isMultiImageBanner) {
         payload.collectionImages = collectionImages
           .filter((img) => img.url)
           .map((img, idx) => ({
@@ -918,7 +966,7 @@ export default function BannersView() {
                 : (banner.content?.title || 'Untitled Banner');
               const bDesc = banner.content?.description || '';
               const assetUrl =
-                currentBannerType.key === 'collectionbanner'
+                currentBannerType.key === 'collectionbanner' || currentBannerType.key === 'showcasebanner'
                   ? (banner.collectionImages?.[0]?.url || banner.image?.url || banner.media?.url)
                   : (banner.media?.url || banner.image?.url || banner.collectionImages?.[0]?.url);
               const isPublished = banner.status === 'active';
@@ -1046,7 +1094,7 @@ export default function BannersView() {
                       : (banner.content?.title || 'Untitled Banner');
                     const bDesc = banner.content?.description || '';
                     const assetUrl =
-                currentBannerType.key === 'collectionbanner'
+                currentBannerType.key === 'collectionbanner' || currentBannerType.key === 'showcasebanner'
                   ? (banner.collectionImages?.[0]?.url || banner.image?.url || banner.media?.url)
                   : (banner.media?.url || banner.image?.url || banner.collectionImages?.[0]?.url);
                     const isPublished = banner.status === 'active';
@@ -1494,8 +1542,8 @@ export default function BannersView() {
                 {activeModalTab === 'media' && (
                 /* 3. Banner Images & Theme Placement Media Card */
                 <div className="bg-[#f8fafc] rounded-2xl border border-stone-200/80 p-4 sm:p-5 space-y-4">
-                  {/* Desktop and Mobile Banner Upload Boxes (not used for collectionbanner, which uses the 4 grid tiles below) */}
-                  {currentBannerType.key !== 'collectionbanner' && (
+                  {/* Desktop and Mobile Banner Upload Boxes (not used for collectionbanner or showcasebanner) */}
+                  {currentBannerType.key !== 'collectionbanner' && currentBannerType.key !== 'showcasebanner' && (
                     <div className={`grid gap-4 ${currentBannerType.key === 'categorybanner' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
                       <div>
                         <ImageUploadDropzone
@@ -1655,6 +1703,167 @@ export default function BannersView() {
                           );
                         })}
                       </div>
+                    </div>
+                  )}
+
+                  {/* Showcase Banner Dynamic Multi-Image Builder */}
+                  {currentBannerType.key === 'showcasebanner' && (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700">
+                            Showcase Items ({collectionImages.length})
+                          </label>
+                          <p className="text-[11px] text-stone-500 mt-0.5">
+                            Add multiple images with an item Name, search Keywords, or a target Category.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={addCollectionTile}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#8a6d4b] hover:bg-[#765c3e] px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer shadow-2xs"
+                        >
+                          <HiOutlinePlus className="w-3.5 h-3.5" />
+                          <span>Add Image Item</span>
+                        </button>
+                      </div>
+
+                      {collectionImages.length === 0 ? (
+                        <div className="rounded-xl border-2 border-dashed border-stone-200 bg-white/70 p-6 text-center space-y-2">
+                          <p className="text-xs text-stone-500">No showcase items added yet.</p>
+                          <button
+                            type="button"
+                            onClick={addCollectionTile}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#8a6d4b] bg-white px-3 py-1.5 text-xs font-semibold text-[#8a6d4b] hover:bg-[#8a6d4b] hover:text-white transition cursor-pointer"
+                          >
+                            <HiOutlinePlus className="w-3.5 h-3.5" />
+                            <span>Add First Showcase Item</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                          {collectionImages.map((tile, slotIdx) => {
+                            const tileUrl = tile.url;
+
+                            return (
+                              <div
+                                key={tile._id || slotIdx}
+                                className="bg-white rounded-xl border border-stone-200 p-3 space-y-2.5 shadow-2xs"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
+                                    Item #{slotIdx + 1}
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <label className="text-[10px] text-stone-400 font-medium">Order</label>
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      value={tile.order ?? slotIdx + 1}
+                                      onChange={(e) =>
+                                        updateCollectionTile(slotIdx, {
+                                          order: Math.max(1, parseInt(e.target.value, 10) || 1),
+                                        })
+                                      }
+                                      className="w-12 h-6 px-1.5 rounded-md border border-stone-200 text-[10.5px] text-stone-700 bg-stone-50 focus:outline-none focus:border-[#8b6f4e]"
+                                    />
+                                    {collectionImages.length > 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => removeCollectionTile(slotIdx)}
+                                        title="Remove item"
+                                        className="p-1.5 rounded-md bg-red-50 text-red-600 border border-red-200/80 hover:bg-red-600 hover:text-white transition cursor-pointer"
+                                      >
+                                        <HiOutlineTrash className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {tileUrl ? (
+                                  <div className="relative aspect-[16/9] rounded-lg overflow-hidden border border-stone-200 bg-stone-900 group">
+                                    <MediaAssetPreview
+                                      url={getMediaUrl(tileUrl)}
+                                      alt={tile.title || `Showcase Item ${slotIdx + 1}`}
+                                      mode="thumb"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1 z-20">
+                                      <button
+                                        type="button"
+                                        onClick={() => openMediaPicker('collection', slotIdx)}
+                                        className="px-2.5 py-1 rounded bg-[#8a6d4b] text-white text-[10px] font-semibold cursor-pointer"
+                                      >
+                                        Change
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => updateCollectionTile(slotIdx, { url: '', key: '' })}
+                                        className="px-2.5 py-1 rounded bg-red-700 hover:bg-red-800 text-white text-[10px] font-semibold cursor-pointer"
+                                      >
+                                        Clear
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="aspect-[16/9] rounded-lg border-2 border-dashed border-stone-200 flex flex-col items-center justify-center p-2 text-center bg-stone-50/50">
+                                    <button
+                                      type="button"
+                                      onClick={() => openMediaPicker('collection', slotIdx)}
+                                      className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-[10.5px] font-semibold text-stone-700 hover:text-[#8a6d4b] hover:border-[#8a6d4b] transition cursor-pointer shadow-2xs"
+                                    >
+                                      Choose Image
+                                    </button>
+                                  </div>
+                                )}
+
+                                <div className="space-y-1">
+                                  <label className="block text-[10px] font-semibold text-stone-600">
+                                    Name <span className="text-red-500">*</span>
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={tile.title || ''}
+                                    onChange={(e) => updateCollectionTile(slotIdx, { title: e.target.value })}
+                                    placeholder="e.g. Brilliant Cut, Old Cut..."
+                                    className="w-full h-7 px-2 rounded-lg border border-stone-200 text-[11px] text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:border-[#8b6f4e]"
+                                  />
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label className="block text-[10px] font-semibold text-stone-600">
+                                    Keywords
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={tile.keywords || ''}
+                                    onChange={(e) => updateCollectionTile(slotIdx, { keywords: e.target.value })}
+                                    placeholder="Search keywords (e.g. solitaire)"
+                                    className="w-full h-7 px-2 rounded-lg border border-stone-200 text-[11px] text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:border-[#8b6f4e]"
+                                  />
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label className="block text-[10px] font-semibold text-stone-600">
+                                    Category
+                                  </label>
+                                  <Dropdown
+                                    value={tile.categoryId || ''}
+                                    onChange={(val) => updateCollectionTile(slotIdx, { categoryId: val })}
+                                    options={[
+                                      { value: '', label: 'Select Category (Optional)' },
+                                      ...categories.map((c) => ({ value: c._id, label: c.name })),
+                                    ]}
+                                    buttonClassName="w-full h-7 px-2 rounded-lg border border-stone-200 text-[11px] text-stone-700 bg-white"
+                                    menuClassName="z-30"
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

@@ -79,6 +79,7 @@ export default function GalleryUploadModal({
     'mobileappbanner',
     'bookappointbanner',
     'customizebanner',
+    'showcasebanner',
   ];
 
   const BANNER_META = {
@@ -109,6 +110,10 @@ export default function GalleryUploadModal({
     customizebanner: {
       title: 'Customize Banner',
       singular: 'Customize Banner',
+    },
+    showcasebanner: {
+      title: 'Showcase Banner',
+      singular: 'Showcase Banner',
     },
   };
 

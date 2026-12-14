@@ -59,6 +59,11 @@ export const PLACEMENT_OPTIONS = [
     icon: HiOutlineSparkles,
   },
   {
+    value: 'showcasebanner',
+    label: 'Showcase Banner',
+    icon: HiOutlineCollection,
+  },
+  {
     value: 'asset',
     label: 'Media Library Asset',
     icon: HiOutlinePhotograph,
@@ -74,6 +79,7 @@ export const PLACEMENT_LABELS = {
   mobileappbanner: 'Mobile App Banner',
   bookappointbanner: 'Appointment Banner',
   customizebanner: 'Customize Banner',
+  showcasebanner: 'Showcase Banner',
   websitebanner: 'Website Banner',
   asset: 'Media Library Asset',
 };
