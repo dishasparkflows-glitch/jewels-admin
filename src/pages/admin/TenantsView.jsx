@@ -16,9 +16,11 @@ import {
   HiOutlineLink,
   HiOutlinePlus,
   HiOutlineEye,
+  HiOutlineExternalLink,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
-import { ownersAPI } from '../../api/services';
+import { tenantsAPI } from '../../api/services';
+import { VITE_FRONT_URL } from '../../config/env';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import { useAuth } from '../../contexts/AuthContext';
@@ -44,13 +46,16 @@ function extractDatabaseName(url = '') {
   if (match?.[1]) return match[1];
   const hostMatch = withoutQuery.match(/^mongodb(?:\+srv)?:\/\/(?:[^@]+@)?([^/]+)$/i);
   if (hostMatch?.[1]) return hostMatch[1];
-  return '—';
+  return 'â€”';
 }
 
-function maskDatabaseUrl(url = '') {
-  const raw = String(url || '').trim();
-  if (!raw) return '••••••••';
-  return raw.replace(/^(mongodb(?:\+srv)?:\/\/)([^:@]+):([^@]+)@/i, '$1****:****@');
+function slugifyDbName(name = '') {
+  return String(name || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 63);
 }
 
 function getMissingModuleDependencies(selectedIds = [], moduleMap = new Map()) {
@@ -131,12 +136,12 @@ function groupModulesList(modulesList = []) {
   return order.map((g) => map[g]);
 }
 
-export default function OwnersView() {
+export default function TenantsView() {
   const confirm = useConfirm();
   const navigate = useNavigate();
-  const { startOwnerPreview } = useAuth();
+  const { startTenantPreview } = useAuth();
 
-  const [owners, setOwners] = useState([]);
+  const [tenants, setTenants] = useState([]);
   const [systemModules, setSystemModules] = useState([]);
   const [moduleGroups, setModuleGroups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -150,14 +155,15 @@ export default function OwnersView() {
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingOwner, setEditingOwner] = useState(null);
-  const [viewingOwner, setViewingOwner] = useState(null);
+  const [editingTenant, seteditingTenant] = useState(null);
+  const [viewingTenant, setviewingTenant] = useState(null);
   const [saving, setSaving] = useState(false);
 
   // Form state
   const [formName, setFormName] = useState('');
   const [formWebsiteUrl, setFormWebsiteUrl] = useState('');
-  const [formDatabaseUrl, setFormDatabaseUrl] = useState('');
+  const [formDbName, setFormDbName] = useState('');
+  const [dbNameManuallyEdited, setDbNameManuallyEdited] = useState(false);
   const [formSelectedFrontend, setFormSelectedFrontend] = useState('frontend-a');
   const [formStatus, setFormStatus] = useState('active');
   const [formAllowedModules, setFormAllowedModules] = useState([]);
@@ -168,7 +174,7 @@ export default function OwnersView() {
 
   const fetchModules = useCallback(async () => {
     try {
-      const res = await ownersAPI.getModules();
+      const res = await tenantsAPI.getModules();
       const data = res.data?.data || {};
       const mods = Array.isArray(data.modules) ? data.modules : [];
       const groups = Array.isArray(data.groups) && data.groups.length > 0
@@ -183,19 +189,19 @@ export default function OwnersView() {
     }
   }, []);
 
-  const fetchOwners = useCallback(async (page = currentPage, limit = pageSize) => {
+  const fetchTenants = useCallback(async (page = currentPage, limit = pageSize) => {
     try {
       setLoading(true);
-      const res = await ownersAPI.getAll({ page, limit });
+      const res = await tenantsAPI.getAll({ page, limit });
       const items = res.data?.data?.items || res.data?.data || [];
-      setOwners(Array.isArray(items) ? items : []);
+      setTenants(Array.isArray(items) ? items : []);
       if (res.data?.pagination?.totalDocs !== undefined) {
         setServerTotal(res.data.pagination.totalDocs);
       }
     } catch (err) {
-      console.error('Failed to load owners:', err);
-      toast.error(err.response?.data?.message || 'Failed to load website owners');
-      setOwners([]);
+      console.error('Failed to load tenants:', err);
+      toast.error(err.response?.data?.message || 'Failed to load Tenants');
+      setTenants([]);
     } finally {
       setLoading(false);
     }
@@ -206,8 +212,8 @@ export default function OwnersView() {
   }, [fetchModules]);
 
   useEffect(() => {
-    fetchOwners(currentPage, pageSize);
-  }, [fetchOwners, currentPage, pageSize]);
+    fetchTenants(currentPage, pageSize);
+  }, [fetchTenants, currentPage, pageSize]);
 
   const moduleTitleMap = useMemo(() => {
     const map = {};
@@ -231,8 +237,8 @@ export default function OwnersView() {
     [formAllowedModules, moduleMap]
   );
 
-  const filteredOwners = useMemo(() => {
-    let result = owners;
+  const filteredTenants = useMemo(() => {
+    let result = tenants;
     if (statusFilter !== 'all') {
       result = result.filter((o) => o.status === statusFilter);
     }
@@ -246,17 +252,17 @@ export default function OwnersView() {
       );
     }
     return result;
-  }, [owners, search, statusFilter]);
+  }, [tenants, search, statusFilter]);
 
-  const { totalItems, paginatedItems } = usePagination(filteredOwners, pageSize, serverTotal);
+  const { totalItems, paginatedItems } = usePagination(filteredTenants, pageSize, serverTotal);
 
-  const activeCount = useMemo(() => owners.filter((o) => o.status === 'active').length, [owners]);
-  const inactiveCount = useMemo(() => owners.filter((o) => o.status === 'inactive').length, [owners]);
+  const activeCount = useMemo(() => tenants.filter((o) => o.status === 'active').length, [tenants]);
+  const inactiveCount = useMemo(() => tenants.filter((o) => o.status === 'inactive').length, [tenants]);
 
   const statCardsData = [
     {
-      label: 'Total Owners',
-      value: serverTotal ?? owners.length,
+      label: 'Total Tenants',
+      value: serverTotal ?? tenants.length,
       icon: HiOutlineOfficeBuilding,
       color: 'bronze',
       active: statusFilter === 'all',
@@ -288,12 +294,13 @@ export default function OwnersView() {
 
   // Open Add Modal
   const handleOpenAdd = () => {
-    setEditingOwner(null);
-    setViewingOwner(null);
+    seteditingTenant(null);
+    setviewingTenant(null);
     setIsModulePickerOpen(false);
     setFormName('');
     setFormWebsiteUrl('');
-    setFormDatabaseUrl('');
+    setFormDbName('');
+    setDbNameManuallyEdited(false);
     setFormSelectedFrontend('frontend-a');
     setFormStatus('active');
     setFormAllowedModules(systemModules.map((m) => m.id));
@@ -302,16 +309,17 @@ export default function OwnersView() {
   };
 
   // Open Edit Modal
-  const handleOpenEdit = (owner) => {
-    setEditingOwner(owner);
-    setViewingOwner(null);
+  const handleOpenEdit = (tenant) => {
+    seteditingTenant(tenant);
+    setviewingTenant(null);
     setIsModulePickerOpen(false);
-    setFormName(owner.name || '');
-    setFormWebsiteUrl(owner.websiteUrl || '');
-    setFormDatabaseUrl(owner.databaseUrl || '');
-    setFormSelectedFrontend(owner.selectedFrontend?.key || owner.selectedFrontend || 'frontend-a');
-    setFormStatus(owner.status || 'active');
-    setFormAllowedModules(Array.isArray(owner.allowedModules) ? [...owner.allowedModules] : []);
+    setFormName(tenant.name || '');
+    setFormWebsiteUrl(tenant.websiteUrl || '');
+    setFormDbName(tenant.databaseName || extractDatabaseName(tenant.databaseUrl));
+    setDbNameManuallyEdited(true);
+    setFormSelectedFrontend(tenant.selectedFrontend?.key || tenant.selectedFrontend || 'frontend-a');
+    setFormStatus(tenant.status || 'active');
+    setFormAllowedModules(Array.isArray(tenant.allowedModules) ? [...tenant.allowedModules] : []);
     setModuleSearch('');
     setIsModalOpen(true);
   };
@@ -367,22 +375,29 @@ export default function OwnersView() {
     setIsModulePickerOpen(false);
     if (missingCount > 0) {
       toast(
-        `${missingCount} linked dependency module${missingCount > 1 ? 's' : ''} not selected — some dropdowns may appear empty.`,
-        { icon: '⚠️' }
+        `${missingCount} linked dependency module${missingCount > 1 ? 's' : ''} not selected â€” some dropdowns may appear empty.`,
+        { icon: 'âš ï¸' }
       );
     }
   };
 
-  // Save Owner
+  // Save tenant
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formName.trim()) {
-      toast.error('Please enter owner / client name');
+      toast.error('Please enter Tenant / Client Name');
       return;
     }
-    if (!editingOwner?._id && !formDatabaseUrl.trim()) {
-      toast.error('Please enter database URL');
-      return;
+    const cleanDbName = formDbName.trim();
+    if (!editingTenant?._id) {
+      if (!cleanDbName) {
+        toast.error('Please enter database name');
+        return;
+      }
+      if (!/^[a-zA-Z0-9_-]{1,63}$/.test(cleanDbName)) {
+        toast.error('Database name can only contain letters, numbers, "_" and "-" (max 63 chars)');
+        return;
+      }
     }
 
     try {
@@ -390,88 +405,88 @@ export default function OwnersView() {
       const payload = {
         name: formName.trim(),
         websiteUrl: formWebsiteUrl.trim(),
-        ...(editingOwner?._id ? {} : { databaseUrl: formDatabaseUrl.trim() }),
+        ...(editingTenant?._id ? {} : { db_name: cleanDbName }),
         selectedFrontend: formSelectedFrontend || 'frontend-a',
         status: formStatus,
         allowedModules: formAllowedModules,
       };
 
-      if (editingOwner?._id) {
-        const res = await ownersAPI.update(editingOwner._id, payload);
+      if (editingTenant?._id) {
+        const res = await tenantsAPI.update(editingTenant._id, payload);
         const sync = res?.data?.data?.moduleSync;
         if (sync?.synced) {
           toast.success(
-            `Owner "${payload.name}" updated & synced ${sync.activeCount} active / ${sync.inactiveCount ?? 0} inactive modules to "${sync.database}"`
+            `tenant "${payload.name}" updated & synced ${sync.activeCount} active / ${sync.inactiveCount ?? 0} inactive modules to "${sync.database}"`
           );
         } else if (sync?.reason) {
-          toast.success(`Owner "${payload.name}" updated (${sync.reason})`);
+          toast.success(`tenant "${payload.name}" updated (${sync.reason})`);
         } else {
-          toast.success(`Owner "${payload.name}" updated successfully`);
+          toast.success(`tenant "${payload.name}" updated successfully`);
         }
       } else {
-        const res = await ownersAPI.create(payload);
+        const res = await tenantsAPI.create(payload);
         const sync = res?.data?.data?.moduleSync;
         if (sync?.synced) {
           toast.success(
-            `Owner "${payload.name}" added & synced ${sync.activeCount} active / ${sync.inactiveCount ?? 0} inactive modules to "${sync.database}"`
+            `tenant "${payload.name}" added & synced ${sync.activeCount} active / ${sync.inactiveCount ?? 0} inactive modules to "${sync.database}"`
           );
         } else {
-          toast.success(`Owner "${payload.name}" added successfully`);
+          toast.success(`tenant "${payload.name}" added successfully`);
         }
       }
 
       setIsModalOpen(false);
-      fetchOwners(currentPage, pageSize);
+      fetchTenants(currentPage, pageSize);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to save owner');
+      toast.error(err.response?.data?.message || 'Failed to save tenant');
     } finally {
       setSaving(false);
     }
   };
 
   // Toggle Status
-  const handleToggleStatus = async (owner) => {
-    const nextStatus = owner.status === 'active' ? 'inactive' : 'active';
+  const handleToggleStatus = async (tenant) => {
+    const nextStatus = tenant.status === 'active' ? 'inactive' : 'active';
     try {
-      const res = await ownersAPI.update(owner._id, { status: nextStatus });
+      const res = await tenantsAPI.update(tenant._id, { status: nextStatus });
       const sync = res?.data?.data?.moduleSync;
-      setOwners((prev) =>
-        prev.map((o) => (o._id === owner._id ? { ...o, status: nextStatus } : o))
+      setTenants((prev) =>
+        prev.map((o) => (o._id === tenant._id ? { ...o, status: nextStatus } : o))
       );
       if (sync?.synced) {
         toast.success(
-          `${owner.name} marked as ${nextStatus} (synced ${sync.activeCount} active / ${sync.inactiveCount ?? 0} inactive modules)`
+          `${tenant.name} marked as ${nextStatus} (synced ${sync.activeCount} active / ${sync.inactiveCount ?? 0} inactive modules)`
         );
       } else {
-        toast.success(`${owner.name} marked as ${nextStatus}`);
+        toast.success(`${tenant.name} marked as ${nextStatus}`);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update status');
     }
   };
 
-  // Delete single owner
-  const handleDelete = async (owner) => {
+  // Delete single tenant
+  const handleDelete = async (tenant) => {
     const isConfirmed = await confirm({
-      title: `Delete ${owner.name}`,
-      message: `Are you sure you want to remove "${owner.name}"? Their configured database entry and module permissions will be removed.`,
-      confirmText: 'Delete Owner',
+      title: `Delete ${tenant.name}`,
+      message: `Are you sure you want to remove "${tenant.name}"? Their configured database entry and module permissions will be removed.`,
+      confirmText: 'Delete tenant',
       cancelText: 'Cancel',
       type: 'danger',
     });
     if (!isConfirmed) return;
 
     try {
-      await ownersAPI.delete(owner._id);
-      toast.success(`"${owner.name}" deleted`);
-      setOwners((prev) => prev.filter((o) => o._id !== owner._id));
+      await tenantsAPI.delete(tenant._id);
+      toast.success(`"${tenant.name}" deleted`);
+      setTenants((prev) => prev.filter((o) => o._id !== tenant._id));
       setSelectedIds((prev) => {
         const next = new Set(prev);
-        next.delete(owner._id);
+        next.delete(tenant._id);
         return next;
       });
     } catch (err) {
-      await handleDeleteError(confirm, err, 'Failed to delete owner');
+      await handleDeleteError(confirm, err, 'Failed to delete tenant');
     }
   };
 
@@ -479,13 +494,13 @@ export default function OwnersView() {
   const handleBulkDelete = async () => {
     const count = selectedIds.size;
     if (count === 0) {
-      toast.error('Please select owners to delete');
+      toast.error('Please select tenants to delete');
       return;
     }
 
     const isConfirmed = await confirm({
-      title: 'Delete Selected Owners',
-      message: `Are you sure you want to delete ${count} selected owner${count > 1 ? 's' : ''}?`,
+      title: 'Delete Selected Tenants',
+      message: `Are you sure you want to delete ${count} selected tenant${count > 1 ? 's' : ''}?`,
       confirmText: `Delete (${count})`,
       cancelText: 'Cancel',
       type: 'danger',
@@ -493,31 +508,31 @@ export default function OwnersView() {
     if (!isConfirmed) return;
 
     try {
-      await ownersAPI.bulkDelete(Array.from(selectedIds));
-      toast.success(`${count} owner${count > 1 ? 's' : ''} deleted`);
-      setOwners((prev) => prev.filter((o) => !selectedIds.has(o._id)));
+      await tenantsAPI.bulkDelete(Array.from(selectedIds));
+      toast.success(`${count} tenant${count > 1 ? 's' : ''} deleted`);
+      setTenants((prev) => prev.filter((o) => !selectedIds.has(o._id)));
       setSelectedIds(new Set());
     } catch (err) {
-      await handleDeleteError(confirm, err, 'Failed to delete selected owners');
+      await handleDeleteError(confirm, err, 'Failed to Delete Selected Tenants');
     }
   };
 
   // Seed Categories & Master Data modal state
-  const [seedingOwnerId, setSeedingOwnerId] = useState(null);
-  const [seedModalOwner, setSeedModalOwner] = useState(null);
+  const [seedingTenantId, setseedingTenantId] = useState(null);
+  const [seedModalTenant, setseedModalTenant] = useState(null);
   const [seedPreviewLoading, setSeedPreviewLoading] = useState(false);
   const [seedPreview, setSeedPreview] = useState(null);
   const [selectedSeedCollections, setSelectedSeedCollections] = useState(new Set());
   const [activeSeedCollection, setActiveSeedCollection] = useState('');
 
-  const handleOpenSeedModal = async (owner) => {
-    setSeedModalOwner(owner);
+  const handleOpenSeedModal = async (tenant) => {
+    setseedModalTenant(tenant);
     setSeedPreview(null);
     setSelectedSeedCollections(new Set());
     setActiveSeedCollection('');
     setSeedPreviewLoading(true);
     try {
-      const res = await ownersAPI.getSeedPreview(owner._id);
+      const res = await tenantsAPI.getSeedPreview(tenant._id);
       const data = res.data?.data || res.data || {};
       const tables = Array.isArray(data.tables) ? data.tables : [];
       setSeedPreview(data);
@@ -535,7 +550,7 @@ export default function OwnersView() {
   };
 
   const handleConfirmSeedData = async () => {
-    if (!seedModalOwner) return;
+    if (!seedModalTenant) return;
     const collections = Array.from(selectedSeedCollections);
     if (collections.length === 0) {
       toast.error('Please select at least one master table to seed');
@@ -543,33 +558,70 @@ export default function OwnersView() {
     }
 
     try {
-      setSeedingOwnerId(seedModalOwner._id);
-      const res = await ownersAPI.seedData(seedModalOwner._id, collections);
+      setseedingTenantId(seedModalTenant._id);
+      const res = await tenantsAPI.seedData(seedModalTenant._id, collections);
       const data = res.data?.data || {};
       const countMsg = data.totalDocuments ? ` (${data.totalDocuments} records synced)` : '';
-      toast.success(`Categories & master data seeded for "${seedModalOwner.name}"${countMsg}`);
-      setSeedModalOwner(null);
+      toast.success(`Categories & master data seeded for "${seedModalTenant.name}"${countMsg}`);
+      setseedModalTenant(null);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to seed categories & master data');
     } finally {
-      setSeedingOwnerId(null);
+      setseedingTenantId(null);
     }
   };
 
-  const handlePreviewAccess = (owner) => {
-    if (owner.status !== 'active') {
-      toast.error('Activate this owner before previewing client access');
+  const handlePreviewAccess = (tenant) => {
+    if (tenant.status !== 'active') {
+      toast.error('Activate this tenant before previewing client access');
       return;
     }
-    const allowed = Array.isArray(owner.allowedModules) ? owner.allowedModules : [];
+    const allowed = Array.isArray(tenant.allowedModules) ? tenant.allowedModules : [];
     const targetPath = getFirstAllowedPath(allowed);
     if (!targetPath) {
-      toast.error('Select at least one module for this owner before previewing');
+      toast.error('Select at least one module for this tenant before previewing');
       return;
     }
-    startOwnerPreview(owner);
-    toast.success(`Previewing "${owner.name}" (${allowed.length} modules)`);
+    startTenantPreview(tenant);
+    toast.success(`Previewing "${tenant.name}" (${allowed.length} modules)`);
     navigate(targetPath);
+  };
+
+  const handleOpenStorefront = (tenant) => {
+    if (tenant.status !== 'active') {
+      toast.error('Activate this tenant before opening its storefront');
+      return;
+    }
+
+    const adminHost = typeof window !== 'undefined' ? window.location.hostname : '';
+    const isLocalAdmin =
+      !adminHost ||
+      adminHost === 'localhost' ||
+      adminHost === '127.0.0.1' ||
+      /^192\.168\./.test(adminHost) ||
+      /^10\./.test(adminHost);
+
+    const firstDomain = String(tenant.websiteUrl || '')
+      .split(/[\s,;|\n]+/)
+      .map((d) => d.trim())
+      .find(Boolean);
+
+    if (!isLocalAdmin && firstDomain) {
+      const liveUrl = /^https?:\/\//i.test(firstDomain) ? firstDomain : `https://${firstDomain}`;
+      window.open(liveUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const frontBase = (VITE_FRONT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+    const frontendKey = tenant.selectedFrontend?.key || tenant.selectedFrontend || '';
+    const params = new URLSearchParams({
+      previewTenant: tenant._id,
+      previewTenantName: tenant.name || '',
+    });
+    if (frontendKey && typeof frontendKey === 'string') {
+      params.set('previewFrontend', frontendKey);
+    }
+    window.open(`${frontBase}?${params.toString()}`, '_blank', 'noopener,noreferrer');
   };
 
   const allSelected =
@@ -616,10 +668,10 @@ export default function OwnersView() {
   return (
     <div className="space-y-4">
       <ModuleHeader
-        title="Website Owners"
+        title="Tenants"
         subtitle="Manage client websites, database connections, and module-level access permissions."
         onAdd={handleOpenAdd}
-        addLabel="Add Owner"
+        addLabel="Add Tenant"
       />
 
       <StatCards cards={statCardsData} />
@@ -648,31 +700,31 @@ export default function OwnersView() {
         }
       />
 
-      {/* Owners Table (Mobile Grid + Desktop Table) */}
+      {/* tenants Table (Mobile Grid + Desktop Table) */}
       <div className="bg-white rounded-xl border border-stone-200/90 shadow-2xs overflow-hidden">
         <MobileGridList
           loading={loading}
-          loadingText="Loading website owners..."
-          isEmpty={filteredOwners.length === 0}
+          loadingText="Loading Tenants..."
+          isEmpty={filteredTenants.length === 0}
           emptyText={
             search
-              ? `No owners found matching "${search}".`
-              : 'No client websites configured yet. Click "Add Owner" to add your first client.'
+              ? `No tenants found matching "${search}".`
+              : 'No client websites configured yet. Click "Add Tenant" to add your first client.'
           }
           items={paginatedItems}
           showSelectAll
           allSelected={allSelected}
           onSelectAll={handleSelectAllRows}
-          renderCard={(owner, idx) => {
-            const id = owner._id;
+          renderCard={(tenant, idx) => {
+            const id = tenant._id;
             const isSelected = selectedIds.has(id);
-            const allowed = Array.isArray(owner.allowedModules) ? owner.allowedModules : [];
+            const allowed = Array.isArray(tenant.allowedModules) ? tenant.allowedModules : [];
             const srNo = (currentPage - 1) * pageSize + idx + 1;
 
             return (
               <div
                 key={id}
-                onClick={() => handleOpenEdit(owner)}
+                onClick={() => handleOpenEdit(tenant)}
                 className={`rounded-xl border p-3.5 bg-white shadow-2xs transition-all cursor-pointer space-y-2.5 ${
                   isSelected ? 'border-[#8b6f4e]/60 bg-[#faf6f0]/50' : 'border-stone-200/90 hover:border-stone-300'
                 }`}
@@ -687,26 +739,26 @@ export default function OwnersView() {
                       className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer shrink-0"
                     />
                     <div className="w-8 h-8 rounded-lg bg-[#faf3e8] border border-[#8b6f4e]/20 text-[#8b6f4e] font-bold text-xs flex items-center justify-center shrink-0">
-                      {(owner.name || 'O').slice(0, 2).toUpperCase()}
+                      {(tenant.name || 'O').slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-stone-900 text-xs truncate">{owner.name}</p>
-                      <p className="text-[10px] text-stone-400 truncate">#{srNo} · {allowed.length} modules</p>
+                      <p className="font-bold text-stone-900 text-xs truncate">{tenant.name}</p>
+                      <p className="text-[10px] text-stone-400 truncate">#{srNo} Â· {allowed.length} modules</p>
                     </div>
                   </div>
                   <div onClick={(e) => e.stopPropagation()} className="shrink-0">
                     <RowActions
-                      onEdit={() => handleOpenEdit(owner)}
-                      onDelete={() => handleDelete(owner)}
+                      onEdit={() => handleOpenEdit(tenant)}
+                      onDelete={() => handleDelete(tenant)}
                     />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 text-[11px]" onClick={(e) => e.stopPropagation()}>
-                  <span className="text-stone-500 truncate">{owner.websiteUrl || owner.domain || '—'}</span>
+                  <span className="text-stone-500 truncate">{tenant.websiteUrl || tenant.domain || 'â€”'}</span>
                   <ToggleSwitch
-                    checked={owner.status !== 'inactive'}
-                    onChange={() => handleToggleStatus(owner)}
+                    checked={tenant.status !== 'inactive'}
+                    onChange={() => handleToggleStatus(tenant)}
                     size="sm"
                   />
                 </div>
@@ -725,11 +777,11 @@ export default function OwnersView() {
                     checked={allSelected}
                     onChange={handleSelectAllRows}
                     className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer"
-                    aria-label="Select all owners"
+                    aria-label="Select all tenants"
                   />
                 </th>
                 <th className="py-3 px-2 text-center w-12 whitespace-nowrap">SR NO</th>
-                <th className="py-3 px-3 whitespace-nowrap">CLIENT / OWNER</th>
+                <th className="py-3 px-3 whitespace-nowrap">CLIENT / tenant</th>
                 <th className="py-3 px-3 whitespace-nowrap">DATABASE</th>
                 <th className="py-3 px-3 whitespace-nowrap">ALLOWED MODULES</th>
                 <th className="py-3 px-3 whitespace-nowrap text-center">STATUS</th>
@@ -741,28 +793,28 @@ export default function OwnersView() {
                 <tr>
                   <td colSpan="7" className="py-10 text-center text-stone-400">
                     <div className="animate-spin w-5 h-5 border-2 border-[#8b6f4e] border-t-transparent rounded-full mx-auto mb-2" />
-                    Loading website owners...
+                    Loading Tenants...
                   </td>
                 </tr>
-              ) : filteredOwners.length === 0 ? (
+              ) : filteredTenants.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-10 text-center text-stone-400">
                     {search
-                      ? `No owners found matching "${search}".`
-                      : 'No client websites configured yet. Click "Add Owner" to add your first client.'}
+                      ? `No tenants found matching "${search}".`
+                      : 'No client websites configured yet. Click "Add Tenant" to add your first client.'}
                   </td>
                 </tr>
               ) : (
-                paginatedItems.map((owner, idx) => {
-                  const id = owner._id;
+                paginatedItems.map((tenant, idx) => {
+                  const id = tenant._id;
                   const isSelected = selectedIds.has(id);
-                  const dbName = owner.databaseName || extractDatabaseName(owner.databaseUrl);
-                  const allowed = Array.isArray(owner.allowedModules) ? owner.allowedModules : [];
+                  const dbName = tenant.databaseName || extractDatabaseName(tenant.databaseUrl);
+                  const allowed = Array.isArray(tenant.allowedModules) ? tenant.allowedModules : [];
 
                   return (
                     <tr
                       key={id}
-                      onClick={() => handleOpenEdit(owner)}
+                      onClick={() => handleOpenEdit(tenant)}
                       className={`hover:bg-[#faf7f2] transition-colors cursor-pointer group ${
                         isSelected ? 'bg-[#faf6f0]/50' : ''
                       }`}
@@ -778,25 +830,25 @@ export default function OwnersView() {
 
                       <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3 px-2 text-center whitespace-nowrap" />
 
-                      {/* Client / Owner Name & Website URL */}
+                      {/* Client / tenant Name & Website URL */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-lg bg-[#faf3e8] border border-[#8b6f4e]/20 text-[#8b6f4e] font-bold text-xs flex items-center justify-center shrink-0">
-                            {(owner.name || 'O').slice(0, 2).toUpperCase()}
+                            {(tenant.name || 'O').slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <p className="font-bold text-stone-900 text-xs leading-tight">
-                                {owner.name}
+                                {tenant.name}
                               </p>
                               <span className="rounded bg-stone-100 border border-stone-200 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-stone-600">
-                                {owner.selectedFrontend?.name || getStorefrontTemplateMeta(owner.selectedFrontend?.key || owner.selectedFrontend || 'frontend-a').name}
+                                {tenant.selectedFrontend?.name || getStorefrontTemplateMeta(tenant.selectedFrontend?.key || tenant.selectedFrontend || 'frontend-a').name}
                               </span>
                             </div>
-                            {owner.websiteUrl && (
+                            {tenant.websiteUrl && (
                               <p className="text-[10.5px] text-stone-400 flex items-center gap-1 mt-0.5 truncate max-w-[200px]">
                                 <HiOutlineGlobeAlt className="w-3 h-3 shrink-0" />
-                                <span className="truncate">{owner.websiteUrl}</span>
+                                <span className="truncate">{tenant.websiteUrl}</span>
                               </p>
                             )}
                           </div>
@@ -812,13 +864,13 @@ export default function OwnersView() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleOpenSeedModal(owner)}
-                            disabled={seedingOwnerId === id}
+                            onClick={() => handleOpenSeedModal(tenant)}
+                            disabled={seedingTenantId === id}
                             title="Seed Categories & Master Data"
                             aria-label="Seed Categories & Master Data"
                             className="p-0.5 text-stone-400 hover:text-[#8b6f4e] disabled:opacity-50 cursor-pointer shrink-0"
                           >
-                            <HiOutlineRefresh className={`w-3.5 h-3.5 ${seedingOwnerId === id ? 'animate-spin text-[#8b6f4e]' : ''}`} />
+                            <HiOutlineRefresh className={`w-3.5 h-3.5 ${seedingTenantId === id ? 'animate-spin text-[#8b6f4e]' : ''}`} />
                           </button>
                         </div>
                       </td>
@@ -833,10 +885,10 @@ export default function OwnersView() {
                       {/* Status */}
                       <td className="py-3 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <ToggleSwitch
-                          checked={owner.status === 'active'}
-                          onChange={() => handleToggleStatus(owner)}
+                          checked={tenant.status === 'active'}
+                          onChange={() => handleToggleStatus(tenant)}
                           size="sm"
-                          ariaLabel={`Toggle status for ${owner.name}`}
+                          ariaLabel={`Toggle status for ${tenant.name}`}
                         />
                       </td>
 
@@ -845,7 +897,17 @@ export default function OwnersView() {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => handlePreviewAccess(owner)}
+                            onClick={() => handleOpenStorefront(tenant)}
+                            data-tooltip="Open Tenant Storefront"
+                            data-tooltip-position="top"
+                            aria-label="Open Tenant Storefront"
+                            className="w-7 h-7 rounded-lg border border-amber-200 bg-[#faf3e8] text-[#8b6f4e] hover:bg-[#f4e7d3] hover:border-[#8b6f4e]/40 active:scale-95 inline-flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+                          >
+                            <HiOutlineExternalLink className="w-3.5 h-3.5 stroke-[2]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewAccess(tenant)}
                             data-tooltip="Preview Client Module Access"
                             data-tooltip-position="top"
                             aria-label="Preview Client Module Access"
@@ -854,11 +916,11 @@ export default function OwnersView() {
                             <HiOutlineShieldCheck className="w-3.5 h-3.5 stroke-[2]" />
                           </button>
                           <RowActions
-                            record={owner}
-                            onView={() => setViewingOwner(owner)}
-                            onEdit={() => handleOpenEdit(owner)}
-                            onDelete={() => handleDelete(owner)}
-                            viewTitle="View owner & modules"
+                            record={tenant}
+                            onView={() => setviewingTenant(tenant)}
+                            onEdit={() => handleOpenEdit(tenant)}
+                            onDelete={() => handleDelete(tenant)}
+                            viewTitle="View tenant & modules"
                           />
                         </div>
                       </td>
@@ -879,18 +941,18 @@ export default function OwnersView() {
             setPageSize(newSize);
             setCurrentPage(1);
           }}
-          itemLabel="owners"
+          itemLabel="tenants"
         />
       </div>
 
-      {/* ─── Add / Edit Owner Modal ─── */}
+      {/* â”€â”€â”€ Add / Edit Tenant Modal â”€â”€â”€ */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => {
           if (!isModulePickerOpen) setIsModalOpen(false);
         }}
-        title={editingOwner ? `Edit Owner — ${editingOwner.name}` : 'Add Website Owner'}
-        subtitle="Configure client details, database connection URL, and select accessible modules."
+        title={editingTenant ? `Edit Tenant â€” ${editingTenant.name}` : 'Add Tenant'}
+        subtitle="Configure client details, cluster database name, and select accessible modules."
         maxWidth="max-w-2xl"
         footer={
           <>
@@ -903,27 +965,33 @@ export default function OwnersView() {
             </button>
             <button
               type="submit"
-              form="owner-form"
+              form="tenant-form"
               disabled={saving}
               style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
               className="px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-xs hover:brightness-95 disabled:opacity-60 transition-all cursor-pointer"
             >
-              {saving ? 'Saving...' : editingOwner ? 'Update Owner' : 'Create Owner'}
+              {saving ? 'Saving...' : editingTenant ? 'Update Tenant' : 'Create Tenant'}
             </button>
           </>
         }
       >
-        <form id="owner-form" onSubmit={handleSubmit} className="space-y-5">
-          {/* Owner Basic Details */}
+        <form id="tenant-form" onSubmit={handleSubmit} className="space-y-5">
+          {/* tenant Basic Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-stone-50/70 p-4 rounded-2xl border border-stone-200/80">
             <div>
               <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Owner / Client Name <span className="text-rose-500">*</span>
+                Tenant / Client Name <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={formName}
-                onChange={(e) => setFormName(e.target.value)}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  setFormName(nextName);
+                  if (!editingTenant && !dbNameManuallyEdited) {
+                    setFormDbName(slugifyDbName(nextName));
+                  }
+                }}
                 placeholder="e.g. Jewels Store"
                 required
                 className="w-full h-10 px-3.5 rounded-xl border border-stone-200 bg-white text-xs font-medium text-stone-900 focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20"
@@ -946,25 +1014,36 @@ export default function OwnersView() {
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                Database URL <span className="text-rose-500">*</span>
+                Database Name (db_name) <span className="text-rose-500">*</span>
               </label>
-              <textarea
-                rows={3}
-                autoComplete="off"
-                value={editingOwner ? maskDatabaseUrl(formDatabaseUrl) : formDatabaseUrl}
-                onChange={(e) => {
-                  if (!editingOwner) setFormDatabaseUrl(e.target.value);
-                }}
-                readOnly={Boolean(editingOwner)}
-                disabled={Boolean(editingOwner)}
-                placeholder="mongodb+srv://username:password@cluster.mongodb.net/client_db"
-                required={!editingOwner}
-                className={`w-full px-3.5 py-2.5 rounded-xl border font-mono text-xs resize-y leading-relaxed ${
-                  editingOwner
-                    ? 'border-stone-200 bg-stone-100 text-stone-500 cursor-not-allowed'
-                    : 'border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20'
-                }`}
-              />
+              <div className="relative">
+                <HiOutlineDatabase className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={formDbName}
+                  onChange={(e) => {
+                    if (!editingTenant) {
+                      setDbNameManuallyEdited(true);
+                      setFormDbName(e.target.value.replace(/\s+/g, '_'));
+                    }
+                  }}
+                  readOnly={Boolean(editingTenant)}
+                  disabled={Boolean(editingTenant)}
+                  placeholder="e.g. disha_jewels"
+                  required={!editingTenant}
+                  className={`w-full h-10 pl-10 pr-3.5 rounded-xl border font-mono text-xs ${
+                    editingTenant
+                      ? 'border-stone-200 bg-stone-100 text-stone-500 cursor-not-allowed'
+                      : 'border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/20'
+                  }`}
+                />
+              </div>
+              <p className="text-[11px] text-stone-500 mt-1">
+                {editingTenant
+                  ? 'Database name is locked after creation.'
+                  : 'Automatically creates and connects this database on your configured MongoDB cluster.'}
+              </p>
             </div>
 
             <div className="sm:col-span-2">
@@ -1080,7 +1159,7 @@ export default function OwnersView() {
         </form>
       </Modal>
 
-      {/* ─── Connected Dependency Details Popup ─── */}
+      {/* â”€â”€â”€ Connected Dependency Details Popup â”€â”€â”€ */}
       <Modal
         isOpen={isDependencyDetailsOpen}
         onClose={() => setIsDependencyDetailsOpen(false)}
@@ -1164,7 +1243,7 @@ export default function OwnersView() {
         </div>
       </Modal>
 
-      {/* ─── Module Access Permissions Popup ─── */}
+      {/* â”€â”€â”€ Module Access Permissions Popup â”€â”€â”€ */}
       <Modal
         isOpen={isModulePickerOpen}
         onClose={() => setIsModulePickerOpen(false)}
@@ -1288,7 +1367,7 @@ export default function OwnersView() {
                         </span>
                       ))}{' '}
                       {item.missingDeps.length > 1 ? 'are' : 'is'} used in{' '}
-                      <span className="font-bold text-stone-900">{item.sourceTitle}</span> — give permission so dropdowns work.
+                      <span className="font-bold text-stone-900">{item.sourceTitle}</span> â€” give permission so dropdowns work.
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1 shrink-0">
@@ -1453,18 +1532,18 @@ export default function OwnersView() {
         </div>
       </Modal>
 
-      {/* ─── View Owner Modal ─── */}
+      {/* â”€â”€â”€ View tenant Modal â”€â”€â”€ */}
       <Modal
-        isOpen={Boolean(viewingOwner)}
-        onClose={() => setViewingOwner(null)}
-        title={viewingOwner?.name || 'Owner Details'}
+        isOpen={Boolean(viewingTenant)}
+        onClose={() => setviewingTenant(null)}
+        title={viewingTenant?.name || 'tenant Details'}
         subtitle="Client database configuration & assigned system modules"
         maxWidth="max-w-2xl"
         footer={
           <>
             <button
               type="button"
-              onClick={() => setViewingOwner(null)}
+              onClick={() => setviewingTenant(null)}
               className="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
             >
               Close
@@ -1472,8 +1551,18 @@ export default function OwnersView() {
             <button
               type="button"
               onClick={() => {
-                const target = viewingOwner;
-                setViewingOwner(null);
+                if (viewingTenant) handleOpenStorefront(viewingTenant);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#8b6f4e]/30 bg-[#faf3e8] text-xs font-bold text-[#8b6f4e] hover:bg-[#f4e7d3] cursor-pointer"
+            >
+              <HiOutlineExternalLink className="w-3.5 h-3.5" />
+              <span>Open Frontend</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = viewingTenant;
+                setviewingTenant(null);
                 if (target) handleOpenEdit(target);
               }}
               style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
@@ -1484,29 +1573,29 @@ export default function OwnersView() {
           </>
         }
       >
-        {viewingOwner && (
+        {viewingTenant && (
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-stone-50 p-4 rounded-xl border border-stone-200/80">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Client Name</p>
-                <p className="text-sm font-bold text-stone-900 mt-0.5">{viewingOwner.name}</p>
+                <p className="text-sm font-bold text-stone-900 mt-0.5">{viewingTenant.name}</p>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Status</p>
                 <span
                   className={`inline-flex mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                    viewingOwner.status === 'active'
+                    viewingTenant.status === 'active'
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : 'bg-stone-100 text-stone-500 border border-stone-200'
                   }`}
                 >
-                  {viewingOwner.status}
+                  {viewingTenant.status}
                 </span>
               </div>
-              {viewingOwner.websiteUrl && (
+              {viewingTenant.websiteUrl && (
                 <div className="sm:col-span-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Website URL</p>
-                  <p className="font-medium text-stone-800 mt-0.5">{viewingOwner.websiteUrl}</p>
+                  <p className="font-medium text-stone-800 mt-0.5">{viewingTenant.websiteUrl}</p>
                 </div>
               )}
               <div className="sm:col-span-2">
@@ -1514,7 +1603,7 @@ export default function OwnersView() {
                 <div className="mt-1 inline-flex items-center gap-2 bg-white border border-stone-200 rounded-lg px-3 py-1.5">
                   <HiOutlineDatabase className="w-3.5 h-3.5 text-[#8b6f4e] shrink-0" />
                   <code className="font-mono text-xs font-semibold text-stone-800">
-                    {viewingOwner.databaseName || extractDatabaseName(viewingOwner.databaseUrl)}
+                    {viewingTenant.databaseName || extractDatabaseName(viewingTenant.databaseUrl)}
                   </code>
                 </div>
               </div>
@@ -1522,11 +1611,11 @@ export default function OwnersView() {
 
             <div>
               <p className="text-xs font-bold text-stone-800 mb-2">
-                Accessible Modules ({viewingOwner.allowedModules?.length || 0})
+                Accessible Modules ({viewingTenant.allowedModules?.length || 0})
               </p>
-              {viewingOwner.allowedModules?.length > 0 ? (
+              {viewingTenant.allowedModules?.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
-                  {viewingOwner.allowedModules.map((modId) => (
+                  {viewingTenant.allowedModules.map((modId) => (
                     <span
                       key={modId}
                       className="px-2.5 py-1 rounded-lg bg-[#faf3e8] border border-[#8b6f4e]/20 text-[#8b6f4e] text-[11px] font-semibold"
@@ -1536,19 +1625,19 @@ export default function OwnersView() {
                   ))}
                 </div>
               ) : (
-                <p className="text-stone-400 italic">No modules selected for this owner.</p>
+                <p className="text-stone-400 italic">No modules selected for this tenant.</p>
               )}
             </div>
           </div>
         )}
       </Modal>
 
-      {/* ─── Seed Categories & Master Data Modal ─── */}
+      {/* â”€â”€â”€ Seed Categories & Master Data Modal â”€â”€â”€ */}
       <Modal
-        isOpen={Boolean(seedModalOwner)}
-        onClose={() => !seedingOwnerId && setSeedModalOwner(null)}
-        title={`Seed Categories & Master Data${seedModalOwner ? ` — ${seedModalOwner.name}` : ''}`}
-        subtitle="Preview records from our central database and select master tables to seed into this owner's database."
+        isOpen={Boolean(seedModalTenant)}
+        onClose={() => !seedingTenantId && setseedModalTenant(null)}
+        title={`Seed Categories & Master Data${seedModalTenant ? ` â€” ${seedModalTenant.name}` : ''}`}
+        subtitle="Preview records from our central database and select master tables to seed into this tenant's database."
         maxWidth="max-w-5xl"
         footer={
           <div className="flex flex-wrap items-center justify-between w-full gap-3">
@@ -1557,7 +1646,7 @@ export default function OwnersView() {
               {seedPreview?.tables?.length || 0} tables selected
               {seedPreview ? (
                 <>
-                  {' · '}Central Total:{' '}
+                  {' Â· '}Central Total:{' '}
                   <strong className="text-stone-800">{seedPreview.totalCentralRecords}</strong> records
                 </>
               ) : null}
@@ -1565,8 +1654,8 @@ export default function OwnersView() {
             <div className="flex items-center gap-2.5 ml-auto">
               <button
                 type="button"
-                onClick={() => setSeedModalOwner(null)}
-                disabled={Boolean(seedingOwnerId)}
+                onClick={() => setseedModalTenant(null)}
+                disabled={Boolean(seedingTenantId)}
                 className="px-4 py-2 rounded-lg border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 Cancel
@@ -1574,11 +1663,11 @@ export default function OwnersView() {
               <button
                 type="button"
                 onClick={handleConfirmSeedData}
-                disabled={seedPreviewLoading || Boolean(seedingOwnerId) || selectedSeedCollections.size === 0}
+                disabled={seedPreviewLoading || Boolean(seedingTenantId) || selectedSeedCollections.size === 0}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--theme-primary,#8b6f4e)] hover:opacity-90 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap shadow-xs transition-opacity"
               >
-                <HiOutlineRefresh className={`w-3.5 h-3.5 shrink-0 ${seedingOwnerId ? 'animate-spin' : ''}`} />
-                <span>{seedingOwnerId ? 'Seeding...' : 'Seed Selected Data'}</span>
+                <HiOutlineRefresh className={`w-3.5 h-3.5 shrink-0 ${seedingTenantId ? 'animate-spin' : ''}`} />
+                <span>{seedingTenantId ? 'Seeding...' : 'Seed Selected Data'}</span>
               </button>
             </div>
           </div>
@@ -1681,7 +1770,7 @@ export default function OwnersView() {
                       </span>
                       {activeTbl.targetCount !== null && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">
-                          Owner DB: {activeTbl.targetCount}
+                          Tenant DB: {activeTbl.targetCount}
                         </span>
                       )}
                     </div>
@@ -1710,7 +1799,7 @@ export default function OwnersView() {
                               <td className="py-2 px-3 text-center text-stone-400">{idx + 1}</td>
                               <td className="py-2 px-3 font-medium text-stone-800">{row.primary}</td>
                               <td className="py-2 px-3 font-mono text-[11px] text-stone-500">
-                                {row.secondary || '—'}
+                                {row.secondary || 'â€”'}
                               </td>
                               <td className="py-2 px-3 text-right">
                                 <span

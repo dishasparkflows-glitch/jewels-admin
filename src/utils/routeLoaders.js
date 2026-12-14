@@ -70,7 +70,7 @@ export const adminPages = {
   ThemesView: lazyWithPreload(() => import('../pages/admin/ThemesView')),
   StorefrontDesignsView: lazyWithPreload(() => import('../pages/admin/StorefrontDesignsView')),
   GalleryView: lazyWithPreload(() => import('../pages/admin/GalleryView')),
-  OwnersView: lazyWithPreload(() => import('../pages/admin/OwnersView')),
+  TenantsView: lazyWithPreload(() => import('../pages/admin/TenantsView')),
   NotificationsView: lazyWithPreload(() => import('../pages/admin/NotificationsView')),
 };
 
@@ -128,7 +128,7 @@ const PATH_TO_PAGE = {
   '/stores': adminPages.StoresView,
   '/system/whatsapp': adminPages.WhatsAppView,
   '/notifications': adminPages.NotificationsView,
-  '/owners': adminPages.OwnersView,
+  '/tenants': adminPages.TenantsView,
   '/profile': adminPages.ProfileView,
   '/settings': adminPages.SettingsView,
 };

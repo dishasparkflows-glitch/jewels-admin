@@ -51,7 +51,7 @@ const EXTRA_ALIASES = {
   '/static-pages': ['content pages', 'static pages', 'about us', 'terms', 'privacy policy', 'faq', 'pages'],
   '/reports': ['reports', 'analytics', 'sales report', 'charts', 'revenue'],
   '/system/whatsapp': ['whatsapp', 'whatsapp connect', 'chat', 'messaging'],
-  '/owners': ['owner', 'owners', 'client', 'clients', 'website owners', 'database url', 'modules', 'access', 'permissions'],
+  '/tenants': ['tenant', 'tenants', 'client', 'clients', 'database', 'db_name', 'modules', 'access', 'permissions'],
   '/profile': ['profile', 'user profile', 'account', 'password', 'theme settings'],
   '/settings': ['settings', 'store settings', 'config', 'logo', 'general settings'],
 };

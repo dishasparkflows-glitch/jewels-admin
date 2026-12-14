@@ -11,7 +11,7 @@ const api = axios.create({
   },
 });
 
-// Request interceptor - attach token, optional owner context & default pagination limit
+// Request interceptor - attach token, optional tenant context & default pagination limit
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -19,9 +19,9 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    const activeOwnerId = sessionStorage.getItem('previewOwnerId') || import.meta.env.VITE_OWNER_ID;
-    if (activeOwnerId) {
-      config.headers['x-owner-id'] = activeOwnerId;
+    const activeTenantId = sessionStorage.getItem('previewTenantId') || import.meta.env.VITE_TENANT_ID;
+    if (activeTenantId) {
+      config.headers['x-tenant-id'] = activeTenantId;
     }
 
     // Default pagination limit to admin's selected size if page is set without limit

@@ -201,17 +201,17 @@ export const dashboardAPI = {
   getRecentOrders: (params) => api.get('/dashboard/recent-orders', { params }),
 };
 
-// ─── Website Owners & Module Permissions ──────────
-export const ownersAPI = {
-  getAll: (params) => api.get('/owners', { params }),
-  getModules: () => api.get('/owners/modules'),
-  getAccess: (params) => api.get('/owners/access', { params }),
-  create: (data) => api.post('/owners', data),
-  update: (id, data) => api.put(`/owners/${id}`, data),
-  getSeedPreview: (id) => api.get(`/owners/${id}/seed-preview`),
-  seedData: (id, collections) => api.post(`/owners/${id}/seed-data`, { collections }),
-  delete: (id) => api.delete(`/owners/${id}`),
-  bulkDelete: (ids) => api.post('/owners/bulk-delete', { ids }),
+// ─── Tenants & Module Permissions ──────────────────
+export const tenantsAPI = {
+  getAll: (params) => api.get('/tenants', { params }),
+  getModules: () => api.get('/tenants/modules'),
+  getAccess: (params) => api.get('/tenants/access', { params }),
+  create: (data) => api.post('/tenants', data),
+  update: (id, data) => api.put(`/tenants/${id}`, data),
+  getSeedPreview: (id) => api.get(`/tenants/${id}/seed-preview`),
+  seedData: (id, collections) => api.post(`/tenants/${id}/seed-data`, { collections }),
+  delete: (id) => api.delete(`/tenants/${id}`),
+  bulkDelete: (ids) => api.post('/tenants/bulk-delete', { ids }),
 };
 
 // ─── Database Modules ─────────────────────────────

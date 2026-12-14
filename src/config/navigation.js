@@ -220,7 +220,7 @@ export const navSections = [
         ],
       },
       { id: 'notifications', title: 'Notifications', path: '/notifications', icon: HiOutlineBell, apiEndpoint: '/notifications' },
-      { id: 'owners', title: 'Website Owners', path: '/owners', icon: HiOutlineOfficeBuilding, apiEndpoint: '/owners' },
+      { id: 'tenants', title: 'Tenants', path: '/tenants', icon: HiOutlineOfficeBuilding, apiEndpoint: '/tenants' },
       { id: 'settings', title: 'Settings', path: '/settings', icon: HiOutlineCog },
     ],
   },

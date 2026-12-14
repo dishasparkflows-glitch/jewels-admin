@@ -21,7 +21,7 @@ const Login = () => {
     try {
       const data = await login(form.email.trim(), form.password);
       toast.success(`Welcome back, ${data.user?.profile?.firstName || 'Admin'}!`, { icon: '✨' });
-      const userModules = data.user?.ownerAccess?.restricted ? data.user.ownerAccess.allowedModules : data.user?.allowedModules;
+      const userModules = data.user?.tenantAccess?.restricted ? data.user.tenantAccess.allowedModules : data.user?.allowedModules;
       const loadedDbModules = Array.isArray(data.dbModules) ? data.dbModules : null;
       const canAccessDashboard = isPathAllowed('/dashboard', userModules, loadedDbModules);
       const landingPath = canAccessDashboard

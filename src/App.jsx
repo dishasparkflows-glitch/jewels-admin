@@ -76,7 +76,7 @@ const {
   ThemesView,
   StorefrontDesignsView,
   GalleryView,
-  OwnersView,
+  TenantsView,
   NotificationsView,
 } = adminPages;
 
@@ -249,7 +249,7 @@ function App() {
             <Route path="/stores" element={<StoresView />} />
             <Route path="/system/whatsapp" element={<WhatsAppView />} />
             <Route path="/notifications" element={<NotificationsView />} />
-            <Route path="/owners" element={<OwnersView />} />
+            <Route path="/tenants" element={<TenantsView />} />
             <Route path="/settings" element={<SettingsView />} />
             <Route path="/profile" element={<ProfileView />} />
 

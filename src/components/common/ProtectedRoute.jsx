@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isPathAllowed, getFirstAllowedPath } from '../../utils/moduleAccess';
 
 const ProtectedRoute = ({ children, roles }) => {
-  const { isAuthenticated, user, loading, allowedModules, dbModules, modulesLoaded, previewOwner, stopOwnerPreview } = useAuth();
+  const { isAuthenticated, user, loading, allowedModules, dbModules, modulesLoaded, previewTenant, stopTenantPreview } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -43,7 +43,7 @@ const ProtectedRoute = ({ children, roles }) => {
           <div>
             <h2 className="text-lg font-bold text-stone-900">Module Access Restricted</h2>
             <p className="text-xs text-stone-500 mt-1.5 leading-relaxed">
-              This module is not enabled for {previewOwner?.name || 'this client account'}. Only selected modules can be accessed.
+              This module is not enabled for {previewTenant?.name || 'this tenant account'}. Only selected modules can be accessed.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
@@ -57,16 +57,16 @@ const ProtectedRoute = ({ children, roles }) => {
                 Open Allowed Module
               </button>
             )}
-            {previewOwner && (
+            {previewTenant && (
               <button
                 type="button"
                 onClick={() => {
-                  stopOwnerPreview();
-                  navigate('/owners', { replace: true });
+                  stopTenantPreview();
+                  navigate('/tenants', { replace: true });
                 }}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition-colors cursor-pointer"
               >
-                Exit Client Preview
+                Exit Tenant Preview
               </button>
             )}
           </div>

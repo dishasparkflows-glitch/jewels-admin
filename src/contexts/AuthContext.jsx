@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { authAPI, ownersAPI, modulesAPI } from '../api/services';
+import { authAPI, tenantsAPI, modulesAPI } from '../api/services';
 
 const AuthContext = createContext(null);
 
@@ -9,9 +9,9 @@ export const useAuth = () => {
   return context;
 };
 
-function readPreviewOwner() {
+function readPreviewTenant() {
   try {
-    const raw = sessionStorage.getItem('previewOwner');
+    const raw = sessionStorage.getItem('previewTenant');
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -22,8 +22,8 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [loading, setLoading] = useState(true);
-  const [previewOwner, setPreviewOwner] = useState(() => readPreviewOwner());
-  const [envOwnerAccess, setEnvOwnerAccess] = useState(null);
+  const [previewTenant, setPreviewTenant] = useState(() => readPreviewTenant());
+  const [envTenantAccess, setEnvTenantAccess] = useState(null);
   const [dbModules, setDbModules] = useState([]);
   const [modulesLoaded, setModulesLoaded] = useState(false);
 
@@ -49,13 +49,13 @@ export const AuthProvider = ({ children }) => {
 
       await refreshModules();
 
-      // If Vite is configured for a specific owner deployment, fetch its allowed modules
-      const envOwnerId = import.meta.env.VITE_OWNER_ID;
-      if (envOwnerId) {
+      // If Vite is configured for a specific tenant deployment, fetch its allowed modules
+      const envTenantId = import.meta.env.VITE_TENANT_ID;
+      if (envTenantId) {
         try {
-          const accessRes = await ownersAPI.getAccess({ ownerId: envOwnerId });
+          const accessRes = await tenantsAPI.getAccess({ tenantId: envTenantId });
           if (accessRes.data?.data?.restricted) {
-            setEnvOwnerAccess(accessRes.data.data);
+            setEnvTenantAccess(accessRes.data.data);
           }
         } catch {
           // Ignore access fetch failure
@@ -102,11 +102,11 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    sessionStorage.removeItem('previewOwner');
-    sessionStorage.removeItem('previewOwnerId');
+    sessionStorage.removeItem('previewTenant');
+    sessionStorage.removeItem('previewTenantId');
     setToken(null);
     setUser(null);
-    setPreviewOwner(null);
+    setPreviewTenant(null);
     setDbModules([]);
     setModulesLoaded(false);
   };
@@ -119,40 +119,40 @@ export const AuthProvider = ({ children }) => {
     });
   };
 
-  const startOwnerPreview = useCallback((owner) => {
-    if (!owner?._id) return;
+  const startTenantPreview = useCallback((tenant) => {
+    if (!tenant?._id) return;
     const summary = {
-      _id: owner._id,
-      name: owner.name,
-      allowedModules: Array.isArray(owner.allowedModules) ? owner.allowedModules : [],
+      _id: tenant._id,
+      name: tenant.name,
+      allowedModules: Array.isArray(tenant.allowedModules) ? tenant.allowedModules : [],
     };
-    sessionStorage.setItem('previewOwner', JSON.stringify(summary));
-    sessionStorage.setItem('previewOwnerId', owner._id);
-    setPreviewOwner(summary);
+    sessionStorage.setItem('previewTenant', JSON.stringify(summary));
+    sessionStorage.setItem('previewTenantId', tenant._id);
+    setPreviewTenant(summary);
   }, []);
 
-  const stopOwnerPreview = useCallback(() => {
-    sessionStorage.removeItem('previewOwner');
-    sessionStorage.removeItem('previewOwnerId');
-    setPreviewOwner(null);
+  const stopTenantPreview = useCallback(() => {
+    sessionStorage.removeItem('previewTenant');
+    sessionStorage.removeItem('previewTenantId');
+    setPreviewTenant(null);
   }, []);
 
   // Determine effective allowedModules: null means unrestricted full admin access
   const allowedModules = useMemo(() => {
-    if (previewOwner) {
-      return Array.isArray(previewOwner.allowedModules) ? previewOwner.allowedModules : [];
+    if (previewTenant) {
+      return Array.isArray(previewTenant.allowedModules) ? previewTenant.allowedModules : [];
     }
-    if (user?.ownerAccess?.restricted) {
-      return Array.isArray(user.ownerAccess.allowedModules) ? user.ownerAccess.allowedModules : [];
+    if (user?.tenantAccess?.restricted) {
+      return Array.isArray(user.tenantAccess.allowedModules) ? user.tenantAccess.allowedModules : [];
     }
     if (Array.isArray(user?.allowedModules)) {
       return user.allowedModules;
     }
-    if (envOwnerAccess?.restricted) {
-      return Array.isArray(envOwnerAccess.allowedModules) ? envOwnerAccess.allowedModules : [];
+    if (envTenantAccess?.restricted) {
+      return Array.isArray(envTenantAccess.allowedModules) ? envTenantAccess.allowedModules : [];
     }
     return null;
-  }, [previewOwner, user, envOwnerAccess]);
+  }, [previewTenant, user, envTenantAccess]);
 
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const isSuperAdmin = user?.role === 'super_admin';
@@ -172,9 +172,9 @@ export const AuthProvider = ({ children }) => {
         modulesLoaded,
         refreshModules,
         allowedModules,
-        previewOwner,
-        startOwnerPreview,
-        stopOwnerPreview,
+        previewTenant,
+        startTenantPreview,
+        stopTenantPreview,
         isAuthenticated: !!token && !!user,
         isAdmin,
         isSuperAdmin,

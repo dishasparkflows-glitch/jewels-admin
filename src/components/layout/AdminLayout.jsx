@@ -22,7 +22,7 @@ const MinimalSuspenseFallback = () => (
 const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { previewOwner, stopOwnerPreview, allowedModules } = useAuth();
+  const { previewTenant, stopTenantPreview, allowedModules } = useAuth();
   const {
     sidebarOpen,
     sidebarPosition,
@@ -99,24 +99,24 @@ const AdminLayout = () => {
           {sidebarPosition === 'top' && sidebarOpen && <TopNavBar />}
         </div>
 
-        {previewOwner && (
+        {previewTenant && (
           <div className="bg-amber-50 border-b border-amber-200/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 text-amber-900 font-medium">
               <HiOutlineShieldCheck className="w-4 h-4 text-[#8b6f4e] shrink-0" />
               <span>
-                Previewing Client Access: <strong className="font-bold">{previewOwner.name}</strong> ({Array.isArray(allowedModules) ? allowedModules.length : 0} modules enabled)
+                Previewing Tenant Access: <strong className="font-bold">{previewTenant.name}</strong> ({Array.isArray(allowedModules) ? allowedModules.length : 0} modules enabled)
               </span>
             </div>
             <button
               type="button"
               onClick={() => {
-                stopOwnerPreview();
-                navigate('/owners');
+                stopTenantPreview();
+                navigate('/tenants');
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-semibold hover:bg-amber-100 transition-colors cursor-pointer"
             >
               <HiOutlineX className="w-3.5 h-3.5" />
-              <span>Exit Client Preview</span>
+              <span>Exit Tenant Preview</span>
             </button>
           </div>
         )}

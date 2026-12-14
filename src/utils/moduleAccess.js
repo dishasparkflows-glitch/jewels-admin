@@ -43,7 +43,7 @@ export function filterNavSections(sections = navSections, allowedModules = null)
 /**
  * Merges navigation config with module rows loaded from the database `modules` collection
  * (filtering by `status: 'active'`, applying DB `name`/`path`, and appending any extra active DB modules),
- * then applies owner-level `allowedModules` filtering.
+ * then applies tenant-level `allowedModules` filtering.
  */
 export function resolveNavSections(sections = navSections, dbModules = null, allowedModules = null) {
   let resolved = sections;
@@ -195,7 +195,7 @@ const ROUTE_MODULE_RULES = [
   { prefix: '/notifications', slug: 'notifications' },
   { prefix: '/profile', slug: 'profile' },
   { prefix: '/settings', slug: 'settings' },
-  { prefix: '/owners', slug: 'owners' },
+  { prefix: '/tenants', slug: 'tenants' },
 ];
 
 /**
