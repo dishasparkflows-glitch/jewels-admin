@@ -141,6 +141,7 @@ export const navSections = [
         icon: HiOutlineShoppingBag,
         children: [
           { id: 'all-orders', title: 'Orders', path: '/orders', icon: HiOutlineShoppingBag, apiEndpoint: '/orders' },
+          { id: 'invoices', title: 'Invoices', path: '/invoices', icon: HiOutlineDocumentText, apiEndpoint: '/invoices' },
           { id: 'returns', title: 'Returns', path: '/returns', icon: HiOutlineRefresh, apiEndpoint: '/returns' },
           { id: 'cod-sequence', title: 'COD Sequence', path: '/cod-sequences', icon: HiOutlineCash, apiEndpoint: '/cod-sequences' },
         ],

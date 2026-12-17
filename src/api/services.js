@@ -26,6 +26,8 @@ export const productsAPI = {
 
 // ─── Users ────────────────────────────────────────
 export const usersAPI = {
+  getAll: (params) => api.get('/users', { params }),
+  getById: (id) => api.get(`/users/${id}`),
   updateMe: (data) => api.put('/users/me', data),
 };
 
@@ -267,6 +269,25 @@ export const happyClientsAPI = {
 // ─── Ornate ERP ─────────────────────────────────────────
 export const ornateAPI = {
   applyMarkupPrices: (data) => api.post('/ornate/apply-markup', data, { timeout: 120000 }),
+};
+
+// ─── Orders ───────────────────────────────────────
+export const ordersAPI = {
+  getLookup: (params) => api.get('/orders/lookup', { params }),
+  getById: (id) => api.get(`/orders/${id}`),
+};
+
+// ─── Invoices ───────────────────────────────────────────
+export const invoicesAPI = {
+  getDefaults: () => api.get('/invoices/defaults'),
+  getAll: (params) => api.get('/invoices', { params }),
+  getById: (id) => api.get(`/invoices/${id}`),
+  create: (data) => api.post('/invoices', data),
+  update: (id, data) => api.put(`/invoices/${id}`, data),
+  updateStatus: (id, status) => api.patch(`/invoices/${id}/status`, { status }),
+  delete: (id) => api.delete(`/invoices/${id}`),
+  bulkDelete: (ids) => api.post('/invoices/bulk-delete', { ids }),
+  downloadPdf: (id) => api.get(`/invoices/${id}/pdf`, { responseType: 'blob' }),
 };
 
 

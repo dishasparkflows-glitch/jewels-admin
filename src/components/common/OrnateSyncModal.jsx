@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
-import { IoClose, IoRefreshOutline, IoCubeOutline, IoSearchOutline, IoGridOutline, IoListOutline, IoEyeOutline, IoChevronBack, IoChevronForward, IoCheckmark } from 'react-icons/io5';
+import { IoClose, IoRefreshOutline, IoCubeOutline, IoSearchOutline, IoGridOutline, IoListOutline, IoEyeOutline, IoChevronBack, IoChevronForward, IoCheckmark, IoAlertCircleOutline } from 'react-icons/io5';
 import Dropdown from './Dropdown';
 import Modal from './Modal';
 import Pagination from './Pagination';
@@ -20,7 +20,6 @@ function ProductPhoto({ url, name, className = '' }) {
   if (!url || failed) return null;
   return <img src={url} alt={name || ''} loading="lazy" onError={() => setFailed(true)} className={className} />;
 }
-const button = 'rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer';
 
 export default function OrnateSyncModal({ isOpen, onClose, onSyncComplete }) {
   const [categories, setCategories] = useState([]);
@@ -46,17 +45,20 @@ export default function OrnateSyncModal({ isOpen, onClose, onSyncComplete }) {
     setQuery(''); setSelectedCategory(''); setPage(1); setDetailId(null); setSelectionFilter('all');
     const load = async () => {
       try {
-        let response;
-        try { response = await api.get('/ornate/categories', { timeout: 60000 }); }
-        catch { response = await api.get('/ornate/erp-categories', { timeout: 60000 }); }
+        const response = await api.get('/ornate/categories', { timeout: 60000 });
         const data = response.data?.data || response.data || {};
         if (response.data?.success === false) throw new Error(response.data.message || 'Could not load ERP products');
         if (!active) return;
         const items = Array.isArray(data.categories) ? data.categories : [];
         setCategories(items);
         setSelected(new Set());
-      } catch (err) { if (active) setError(err.response?.data?.message || err.message || 'Could not load ERP products'); }
-      finally { if (active) setLoading(false); }
+      } catch (err) {
+        if (active) {
+          setError(err.response?.data?.message || err.message || 'Could not load ERP products');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
     };
     load();
     return () => { active = false; };
@@ -298,7 +300,41 @@ export default function OrnateSyncModal({ isOpen, onClose, onSyncComplete }) {
             </div>
           </div>
         )}
-        {loading ? <div className="p-20 text-center text-stone-500"><IoRefreshOutline size={30} className="animate-spin mx-auto mb-3" />Loading products from Ornate ERP...</div> : error ? <div className="p-8 text-red-700" role="alert">{error}<button type="button" className={`${button} ml-4`} onClick={() => setRetry((n) => n + 1)}>Retry</button></div> : (
+        {loading ? (
+          <div className="p-20 text-center text-stone-500">
+            <IoRefreshOutline size={30} className="animate-spin mx-auto mb-3" />
+            Loading products from Ornate ERP...
+          </div>
+        ) : error ? (
+          <div className="p-6 sm:p-10 flex items-center justify-center">
+            <div
+              role="alert"
+              className="w-full max-w-xl rounded-2xl border border-rose-200 bg-rose-50/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <IoAlertCircleOutline size={20} />
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-rose-900">
+                    Unable to Load Ornate ERP Products
+                  </p>
+                  <p className="mt-1 text-xs sm:text-[13px] font-medium text-rose-700 leading-relaxed">
+                    {error}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                onClick={() => setRetry((n) => n + 1)}
+              >
+                <IoRefreshOutline size={14} />
+                <span>Retry</span>
+              </button>
+            </div>
+          </div>
+        ) : (
           <div className="p-4 sm:p-6 min-w-0">
             <Pagination
               currentPage={currentPage}

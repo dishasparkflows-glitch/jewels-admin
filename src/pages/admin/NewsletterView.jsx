@@ -4,8 +4,6 @@ import {
   HiOutlineCheckCircle,
   HiOutlineBan,
   HiOutlineCalendar,
-  HiOutlineDownload,
-  HiOutlineRefresh,
   HiOutlineTrash,
   HiOutlineTicket,
 } from 'react-icons/hi';
@@ -24,7 +22,6 @@ import { EditActionButton, DeleteActionButton } from '../../components/common/Ro
 import MobileGridList from '../../components/common/MobileGridList';
 import Modal from '../../components/common/Modal';
 import CountryCodeSelect from '../../components/common/CountryCodeSelect';
-import { downloadBlob } from '../../utils/fileDownload';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 
 const STATUS_TABS = [
@@ -65,8 +62,6 @@ export default function NewsletterView() {
   const [subscribers, setSubscribers] = useState([]);
   const [stats, setStats] = useState({ total: 0, subscribed: 0, unsubscribed: 0, recent30Days: 0 });
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [exporting, setExporting] = useState(false);
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -136,7 +131,6 @@ export default function NewsletterView() {
       toast.error(err?.response?.data?.message || 'Failed to load subscribers');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, [currentPage, pageSize, debouncedSearch, statusFilter]);
 
@@ -147,31 +141,6 @@ export default function NewsletterView() {
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-    fetchSubscribers();
-    fetchStats();
-  };
-
-  const handleExportCsv = async () => {
-    if (exporting) return;
-    setExporting(true);
-    try {
-      const params = {};
-      if (debouncedSearch) params.search = debouncedSearch;
-      if (statusFilter !== 'all') params.status = statusFilter;
-
-      const res = await newsletterAPI.exportCsv(params);
-      const filename = `newsletter-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
-      downloadBlob(res.data, filename, 'text/csv;charset=utf-8;');
-      toast.success('Exported subscribers CSV');
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to export CSV');
-    } finally {
-      setExporting(false);
-    }
-  };
 
   const handleOpenAdd = () => {
     setEditingSubscriber(null);
@@ -372,29 +341,6 @@ export default function NewsletterView() {
         subtitle="Manage storefront email & WhatsApp subscribers and welcome coupons"
         onAdd={handleOpenAdd}
         addLabel="Add Subscriber"
-        extraActions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              disabled={exporting}
-              className="inline-flex items-center gap-1.5 h-9 sm:h-[42px] px-3.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
-            >
-              <HiOutlineDownload className="w-4 h-4 text-[#8b6f4e]" />
-              <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-[42px] sm:h-[42px] rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-600 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
-              title="Refresh subscribers"
-            >
-              <HiOutlineRefresh className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        }
       />
 
       <StatCards cards={statCardsData} />
@@ -692,13 +638,13 @@ export default function NewsletterView() {
               WhatsApp Number <span className="text-stone-400 font-normal">(optional)</span>
             </label>
             <div className="flex items-center gap-2">
-              <div className="w-32 shrink-0">
+              <div className="shrink-0">
                 <CountryCodeSelect
                   value={formData.whatsappCountryCode}
                   onChange={(code) =>
                     setFormData((prev) => ({ ...prev, whatsappCountryCode: code }))
                   }
-                  buttonClassName="w-full h-10 px-2.5 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-800"
+                  buttonClassName="flex items-center justify-between gap-2 h-10 min-w-[96px] px-3 rounded-xl border border-stone-200 hover:border-stone-300 bg-white text-xs font-semibold text-stone-800 shadow-2xs cursor-pointer"
                 />
               </div>
               <input
@@ -712,7 +658,7 @@ export default function NewsletterView() {
                     whatsappNumber: e.target.value.replace(/[^\d\s-]/g, ''),
                   }))
                 }
-                className="flex-1 h-10 px-3 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15"
+                className="flex-1 min-w-0 h-10 px-3 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:border-[#8b6f4e] focus:ring-2 focus:ring-[#8b6f4e]/15"
               />
             </div>
           </div>

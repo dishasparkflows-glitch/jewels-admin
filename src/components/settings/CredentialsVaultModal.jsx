@@ -13,6 +13,22 @@ import {
   HiOutlineDatabase,
   HiOutlineChartBar,
 } from 'react-icons/hi';
+import Dropdown from '../common/Dropdown';
+
+const PAYMENT_PROVIDER_OPTIONS = [
+  { value: 'razorpay', label: 'Razorpay' },
+  { value: 'ccavenue', label: 'CCAvenue' },
+];
+
+const CCAVENUE_ENV_OPTIONS = [
+  { value: 'uat', label: 'UAT / Sandbox' },
+  { value: 'production', label: 'Production' },
+];
+
+const AUTO_SYNC_OPTIONS = [
+  { value: 'false', label: 'Disabled (false)' },
+  { value: 'true', label: 'Enabled (true)' },
+];
 
 function SecretField({ label, value, onChange, placeholder, isSecret = false }) {
   const [revealed, setRevealed] = useState(false);
@@ -345,20 +361,22 @@ export default function CredentialsVaultModal({
             <h3 className="text-xs font-bold text-stone-900">Payment Gateway Credentials</h3>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-[11px] font-semibold text-stone-600">Default Provider:</label>
-            <select
-              value={vaultForm?.paymentProvider || 'razorpay'}
-              onChange={(e) =>
-                setVaultForm((prev) => ({
-                  ...prev,
-                  paymentProvider: e.target.value,
-                }))
-              }
-              className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-800 focus:border-[#7c1d30] focus:outline-none"
-            >
-              <option value="razorpay">Razorpay</option>
-              <option value="ccavenue">CCAvenue</option>
-            </select>
+            <label className="text-[11px] font-semibold text-stone-600 shrink-0">Default Provider:</label>
+            <div className="w-36">
+              <Dropdown
+                value={vaultForm?.paymentProvider || 'razorpay'}
+                onChange={(val) =>
+                  setVaultForm((prev) => ({
+                    ...prev,
+                    paymentProvider: val || 'razorpay',
+                  }))
+                }
+                options={PAYMENT_PROVIDER_OPTIONS}
+                portal
+                size="sm"
+                buttonClassName="!h-8 !rounded-lg !text-xs !bg-stone-50"
+              />
+            </div>
           </div>
         </div>
 
@@ -421,14 +439,14 @@ export default function CredentialsVaultModal({
               <label className="block text-[11px] font-semibold text-stone-700 mb-1">
                 Environment
               </label>
-              <select
+              <Dropdown
                 value={ccavenue.environment || 'uat'}
-                onChange={(e) => updateCCAvenue('environment', e.target.value)}
-                className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 focus:border-[#7c1d30] focus:outline-none"
-              >
-                <option value="uat">UAT / Sandbox</option>
-                <option value="production">Production</option>
-              </select>
+                onChange={(val) => updateCCAvenue('environment', val || 'uat')}
+                options={CCAVENUE_ENV_OPTIONS}
+                portal
+                size="sm"
+                buttonClassName="!h-9 !rounded-lg !text-xs"
+              />
             </div>
           </div>
           <SecretField
@@ -598,14 +616,14 @@ export default function CredentialsVaultModal({
           <label className="block text-[11px] font-semibold text-stone-700 mb-1">
             Auto Sync Enabled
           </label>
-          <select
+          <Dropdown
             value={ornate.syncEnabled || 'false'}
-            onChange={(e) => updateOrnate('syncEnabled', e.target.value)}
-            className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 focus:border-[#7c1d30] focus:outline-none"
-          >
-            <option value="false">Disabled (false)</option>
-            <option value="true">Enabled (true)</option>
-          </select>
+            onChange={(val) => updateOrnate('syncEnabled', val || 'false')}
+            options={AUTO_SYNC_OPTIONS}
+            portal
+            size="sm"
+            buttonClassName="!h-9 !rounded-lg !text-xs"
+          />
         </div>
       </div>
 

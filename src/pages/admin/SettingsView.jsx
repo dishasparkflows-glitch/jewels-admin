@@ -220,9 +220,9 @@ export default function SettingsView() {
       ftpUser: '',
       ftpPassword: '',
       ftpPort: '',
-      timeout: '',
+      timeout: '30000',
       syncEnabled: 'false',
-      syncCron: '',
+      syncCron: '0 2 * * *',
     },
     ga4: {
       propertyId: '',
@@ -287,6 +287,12 @@ export default function SettingsView() {
         ornate: {
           ...EMPTY_VAULT_FORM.ornate,
           ...(decrypted?.ornate || {}),
+          timeout: decrypted?.ornate?.timeout
+            ? String(decrypted.ornate.timeout)
+            : EMPTY_VAULT_FORM.ornate.timeout,
+          syncCron: decrypted?.ornate?.syncCron
+            ? String(decrypted.ornate.syncCron)
+            : EMPTY_VAULT_FORM.ornate.syncCron,
         },
         ga4: {
           ...EMPTY_VAULT_FORM.ga4,
@@ -1069,7 +1075,7 @@ export default function SettingsView() {
     {
       id: 'theme',
       title: 'Storefront Theme & Colors',
-      subtitle: 'Select storefront frontend design, active theme, and header, nav, mega menu & footer styling.',
+      subtitle: '',
       icon: HiOutlineColorSwatch,
       badgeText: `${getStorefrontTemplateMeta(selectedFrontend).name}${
         selectedThemeName ? ` · ${selectedThemeName}` : ''
@@ -1241,7 +1247,7 @@ export default function SettingsView() {
       </div>
 
       {/* ─── Setting Boxes Grid ─── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         {filteredBoxes.map((box) => {
           const Icon = box.icon;
           return (
@@ -1270,9 +1276,11 @@ export default function SettingsView() {
                 <h3 className="mt-3 text-sm font-bold text-stone-900 group-hover:text-[var(--theme-primary,#8b6f4e)] transition-colors">
                   {box.title}
                 </h3>
-                <p className="mt-1 text-xs text-stone-500 leading-relaxed">
-                  {box.subtitle}
-                </p>
+                {box.subtitle && (
+                  <p className="mt-1 text-xs text-stone-500 leading-relaxed">
+                    {box.subtitle}
+                  </p>
+                )}
               </div>
 
               {/* Bottom Row: Status Badge or Thumbnail */}

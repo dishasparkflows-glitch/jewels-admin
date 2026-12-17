@@ -912,6 +912,7 @@ export default function AddJewelryProduct() {
   const [isProcessingUpload, setIsProcessingUpload] = useState(false);
   const [uploadProcessingStep, setUploadProcessingStep] = useState('');
   const [uploadProcessingPercent, setUploadProcessingPercent] = useState(0);
+  const [uploadModalError, setUploadModalError] = useState('');
 
   const totalStagedBytes = useMemo(() => {
     return stagedUploadFiles.reduce((acc, item) => acc + (item.size || 0), 0);
@@ -1098,6 +1099,7 @@ export default function AddJewelryProduct() {
     setStagedUploadFiles(staged);
     setStagedUploadColor(colorName);
     setStagedUploadType('silver-swatch');
+    setUploadModalError('');
     setShowUploadModal(true);
     if (e.target) e.target.value = '';
   };
@@ -1137,6 +1139,7 @@ export default function AddJewelryProduct() {
     setStagedUploadFiles(staged);
     setStagedUploadColor(colorName);
     setStagedUploadType('silver');
+    setUploadModalError('');
     setShowUploadModal(true);
     if (e.target) e.target.value = '';
   };
@@ -1379,6 +1382,7 @@ export default function AddJewelryProduct() {
       }
     });
     setStagedUploadFiles([]);
+    setUploadModalError('');
     setShowUploadModal(false);
   };
 
@@ -1405,6 +1409,7 @@ export default function AddJewelryProduct() {
     if (!stagedUploadFiles.length) return;
     setIsProcessingUpload(true);
     setUploadProcessingPercent(0);
+    setUploadModalError('');
 
     const uploadedAt = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const targetColor = stagedUploadColor;
@@ -1626,10 +1631,16 @@ export default function AddJewelryProduct() {
         }
       });
       setStagedUploadFiles([]);
+      setUploadModalError('');
       setShowUploadModal(false);
     } catch (err) {
+      const errorMsg = err.response?.data?.message || err.message || 'Upload failed';
       console.error('[handleConfirmStagedUpload] Upload failed:', err);
-      toast.error(`Upload error: ${err.message}`, { id: toastId });
+      setStagedUploadFiles((prev) =>
+        prev.map((f) => (f.status === 'done' ? f : { ...f, status: 'ready', error: errorMsg }))
+      );
+      setUploadModalError(errorMsg);
+      toast.error(errorMsg, { id: toastId });
     } finally {
       if (isSilver) setUploadingSilverVariantColor(null);
       if (isSilverSwatch) setUploadingSilverSwatchColor(null);
@@ -1675,6 +1686,7 @@ export default function AddJewelryProduct() {
     setStagedUploadFiles(staged);
     setStagedUploadColor(colorName || activeMediaColor);
     setStagedUploadType('jewelry');
+    setUploadModalError('');
     setShowUploadModal(true);
     if (e.target) e.target.value = '';
   };
@@ -1698,7 +1710,7 @@ export default function AddJewelryProduct() {
       }));
       toast.success('VTO overlay uploaded successfully!', { id: 'vto-upload' });
     } catch (err) {
-      toast.error(`VTO upload failed: ${err.message}`, { id: 'vto-upload' });
+      toast.error(`VTO upload failed: ${err.response?.data?.message || err.message}`, { id: 'vto-upload' });
     }
     if (e.target) e.target.value = '';
   };
@@ -3554,6 +3566,7 @@ export default function AddJewelryProduct() {
     isProcessingUpload,
     uploadProcessingStep,
     uploadProcessingPercent,
+    uploadModalError,
     stagedUploadFiles,
     totalStagedBytes,
     handleRemoveStagedFile,

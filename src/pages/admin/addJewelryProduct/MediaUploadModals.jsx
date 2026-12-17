@@ -7,6 +7,7 @@ import {
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
   HiOutlineEye,
+  HiOutlineExclamationCircle,
 } from 'react-icons/hi';
 import { IoSparklesOutline } from 'react-icons/io5';
 import { getMediaUrl } from '../../../utils/imageUrl';
@@ -22,6 +23,7 @@ export default function MediaUploadModals() {
     isProcessingUpload,
     uploadProcessingStep,
     uploadProcessingPercent,
+    uploadModalError,
     stagedUploadFiles,
     totalStagedBytes,
     formatMediaSize,
@@ -117,6 +119,19 @@ export default function MediaUploadModals() {
                   format={imageUploadPolicy.format}
                   quality={imageUploadPolicy.quality}
                 />
+
+                {uploadModalError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-rose-800"
+                  >
+                    <HiOutlineExclamationCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="text-xs leading-relaxed">
+                      <p className="font-bold text-rose-900">Upload Failed</p>
+                      <p className="font-medium text-rose-700 mt-0.5">{uploadModalError}</p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Staged Files Preview Grid */}
                 <div>

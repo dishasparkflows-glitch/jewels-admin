@@ -66,6 +66,14 @@ function resolveUploadContentType(file) {
   return UPLOAD_EXTENSION_MIME_MAP[ext] || 'application/octet-stream';
 }
 
+function buildReadableUploadError(err, fallbackMsg = 'Failed to obtain upload URL from server') {
+  const serverMsg = err?.response?.data?.message || err?.message || fallbackMsg;
+  const readableErr = new Error(serverMsg);
+  if (err?.response) readableErr.response = err.response;
+  if (err?.response?.status) readableErr.status = err.response.status;
+  return readableErr;
+}
+
 export const DEFAULT_UPLOAD_COMPRESSION_SETTINGS = {
   enabled: true,
   quality: 82,
@@ -264,13 +272,18 @@ export async function uploadWithPresignedUrl(file, moduleName = 'banner', onProg
   const contentType = resolveUploadContentType(fileToUpload);
 
   // Request Upload Key & uploadUrl from backend using logical module and contentType
-  const res = await api.post('/upload/presigned-url', {
-    module: moduleName,
-    contentType,
-    filename: fileToUpload.name || file.name || '',
-    ...(options.productId ? { productId: options.productId } : {}),
-    ...(options.subfolder ? { subfolder: options.subfolder } : {}),
-  });
+  let res;
+  try {
+    res = await api.post('/upload/presigned-url', {
+      module: moduleName,
+      contentType,
+      filename: fileToUpload.name || file.name || '',
+      ...(options.productId ? { productId: options.productId } : {}),
+      ...(options.subfolder ? { subfolder: options.subfolder } : {}),
+    });
+  } catch (err) {
+    throw buildReadableUploadError(err);
+  }
 
   const uploadData = res.data?.data;
   if (!uploadData?.uploadUrl || !uploadData?.key) {
@@ -347,15 +360,20 @@ export async function uploadFilesWithPresignedUrls(files, moduleName = 'products
     })
   );
 
-  const response = await api.post('/upload/presigned-url', {
-    module: moduleName,
-    files: selectedFiles.map((file) => ({
-      name: file.name,
-      contentType: resolveUploadContentType(file),
-    })),
-    ...(options.productId ? { productId: options.productId } : {}),
-    ...(options.subfolder ? { subfolder: options.subfolder } : {}),
-  });
+  let response;
+  try {
+    response = await api.post('/upload/presigned-url', {
+      module: moduleName,
+      files: selectedFiles.map((file) => ({
+        name: file.name,
+        contentType: resolveUploadContentType(file),
+      })),
+      ...(options.productId ? { productId: options.productId } : {}),
+      ...(options.subfolder ? { subfolder: options.subfolder } : {}),
+    });
+  } catch (err) {
+    throw buildReadableUploadError(err);
+  }
   const uploads = response.data?.data;
   if (!Array.isArray(uploads) || uploads.length !== selectedFiles.length) {
     throw new Error('Server did not return an upload URL for every selected file');

@@ -488,8 +488,9 @@ export default function CountryCodeSelect({
         aria-expanded={isOpen}
         aria-label={`Country calling code, currently ${currentCountry.name} (${currentCountry.dialCode})`}
         className={
-          buttonClassName ||
-          'flex h-full items-center gap-1.5 px-2.5 text-stone-800 transition hover:bg-stone-50 border-r border-[#e9dfd3] outline-none cursor-pointer select-none'
+          buttonClassName
+            ? `inline-flex items-center gap-1.5 whitespace-nowrap ${buttonClassName}`
+            : 'flex h-full items-center gap-1.5 px-2.5 text-stone-800 transition hover:bg-stone-50 border-r border-[#e9dfd3] outline-none cursor-pointer select-none'
         }
       >
         {renderFlag(currentCountry.iso2, currentCountry.name, size)}

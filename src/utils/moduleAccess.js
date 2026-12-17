@@ -165,6 +165,7 @@ const ROUTE_MODULE_RULES = [
   { prefix: '/gemstone-types', slug: 'gemstone-types' },
   { prefix: '/gemstone-shapes', slug: 'gemstone-shapes' },
   { prefix: '/orders', slug: 'all-orders' },
+  { prefix: '/invoices', slug: 'invoices' },
   { prefix: '/returns', slug: 'returns' },
   { prefix: '/custom-inquiries', slug: 'custom-inquiries' },
   { prefix: '/cod-sequences', slug: 'cod-sequence' },
