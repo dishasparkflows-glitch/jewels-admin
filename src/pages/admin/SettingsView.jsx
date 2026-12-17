@@ -16,6 +16,7 @@ import {
   HiOutlineLink,
   HiOutlinePencilAlt,
   HiOutlineKey,
+  HiOutlineCog,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { seasonalEffectsAPI, settingsAPI, themesAPI } from '../../api/services';
@@ -33,6 +34,7 @@ import FooterLinksModal from '../../components/settings/FooterLinksModal';
 import BrandVisionModal from '../../components/settings/BrandVisionModal';
 import StorefrontSettingsModals from '../../components/settings/StorefrontSettingsModals';
 import CredentialsVaultModal from '../../components/settings/CredentialsVaultModal';
+import ThirdPartyConfigModal from '../../components/settings/ThirdPartyConfigModal';
 import { decryptVaultFromServer, encryptVaultForServer } from '../../utils/credentialsVault';
 import {
   DEFAULT_BRAND_VISION,
@@ -93,7 +95,6 @@ export default function SettingsView() {
     bankName: '',
     bankAccountNumber: '',
     ifscCode: '',
-    paymentProvider: 'razorpay',
   });
 
   const [showAccountRaw, setShowAccountRaw] = useState(false);
@@ -174,9 +175,17 @@ export default function SettingsView() {
   const [brandVisionForm, setBrandVisionForm] = useState(DEFAULT_BRAND_VISION);
   const [savingBrandVision, setSavingBrandVision] = useState(false);
 
+  // Third-Party Provider Configuration state
+  const DEFAULT_THIRD_PARTY_CONFIG = {
+    paymentProvider: 'razorpay',
+    logisticsProvider: 'shiprocket',
+    smsProvider: 'netsms',
+  };
+  const [thirdPartyConfigForm, setThirdPartyConfigForm] = useState(DEFAULT_THIRD_PARTY_CONFIG);
+  const [savingThirdPartyConfig, setSavingThirdPartyConfig] = useState(false);
+
   // Encrypted Credentials Vault state (decrypted strictly inside browser memory)
   const EMPTY_VAULT_FORM = {
-    paymentProvider: 'razorpay',
     cloudflareR2: {
       accountId: '',
       accessKeyId: '',
@@ -231,6 +240,14 @@ export default function SettingsView() {
     ipinfo: {
       token: '',
     },
+    shiprocket: {
+      email: '',
+      password: '',
+      pickupLocation: 'Home',
+      pickupPincode: '395010',
+      mockMode: 'false',
+      webhookToken: '',
+    },
   };
   const [vaultUnlocked, setVaultUnlocked] = useState(false);
   const [adminSecretInput, setAdminSecretInput] = useState('');
@@ -261,7 +278,6 @@ export default function SettingsView() {
       const decrypted = await decryptVaultFromServer(encryptedVault, secret);
 
       setVaultForm({
-        paymentProvider: decrypted?.paymentProvider || settings?.paymentProvider || 'razorpay',
         cloudflareR2: {
           ...EMPTY_VAULT_FORM.cloudflareR2,
           ...(decrypted?.cloudflareR2 || {}),
@@ -302,6 +318,19 @@ export default function SettingsView() {
           ...EMPTY_VAULT_FORM.ipinfo,
           ...(decrypted?.ipinfo || {}),
         },
+        shiprocket: {
+          ...EMPTY_VAULT_FORM.shiprocket,
+          ...(decrypted?.shiprocket || {}),
+          pickupLocation: decrypted?.shiprocket?.pickupLocation
+            ? String(decrypted.shiprocket.pickupLocation)
+            : EMPTY_VAULT_FORM.shiprocket.pickupLocation,
+          pickupPincode: decrypted?.shiprocket?.pickupPincode
+            ? String(decrypted.shiprocket.pickupPincode)
+            : EMPTY_VAULT_FORM.shiprocket.pickupPincode,
+          mockMode: decrypted?.shiprocket?.mockMode
+            ? String(decrypted.shiprocket.mockMode)
+            : EMPTY_VAULT_FORM.shiprocket.mockMode,
+        },
       });
       setVaultUnlocked(true);
       toast.success('Credentials decrypted locally in browser');
@@ -332,12 +361,8 @@ export default function SettingsView() {
       const updatedMeta = res.data?.data || {};
       setSettings((prev) => ({
         ...(prev || {}),
-        ...(updatedMeta.paymentProvider ? { paymentProvider: updatedMeta.paymentProvider } : {}),
         ...(updatedMeta.integrationsStatus ? { integrationsStatus: updatedMeta.integrationsStatus } : {}),
       }));
-      if (updatedMeta.paymentProvider) {
-        setBusinessForm((prev) => ({ ...prev, paymentProvider: updatedMeta.paymentProvider }));
-      }
       resetCredentialsVaultState();
       setActiveModal(null);
       toast.success('Encrypted credentials saved to tenant settings');
@@ -448,7 +473,11 @@ export default function SettingsView() {
         bankName: bDetails.bankName ?? '',
         bankAccountNumber: bDetails.bankAccountNumber ?? '',
         ifscCode: bDetails.ifscCode ?? '',
-        paymentProvider: data.paymentProvider ?? 'razorpay',
+      });
+      setThirdPartyConfigForm({
+        paymentProvider: data.thirdPartyConfig?.paymentProvider ?? DEFAULT_THIRD_PARTY_CONFIG.paymentProvider,
+        logisticsProvider: data.thirdPartyConfig?.logisticsProvider ?? DEFAULT_THIRD_PARTY_CONFIG.logisticsProvider,
+        smsProvider: data.thirdPartyConfig?.smsProvider ?? DEFAULT_THIRD_PARTY_CONFIG.smsProvider,
       });
 
       if (data.selectedFrontend) {
@@ -512,7 +541,11 @@ export default function SettingsView() {
         bankName: bDetails.bankName ?? '',
         bankAccountNumber: bDetails.bankAccountNumber ?? '',
         ifscCode: bDetails.ifscCode ?? '',
-        paymentProvider: settings.paymentProvider ?? 'razorpay',
+      });
+      setThirdPartyConfigForm({
+        paymentProvider: settings.thirdPartyConfig?.paymentProvider ?? DEFAULT_THIRD_PARTY_CONFIG.paymentProvider,
+        logisticsProvider: settings.thirdPartyConfig?.logisticsProvider ?? DEFAULT_THIRD_PARTY_CONFIG.logisticsProvider,
+        smsProvider: settings.thirdPartyConfig?.smsProvider ?? DEFAULT_THIRD_PARTY_CONFIG.smsProvider,
       });
       setTrustBadges(Array.isArray(settings.trustBadges) ? settings.trustBadges : []);
       setImageCompression({ ...DEFAULT_UPLOAD_COMPRESSION_SETTINGS, ...(settings.mediaCompression || {}) });
@@ -706,7 +739,6 @@ export default function SettingsView() {
           bankAccountNumber: businessForm.bankAccountNumber,
           ifscCode: businessForm.ifscCode,
         },
-        paymentProvider: businessForm.paymentProvider || 'razorpay',
         certificateImage: {
           url: businessForm.certificateImageUrl,
         },
@@ -1043,6 +1075,35 @@ export default function SettingsView() {
     }
   };
 
+  // Save Third-Party Provider Configuration
+  const handleSaveThirdPartyConfig = async () => {
+    try {
+      setSavingThirdPartyConfig(true);
+      const payload = {
+        thirdPartyConfig: {
+          paymentProvider: thirdPartyConfigForm.paymentProvider || 'razorpay',
+          logisticsProvider: thirdPartyConfigForm.logisticsProvider || 'shiprocket',
+          smsProvider: thirdPartyConfigForm.smsProvider || 'netsms',
+        },
+      };
+      const res = await settingsAPI.update(payload);
+      clearRequestCache('settings:');
+      const updated = res.data?.data || { ...settings, ...payload };
+      setSettings(updated);
+      setThirdPartyConfigForm({
+        paymentProvider: updated.thirdPartyConfig?.paymentProvider || payload.thirdPartyConfig.paymentProvider,
+        logisticsProvider: updated.thirdPartyConfig?.logisticsProvider || payload.thirdPartyConfig.logisticsProvider,
+        smsProvider: updated.thirdPartyConfig?.smsProvider || payload.thirdPartyConfig.smsProvider,
+      });
+      setActiveModal(null);
+      toast.success('Third-party configuration saved');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update third-party configuration');
+    } finally {
+      setSavingThirdPartyConfig(false);
+    }
+  };
+
   const handleOpenModal = (id) => {
     setActiveModal(id);
     if (id === 'theme') {
@@ -1180,6 +1241,32 @@ export default function SettingsView() {
       hasPreview: false,
     },
     {
+      id: 'thirdParty',
+      title: 'Third-Party Configuration',
+      subtitle: 'Configure active payment gateway, logistics courier partner, and SMS notification provider.',
+      icon: HiOutlineCog,
+      badgeText: (() => {
+        const LABELS = {
+          razorpay: 'Razorpay',
+          ccavenue: 'CCAvenue',
+          cashfree: 'Cashfree',
+          phonepe: 'PhonePe',
+          shiprocket: 'Shiprocket',
+          delhivery: 'Delhivery',
+          bluedart: 'Blue Dart',
+          dtdc: 'DTDC',
+          manual: 'Manual',
+          netsms: 'NetSMS',
+          twilio: 'Twilio',
+        };
+        const p = LABELS[thirdPartyConfigForm.paymentProvider] || thirdPartyConfigForm.paymentProvider;
+        const l = LABELS[thirdPartyConfigForm.logisticsProvider] || thirdPartyConfigForm.logisticsProvider;
+        const s = LABELS[thirdPartyConfigForm.smsProvider] || thirdPartyConfigForm.smsProvider;
+        return [p, l, s].filter(Boolean).join(' · ');
+      })(),
+      hasPreview: false,
+    },
+    {
       id: 'credentials',
       title: 'Integrations & Secret Credentials',
       subtitle: 'Store encrypted Cloudflare R2, Payment, Google OAuth, and SMTP email keys per tenant. Unlockable via Admin Secret Key.',
@@ -1194,7 +1281,8 @@ export default function SettingsView() {
         const or = st.ornate?.configured ? 'Ornate: Encrypted' : null;
         const g4 = st.ga4?.configured ? 'GA4: Encrypted' : null;
         const ip = st.ipinfo?.configured ? 'IPinfo: Encrypted' : null;
-        return [r2, rp, cc, go, sm, or, g4, ip].filter(Boolean).join(' · ');
+        const sr = st.shiprocket?.configured ? 'Shiprocket: Encrypted' : null;
+        return [r2, rp, cc, go, sm, or, g4, ip, sr].filter(Boolean).join(' · ');
       })(),
       hasPreview: false,
     },
@@ -1343,7 +1431,7 @@ export default function SettingsView() {
                   : 'max-w-3xl'
                 : activeModal === 'compression' || activeModal === 'brandVision' || activeModal === 'credentials'
                 ? 'max-w-4xl'
-                : activeModal === 'logos' || activeModal === 'footerLinks'
+                : activeModal === 'logos' || activeModal === 'footerLinks' || activeModal === 'thirdParty'
                 ? 'max-w-3xl'
                 : 'max-w-2xl'
             }`}
@@ -1369,6 +1457,7 @@ export default function SettingsView() {
                     {activeModal === 'footerLinks' && 'Footer Section & Links'}
                     {activeModal === 'seasonalEffect' && 'Seasonal & Festive Storefront Effects'}
                     {activeModal === 'brandVision' && 'Homepage Intro & Vision Text'}
+                    {activeModal === 'thirdParty' && 'Third-Party Configuration'}
                     {activeModal === 'credentials' && 'Integrations & Secret Credentials'}
                   </h2>
                   <p className="mt-0.5 text-xs text-stone-500">
@@ -1383,6 +1472,7 @@ export default function SettingsView() {
                     {activeModal === 'footerLinks' && 'Configure footer column headings, Category Lookup display, section visibility toggles, tagline, and navigation links.'}
                     {activeModal === 'seasonalEffect' && 'Enable or disable falling snow, festival effects, petals, or custom animations on your Home page.'}
                     {activeModal === 'brandVision' && 'Customize dynamic homepage title, story description, fonts, colors, sizes, alignment, and rich formatting.'}
+                    {activeModal === 'thirdParty' && 'Select active payment gateway, logistics shipping partner, and SMS gateway for this store.'}
                     {activeModal === 'credentials' && 'Encrypted per-tenant R2 storage, payment gateway, Google OAuth, and SMTP email keys. Decrypted strictly inside the browser.'}
                   </p>
                 </div>
@@ -1533,6 +1623,15 @@ export default function SettingsView() {
                 />
               )}
 
+              {activeModal === 'thirdParty' && (
+                <ThirdPartyConfigModal
+                  thirdPartyConfigForm={thirdPartyConfigForm}
+                  setThirdPartyConfigForm={setThirdPartyConfigForm}
+                  integrationsStatus={settings?.integrationsStatus}
+                  onOpenCredentialsVault={() => handleOpenModal('credentials')}
+                />
+              )}
+
               {activeModal === 'credentials' && (
                 <CredentialsVaultModal
                   unlocked={vaultUnlocked}
@@ -1676,6 +1775,18 @@ export default function SettingsView() {
                   className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
                 >
                   {savingBrandVision ? 'Saving…' : 'Save Intro Settings'}
+                </button>
+              )}
+
+              {activeModal === 'thirdParty' && (
+                <button
+                  type="button"
+                  onClick={handleSaveThirdPartyConfig}
+                  disabled={savingThirdPartyConfig}
+                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {savingThirdPartyConfig ? 'Saving…' : 'Save Configuration'}
                 </button>
               )}
 

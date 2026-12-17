@@ -12,13 +12,9 @@ import {
   HiOutlineMail,
   HiOutlineDatabase,
   HiOutlineChartBar,
+  HiOutlineTruck,
 } from 'react-icons/hi';
 import Dropdown from '../common/Dropdown';
-
-const PAYMENT_PROVIDER_OPTIONS = [
-  { value: 'razorpay', label: 'Razorpay' },
-  { value: 'ccavenue', label: 'CCAvenue' },
-];
 
 const CCAVENUE_ENV_OPTIONS = [
   { value: 'uat', label: 'UAT / Sandbox' },
@@ -67,16 +63,16 @@ function SecretField({ label, value, onChange, placeholder, isSecret = false }) 
 
 function StatusBadge({ label, configured }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
-      <span className="text-xs font-semibold text-stone-700">{label}</span>
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5">
+      <span className="text-xs font-semibold text-stone-700 whitespace-nowrap truncate">{label}</span>
       <span
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
           configured
             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
             : 'bg-stone-100 text-stone-500 border border-stone-200'
         }`}
       >
-        <span className={`h-1.5 w-1.5 rounded-full ${configured ? 'bg-emerald-500' : 'bg-stone-400'}`} />
+        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${configured ? 'bg-emerald-500' : 'bg-stone-400'}`} />
         {configured ? 'Encrypted in DB' : 'Not Configured'}
       </span>
     </div>
@@ -105,6 +101,7 @@ export default function CredentialsVaultModal({
   const ornateStatus = integrationsStatus?.ornate?.configured;
   const ga4Status = integrationsStatus?.ga4?.configured;
   const ipinfoStatus = integrationsStatus?.ipinfo?.configured;
+  const shiprocketStatus = integrationsStatus?.shiprocket?.configured;
   const [revealGaJson, setRevealGaJson] = useState(false);
 
   const updateR2 = (field, value) => {
@@ -167,6 +164,16 @@ export default function CredentialsVaultModal({
     }));
   };
 
+  const updateShiprocket = (field, value) => {
+    setVaultForm((prev) => ({
+      ...prev,
+      shiprocket: {
+        ...prev.shiprocket,
+        [field]: value,
+      },
+    }));
+  };
+
   const updateRazorpay = (field, value) => {
     setVaultForm((prev) => ({
       ...prev,
@@ -205,15 +212,16 @@ export default function CredentialsVaultModal({
               End-to-End Encrypted Tenant Credentials
             </h3>
             <p className="text-[11px] leading-relaxed text-stone-600">
-              Cloudflare R2, Payment Gateway, Google OAuth, Email (SMTP), Ornate ERP, Google Analytics 4, and IPinfo secrets are stored AES-256-GCM encrypted in this tenant&apos;s settings table. API responses never expose decrypted credentials. Enter the Admin Secret Key to unlock and decrypt values locally in your browser.
+              Cloudflare R2, Payment Gateway, Shiprocket Logistics, Google OAuth, Email (SMTP), Ornate ERP, Google Analytics 4, and IPinfo secrets are stored AES-256-GCM encrypted in this tenant&apos;s settings table. API responses never expose decrypted credentials. Enter the Admin Secret Key to unlock and decrypt values locally in your browser.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           <StatusBadge label="Cloudflare R2" configured={r2Status} />
           <StatusBadge label="Razorpay" configured={rpStatus} />
           <StatusBadge label="CCAvenue" configured={ccStatus} />
+          <StatusBadge label="Shiprocket" configured={shiprocketStatus} />
           <StatusBadge label="Google OAuth" configured={goStatus} />
           <StatusBadge label="Email (SMTP)" configured={smtpStatus} />
           <StatusBadge label="Ornate ERP" configured={ornateStatus} />
@@ -282,6 +290,7 @@ export default function CredentialsVaultModal({
   const ornate = vaultForm?.ornate || {};
   const ga4 = vaultForm?.ga4 || {};
   const ipinfo = vaultForm?.ipinfo || {};
+  const shiprocket = vaultForm?.shiprocket || {};
 
   return (
     <div className="space-y-5">
@@ -353,31 +362,14 @@ export default function CredentialsVaultModal({
         </div>
       </div>
 
-      {/* Active Payment Provider & Gateway Credentials */}
+      {/* Payment Gateway Credentials */}
       <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
           <div className="flex items-center gap-2">
             <HiOutlineCreditCard className="h-4 w-4 text-[#7c1d30]" />
             <h3 className="text-xs font-bold text-stone-900">Payment Gateway Credentials</h3>
           </div>
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] font-semibold text-stone-600 shrink-0">Default Provider:</label>
-            <div className="w-36">
-              <Dropdown
-                value={vaultForm?.paymentProvider || 'razorpay'}
-                onChange={(val) =>
-                  setVaultForm((prev) => ({
-                    ...prev,
-                    paymentProvider: val || 'razorpay',
-                  }))
-                }
-                options={PAYMENT_PROVIDER_OPTIONS}
-                portal
-                size="sm"
-                buttonClassName="!h-8 !rounded-lg !text-xs !bg-stone-50"
-              />
-            </div>
-          </div>
+          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
         </div>
 
         {/* Razorpay */}
@@ -623,6 +615,65 @@ export default function CredentialsVaultModal({
             portal
             size="sm"
             buttonClassName="!h-9 !rounded-lg !text-xs"
+          />
+        </div>
+      </div>
+
+      {/* Shiprocket Logistics Section */}
+      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3.5">
+        <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
+          <div className="flex items-center gap-2">
+            <HiOutlineTruck className="h-4 w-4 text-[#7c1d30]" />
+            <h3 className="text-xs font-bold text-stone-900">Shiprocket Logistics Credentials</h3>
+          </div>
+          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <SecretField
+            label="Shiprocket Email"
+            value={shiprocket.email}
+            onChange={(val) => updateShiprocket('email', val)}
+            placeholder="api-user@company.com"
+          />
+          <SecretField
+            label="Shiprocket Password"
+            value={shiprocket.password}
+            onChange={(val) => updateShiprocket('password', val)}
+            placeholder="Shiprocket API Password"
+            isSecret
+          />
+          <SecretField
+            label="Pickup Location Name"
+            value={shiprocket.pickupLocation}
+            onChange={(val) => updateShiprocket('pickupLocation', val)}
+            placeholder="Home"
+          />
+          <SecretField
+            label="Pickup / Warehouse Pincode"
+            value={shiprocket.pickupPincode}
+            onChange={(val) => updateShiprocket('pickupPincode', val)}
+            placeholder="395010"
+          />
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+              Mock Mode
+            </label>
+            <Dropdown
+              value={shiprocket.mockMode || 'false'}
+              onChange={(val) => updateShiprocket('mockMode', val || 'false')}
+              options={AUTO_SYNC_OPTIONS}
+              portal
+              size="sm"
+              buttonClassName="!h-9 !rounded-lg !text-xs"
+            />
+          </div>
+          <SecretField
+            label="Webhook Token"
+            value={shiprocket.webhookToken}
+            onChange={(val) => updateShiprocket('webhookToken', val)}
+            placeholder="Shiprocket Webhook Token"
+            isSecret
           />
         </div>
       </div>

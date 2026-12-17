@@ -2,7 +2,11 @@ import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useState } from 'react';
 import {
   HiOutlineCheckCircle,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
   HiOutlineClock,
+  HiOutlineExternalLink,
+  HiOutlineEye,
   HiOutlineRefresh,
   HiOutlineTrash,
   HiOutlineTruck,
@@ -10,6 +14,8 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import OrderDetailsModal, { getOrderItemThumb } from '../../components/orders/OrderDetailsModal';
+import { openProductPreview } from '../../utils/productPreview';
 import ModuleHeader from '../../components/common/ModuleHeader';
 import StatCards from '../../components/common/StatCards';
 import SearchFilterBar from '../../components/common/SearchFilterBar';
@@ -92,6 +98,12 @@ export default function ReturnsView() {
   });
   const [creating, setCreating] = useState(false);
 
+  // Image Lightbox Preview & Order Details state
+  const [previewImages, setPreviewImages] = useState([]);
+  const [previewImageIdx, setPreviewImageIdx] = useState(-1);
+  const [viewingOrder, setViewingOrder] = useState(null);
+  const [loadingOrderDetails, setLoadingOrderDetails] = useState(false);
+
   const fetchReturns = useCallback(async () => {
     try {
       setLoading(true);
@@ -129,6 +141,50 @@ export default function ReturnsView() {
     setEditStatus(item.status || 'requested');
     setEditRefundStatus(item.refund?.status || 'pending');
     setEditAdminNotes(item.adminNotes || '');
+  };
+
+  const openImagePreview = (imagesList, idx) => {
+    const urls = (Array.isArray(imagesList) ? imagesList : [])
+      .map((img) => (typeof img === 'string' ? img : img?.url))
+      .filter(Boolean);
+    if (urls.length === 0) return;
+    setPreviewImages(urls);
+    setPreviewImageIdx(Math.min(Math.max(0, idx), urls.length - 1));
+  };
+
+  const closeImagePreview = () => {
+    setPreviewImages([]);
+    setPreviewImageIdx(-1);
+  };
+
+  const handleOpenOrderDetails = async (returnItem) => {
+    const orderRef = returnItem?.orderId;
+    const orderId = typeof orderRef === 'object' ? (orderRef?._id || orderRef?.id) : orderRef;
+    if (!orderId) {
+      toast.error('Linked order record not found');
+      return;
+    }
+
+    try {
+      setLoadingOrderDetails(true);
+      const res = await api.get(`/orders/${orderId}`);
+      const fullOrder = res.data?.data || res.data?.order || res.data;
+      if (fullOrder && (fullOrder._id || fullOrder.orderNumber)) {
+        setViewingOrder(fullOrder);
+      } else if (orderRef && typeof orderRef === 'object') {
+        setViewingOrder(orderRef);
+      } else {
+        toast.error('Could not load order details');
+      }
+    } catch (err) {
+      if (orderRef && typeof orderRef === 'object' && orderRef.orderNumber) {
+        setViewingOrder(orderRef);
+      } else {
+        toast.error(err.response?.data?.message || 'Failed to load order details');
+      }
+    } finally {
+      setLoadingOrderDetails(false);
+    }
   };
 
   const handleSaveStatus = async (e) => {
@@ -264,7 +320,7 @@ export default function ReturnsView() {
         placeholder="Search by return #, order #, customer name, phone or AWB..."
         resultCount={totalDocs}
         extraActions={
-          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
             <Dropdown
               value={statusFilter}
               onChange={(val) => {
@@ -273,13 +329,14 @@ export default function ReturnsView() {
               }}
               options={RETURN_STATUS_OPTIONS}
               size="md"
-              buttonClassName="h-[42px] px-3.5 text-xs font-medium bg-white border border-stone-200 rounded-xl shadow-2xs text-stone-700 min-w-[140px]"
+              className="flex-1 sm:flex-none sm:!w-44"
+              buttonClassName="h-[42px] px-3.5 text-xs font-medium bg-white border border-stone-200 rounded-xl shadow-2xs text-stone-700"
             />
             <button
               type="button"
               onClick={handleBulkDelete}
               disabled={selectedIds.length === 0}
-              className={`inline-flex items-center gap-1.5 h-[42px] px-3.5 rounded-xl border text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 h-[42px] px-3.5 rounded-xl border text-xs font-semibold transition-all shrink-0 whitespace-nowrap ${
                 selectedIds.length > 0
                   ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100 cursor-pointer'
                   : 'bg-white border-stone-200 text-stone-400 opacity-70 cursor-not-allowed'
@@ -473,46 +530,203 @@ export default function ReturnsView() {
       {activeReturn &&
         createPortal(
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs" onClick={() => setActiveReturn(null)}>
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-                <div>
+            <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between pb-3 border-b border-stone-100 gap-3">
+                <div className="min-w-0">
                   <h3 className="text-base font-bold text-stone-900">{activeReturn.returnNumber}</h3>
-                  <p className="text-xs text-stone-400">Order {activeReturn.orderNumber}</p>
+                  <p className="text-[11px] text-stone-400 mt-0.5">
+                    {formatDateParts(activeReturn.meta?.createdAt || activeReturn.createdAt).date}
+                  </p>
                 </div>
-                <button type="button" onClick={() => setActiveReturn(null)} className="w-8 h-8 rounded-lg border border-stone-200 flex items-center justify-center text-stone-400 hover:text-stone-700">
-                  <HiOutlineX className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenOrderDetails(activeReturn)}
+                    disabled={loadingOrderDetails}
+                    title="Open full order details"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2d3bd] bg-[#faf5ed] px-2.5 py-1.5 text-xs font-semibold text-[#8b6f4e] hover:bg-[#f3e9d8] transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    <HiOutlineEye className="w-3.5 h-3.5" />
+                    <span>
+                      {loadingOrderDetails
+                        ? 'Loading Order...'
+                        : `Order ${activeReturn.orderNumber || activeReturn.orderId?.orderNumber || ''}`}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveReturn(null)}
+                    className="w-8 h-8 rounded-lg border border-stone-200 flex items-center justify-center text-stone-400 hover:text-stone-700 shrink-0 cursor-pointer"
+                  >
+                    <HiOutlineX className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              <div className="rounded-xl bg-stone-50 border border-stone-200/70 p-3.5 space-y-1.5 text-xs">
-                <p><strong>Customer:</strong> {`${activeReturn.customer?.firstName || ''} ${activeReturn.customer?.lastName || ''}`.trim() || 'Customer'} ({activeReturn.customer?.phone || '—'})</p>
-                <p><strong>Pickup Address:</strong> {[activeReturn.pickupAddress?.addressLine, activeReturn.pickupAddress?.city, activeReturn.pickupAddress?.state, activeReturn.pickupAddress?.postalCode].filter(Boolean).join(', ') || '—'}</p>
-                <p><strong>Reason:</strong> {activeReturn.reason || '—'}</p>
-                <p><strong>Items:</strong> {(activeReturn.items || []).map((it) => `${it.title} x${it.quantity}`).join(', ') || '—'}</p>
-                {Array.isArray(activeReturn.images) && activeReturn.images.length > 0 && (
-                  <div className="pt-2">
-                    <p className="font-semibold text-stone-800 mb-1.5">Customer Uploaded Images:</p>
-                    <div className="flex flex-wrap gap-2">
-                      {activeReturn.images.map((img, idx) => {
-                        const imgUrl = typeof img === 'string' ? img : img?.url;
-                        if (!imgUrl) return null;
-                        return (
-                          <a
-                            key={img?.key || imgUrl || idx}
-                            href={imgUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="h-16 w-16 rounded-lg overflow-hidden border border-stone-200 bg-white hover:opacity-85 transition"
-                            title="Open full image"
-                          >
-                            <img src={imgUrl} alt={`Return photo ${idx + 1}`} className="h-full w-full object-cover" />
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="rounded-xl bg-stone-50 border border-stone-200/70 p-3.5 space-y-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Customer &amp; Return Reason</p>
+                  <p>
+                    <strong>Customer:</strong>{' '}
+                    {`${activeReturn.customer?.firstName || ''} ${activeReturn.customer?.lastName || ''}`.trim() || 'Customer'}{' '}
+                    ({activeReturn.customer?.phone || '—'})
+                  </p>
+                  <p>
+                    <strong>Reason:</strong> {activeReturn.reason || '—'}
+                  </p>
+                  <p>
+                    <strong>Refund Amount:</strong>{' '}
+                    <span className="font-bold text-[#8b6f4e]">
+                      ₹{Number(activeReturn.refund?.amount || 0).toLocaleString('en-IN')}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-stone-50 border border-stone-200/70 p-3.5 space-y-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Pickup Address</p>
+                  <p className="text-stone-700 leading-relaxed">
+                    {[
+                      activeReturn.pickupAddress?.addressLine,
+                      activeReturn.pickupAddress?.city,
+                      activeReturn.pickupAddress?.state,
+                      activeReturn.pickupAddress?.postalCode,
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || '—'}
+                  </p>
+                </div>
               </div>
+
+              {/* Returned Items with Product Image & Details */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                  Returned Items ({(activeReturn.items || []).length})
+                </p>
+                <div className="divide-y divide-stone-100 rounded-xl border border-stone-200/80 bg-white overflow-hidden">
+                  {(activeReturn.items || []).length === 0 ? (
+                    <div className="p-3.5 text-xs text-stone-400">No items attached to this return request.</div>
+                  ) : (
+                    (activeReturn.items || []).map((it, idx) => {
+                      const orderItems = Array.isArray(activeReturn.orderId?.items)
+                        ? activeReturn.orderId.items
+                        : [];
+                      const prodDoc =
+                        it?.productId && typeof it.productId === 'object' ? it.productId : null;
+                      const prodId = String(prodDoc?._id || it?.productId || '').trim();
+                      const matchedOrderItem =
+                        orderItems.find((oi) => {
+                          const oiId = String(oi?.refId?._id || oi?.refId || '').trim();
+                          if (prodId && oiId && oiId === prodId) return true;
+                          return Boolean(it?.sku && oi?.sku && String(oi.sku).trim() === String(it.sku).trim());
+                        }) || null;
+
+                      const refDoc = prodDoc || (matchedOrderItem?.refId && typeof matchedOrderItem.refId === 'object' ? matchedOrderItem.refId : null);
+                      const merged = { ...(matchedOrderItem || {}), ...it, refId: refDoc };
+                      const thumbUrl = getOrderItemThumb(merged);
+                      const sku = it.sku || matchedOrderItem?.sku || refDoc?.basicInfo?.sku || refDoc?.sku || '';
+                      const title = it.title || matchedOrderItem?.title || refDoc?.basicInfo?.title || 'Jewellery Item';
+                      const qty = Number(it.quantity) || 1;
+                      const itemPrice = Number(it.price || matchedOrderItem?.price || 0) * qty;
+                      const selectedMetal = matchedOrderItem?.selectedMetal || '';
+                      const selectedSize = matchedOrderItem?.selectedSize || '';
+                      const previewTarget = refDoc
+                        ? {
+                            ...refDoc,
+                            title: refDoc.basicInfo?.title || title,
+                            slug: refDoc.basicInfo?.slug || refDoc.slug,
+                          }
+                        : {
+                            _id: prodId || matchedOrderItem?.refId || it._id,
+                            title,
+                            sku,
+                          };
+
+                      return (
+                        <div
+                          key={it._id || idx}
+                          onClick={() => openProductPreview(previewTarget)}
+                          title="Open product on storefront"
+                          className="group p-3.5 flex items-center gap-3.5 hover:bg-stone-50/80 transition-colors cursor-pointer"
+                        >
+                          <div className="w-16 h-16 rounded-xl bg-[#faf6f0] border border-stone-200/80 p-1 overflow-hidden flex items-center justify-center shrink-0">
+                            {thumbUrl ? (
+                              <img src={thumbUrl} alt={title} className="w-full h-full object-contain rounded-lg" />
+                            ) : (
+                              <span className="text-lg">💍</span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-stone-900 group-hover:text-[#8b6f4e] group-hover:underline text-xs leading-snug line-clamp-2 transition-colors">
+                              <span>{title}</span>
+                              <HiOutlineExternalLink className="inline-block w-3.5 h-3.5 ml-1.5 -mt-0.5 text-stone-400 group-hover:text-[#8b6f4e]" />
+                            </p>
+                            <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-stone-600 mt-1.5">
+                              {sku && (
+                                <span className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
+                                  SKU: {sku}
+                                </span>
+                              )}
+                              {selectedMetal && (
+                                <span className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
+                                  {selectedMetal}
+                                </span>
+                              )}
+                              {selectedSize && (
+                                <span className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 font-medium border border-stone-200/70">
+                                  Size: {selectedSize}
+                                </span>
+                              )}
+                              <span className="px-2 py-0.5 rounded-md bg-[#faf5ed] text-[#8b6f4e] font-semibold border border-[#e7dac6]">
+                                Qty: {qty}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="block text-[10px] text-stone-400">Item Price</span>
+                            <span className="font-bold text-xs sm:text-sm text-[#8b6f4e] tabular-nums">
+                              ₹{itemPrice.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {Array.isArray(activeReturn.images) && activeReturn.images.length > 0 && (
+                <div className="rounded-xl bg-stone-50 border border-stone-200/70 p-3.5 space-y-2 text-xs">
+                  <p className="font-semibold text-stone-800">Customer Uploaded Images:</p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {activeReturn.images.map((img, idx) => {
+                      const imgUrl = typeof img === 'string' ? img : img?.url;
+                      if (!imgUrl) return null;
+                      return (
+                        <div
+                          key={img?.key || imgUrl || idx}
+                          className="group relative h-20 w-20 rounded-xl overflow-hidden border border-stone-200 bg-white shadow-2xs"
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Return photo ${idx + 1}`}
+                            onClick={() => openImagePreview(activeReturn.images, idx)}
+                            className="h-full w-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-200"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => openImagePreview(activeReturn.images, idx)}
+                            title="Preview image"
+                            className="absolute inset-x-1 bottom-1 inline-flex items-center justify-center gap-1 rounded-md bg-stone-900/80 hover:bg-stone-900 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs transition-colors cursor-pointer"
+                          >
+                            <HiOutlineEye className="w-3 h-3" />
+                            <span>Preview</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <form onSubmit={handleSaveStatus} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -629,6 +843,93 @@ export default function ReturnsView() {
           </div>,
           document.body
         )}
+
+      {/* Customer Return Photo Preview Lightbox */}
+      {previewImageIdx >= 0 && previewImages[previewImageIdx] &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-stone-950/85 backdrop-blur-sm"
+            onClick={closeImagePreview}
+          >
+            <div
+              className="relative max-w-3xl w-full bg-white rounded-2xl border border-stone-200 shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-stone-100 bg-stone-50/80">
+                <div className="flex items-center gap-2 text-xs font-bold text-stone-800">
+                  <span>Customer Return Photo</span>
+                  <span className="rounded-full bg-white border border-stone-200 px-2 py-0.5 text-[11px] font-semibold text-stone-600">
+                    {previewImageIdx + 1} / {previewImages.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={previewImages[previewImageIdx]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100 transition-colors"
+                  >
+                    <HiOutlineExternalLink className="w-3.5 h-3.5" />
+                    <span>Open Original</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={closeImagePreview}
+                    className="w-8 h-8 rounded-lg border border-stone-200 bg-white flex items-center justify-center text-stone-500 hover:text-stone-800 hover:bg-stone-100 cursor-pointer"
+                    aria-label="Close preview"
+                  >
+                    <HiOutlineX className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative bg-stone-900 flex items-center justify-center min-h-[320px] max-h-[75vh] p-4">
+                <img
+                  src={previewImages[previewImageIdx]}
+                  alt={`Return preview ${previewImageIdx + 1}`}
+                  className="max-h-[70vh] w-auto max-w-full object-contain rounded-lg"
+                />
+                {previewImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImageIdx((i) => (i - 1 + previewImages.length) % previewImages.length)
+                      }
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-stone-800 shadow-lg flex items-center justify-center cursor-pointer"
+                      aria-label="Previous photo"
+                    >
+                      <HiOutlineChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewImageIdx((i) => (i + 1) % previewImages.length)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-stone-800 shadow-lg flex items-center justify-center cursor-pointer"
+                      aria-label="Next photo"
+                    >
+                      <HiOutlineChevronRight className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Shared Order Details Modal */}
+      <OrderDetailsModal
+        order={viewingOrder}
+        onClose={() => setViewingOrder(null)}
+        onOrderUpdated={(updatedOrder, shouldRefreshOnly) => {
+          if (!shouldRefreshOnly && updatedOrder) {
+            setViewingOrder(updatedOrder);
+          }
+          fetchReturns();
+        }}
+      />
     </div>
   );
 }

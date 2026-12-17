@@ -270,7 +270,7 @@ export default function BusinessIdentityModal({
             </h3>
           </div>
           <span className="text-[11px] text-stone-400 font-medium">
-            Payout routing &amp; active payment gateway
+            Bank account details for order settlement
           </span>
         </div>
 
@@ -278,7 +278,7 @@ export default function BusinessIdentityModal({
           className={`grid grid-cols-1 gap-3.5 ${
             businessModalSize === 'standard'
               ? 'sm:grid-cols-2'
-              : 'sm:grid-cols-2 lg:grid-cols-4'
+              : 'sm:grid-cols-3'
           }`}
         >
           <div>
@@ -330,20 +330,6 @@ export default function BusinessIdentityModal({
               onChange={(e) => setBusinessForm({ ...businessForm, ifscCode: e.target.value })}
               className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 uppercase focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
             />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-stone-800 mb-1">
-              Online Payment Provider
-            </label>
-            <select
-              value={businessForm.paymentProvider || 'razorpay'}
-              onChange={(e) => setBusinessForm({ ...businessForm, paymentProvider: e.target.value })}
-              className="w-full h-9 px-3 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 font-medium focus:outline-none focus:ring-2 focus:ring-[rgba(var(--theme-primary-rgb,139,111,78),0.2)] focus:border-[var(--theme-primary,#8b6f4e)]"
-            >
-              <option value="razorpay">Razorpay (Cards, UPI, NetBanking)</option>
-              <option value="ccavenue">CCAvenue (Cards, NetBanking, Wallets)</option>
-            </select>
           </div>
         </div>
       </div>

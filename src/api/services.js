@@ -184,7 +184,7 @@ export const currenciesAPI = {
 
 // ─── Logistics (Shiprocket) ───────────────────────
 export const logisticsAPI = {
-  getCourierRates: (orderId) => api.get(`/logistics/rates/${orderId}`),
+  getCourierRates: (orderId) => api.get(`/logistics/rates/${orderId}`, { params: { _t: Date.now() } }),
   createShipment: (orderId, data) => api.post(`/logistics/create-shipment/${orderId}`, data),
   trackOrder: (orderId) => api.get(`/logistics/track/${orderId}`),
 };
