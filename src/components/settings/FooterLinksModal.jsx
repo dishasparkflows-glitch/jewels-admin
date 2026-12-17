@@ -29,7 +29,7 @@ export default function FooterLinksModal({
     <div className="space-y-4">
       {/* Top-Level Mode Switcher: Sections & Toggles vs Navigation Links */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 p-1.5">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'sections', label: 'Sections, Titles & Toggles' },
             { id: 'links', label: 'Column Navigation Links' },

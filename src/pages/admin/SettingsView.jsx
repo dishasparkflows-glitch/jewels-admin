@@ -1273,16 +1273,21 @@ export default function SettingsView() {
       icon: HiOutlineKey,
       badgeText: (() => {
         const st = settings?.integrationsStatus || {};
-        const r2 = st.cloudflareR2?.configured ? 'R2: Encrypted' : 'R2: Not Configured';
-        const rp = st.payment?.razorpay?.configured ? 'Razorpay: Encrypted' : null;
-        const cc = st.payment?.ccavenue?.configured ? 'CCAvenue: Encrypted' : null;
-        const go = st.googleOAuth?.configured ? 'OAuth: Encrypted' : null;
-        const sm = st.smtp?.configured ? 'SMTP: Encrypted' : null;
-        const or = st.ornate?.configured ? 'Ornate: Encrypted' : null;
-        const g4 = st.ga4?.configured ? 'GA4: Encrypted' : null;
-        const ip = st.ipinfo?.configured ? 'IPinfo: Encrypted' : null;
-        const sr = st.shiprocket?.configured ? 'Shiprocket: Encrypted' : null;
-        return [r2, rp, cc, go, sm, or, g4, ip, sr].filter(Boolean).join(' · ');
+        const configuredNames = [
+          st.cloudflareR2?.configured ? 'R2' : null,
+          st.payment?.razorpay?.configured ? 'Razorpay' : null,
+          st.payment?.ccavenue?.configured ? 'CCAvenue' : null,
+          st.googleOAuth?.configured ? 'OAuth' : null,
+          st.smtp?.configured ? 'SMTP' : null,
+          st.ornate?.configured ? 'Ornate' : null,
+          st.ga4?.configured ? 'GA4' : null,
+          st.ipinfo?.configured ? 'IPinfo' : null,
+          st.shiprocket?.configured ? 'Shiprocket' : null,
+        ].filter(Boolean);
+        if (configuredNames.length === 0) return '0/9 configured · Locked';
+        const preview = configuredNames.slice(0, 2).join(', ');
+        const extra = configuredNames.length > 2 ? ` +${configuredNames.length - 2}` : '';
+        return `${configuredNames.length}/9 encrypted · ${preview}${extra}`;
       })(),
       hasPreview: false,
     },
@@ -1335,22 +1340,22 @@ export default function SettingsView() {
       </div>
 
       {/* ─── Setting Boxes Grid ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4">
         {filteredBoxes.map((box) => {
           const Icon = box.icon;
           return (
             <div
               key={box.id}
               onClick={() => (box.route ? navigate(box.route) : handleOpenModal(box.id))}
-              className="group relative flex flex-col justify-between rounded-xl border border-[var(--theme-primary,#8b6f4e)] bg-white p-4 shadow-2xs hover:ring-1 hover:ring-[var(--theme-primary,#8b6f4e)]/40 hover:shadow-md transition-all duration-200 cursor-pointer"
+              className="group relative min-w-0 flex flex-col justify-between rounded-xl border border-[var(--theme-primary,#8b6f4e)] bg-white p-4 shadow-2xs hover:ring-1 hover:ring-[var(--theme-primary,#8b6f4e)]/40 hover:shadow-md transition-all duration-200 cursor-pointer"
             >
-              <div>
+              <div className="min-w-0">
                 {/* Top Row: Icon + Number Badge + Right Chevron */}
-                <div className="flex items-start justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-50 border border-stone-200/80 text-[var(--theme-primary,#8b6f4e)] group-hover:bg-[var(--theme-primary,#8b6f4e)] group-hover:border-[var(--theme-primary,#8b6f4e)] group-hover:text-white transition-all duration-200">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-50 border border-stone-200/80 text-[var(--theme-primary,#8b6f4e)] group-hover:bg-[var(--theme-primary,#8b6f4e)] group-hover:border-[var(--theme-primary,#8b6f4e)] group-hover:text-white transition-all duration-200">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <span className="inline-flex min-w-[22px] h-[22px] px-1.5 items-center justify-center rounded-full border border-stone-200/90 bg-stone-50 text-[11px] font-bold text-stone-600 tabular-nums group-hover:border-[var(--theme-primary,#8b6f4e)]/40 group-hover:text-[var(--theme-primary,#8b6f4e)] transition-colors duration-200">
                       {box.number}
                     </span>
@@ -1360,36 +1365,34 @@ export default function SettingsView() {
                   </div>
                 </div>
 
-                {/* Title & Description */}
+                {/* Title */}
                 <h3 className="mt-3 text-sm font-bold text-stone-900 group-hover:text-[var(--theme-primary,#8b6f4e)] transition-colors">
                   {box.title}
                 </h3>
-                {box.subtitle && (
-                  <p className="mt-1 text-xs text-stone-500 leading-relaxed">
-                    {box.subtitle}
-                  </p>
-                )}
               </div>
 
               {/* Bottom Row: Status Badge or Thumbnail */}
-              <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between">
+              <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2 min-w-0">
                 {box.hasPreview && box.logoUrl ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <img
                       src={getMediaUrl(box.logoUrl)}
                       alt="Logo thumbnail"
-                      className="h-6 max-w-[80px] object-contain rounded bg-stone-50 px-1 border border-stone-100"
+                      className="h-6 max-w-[80px] shrink-0 object-contain rounded bg-stone-50 px-1 border border-stone-100"
                     />
                     <span className="text-[11px] font-semibold text-stone-600 truncate">
                       {box.badgeText}
                     </span>
                   </div>
                 ) : (
-                  <span className="inline-flex items-center rounded-md bg-stone-50 border border-stone-200/80 px-2 py-0.5 text-[11px] font-medium text-stone-700">
-                    {box.badgeText}
+                  <span
+                    title={box.badgeText}
+                    className="inline-flex min-w-0 max-w-full items-center rounded-md bg-stone-50 border border-stone-200/80 px-2 py-0.5 text-[11px] font-medium text-stone-700"
+                  >
+                    <span className="truncate">{box.badgeText}</span>
                   </span>
                 )}
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--theme-primary,#8b6f4e)] opacity-0 group-hover:opacity-100 transition-opacity">
+                <span className="shrink-0 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-[var(--theme-primary,#8b6f4e)] sm:hidden sm:group-hover:inline-flex">
                   {box.route ? 'Open →' : 'Configure →'}
                 </span>
               </div>
@@ -1414,15 +1417,15 @@ export default function SettingsView() {
       {/* ─── POP-UP MODAL ─── */}
       {activeModal && (
         createPortal(<div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-900/40 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/40 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeModal();
           }}
         >
           <div
-            className={`relative flex flex-col w-full my-auto rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden transition-all duration-200 ${
+            className={`relative flex flex-col w-full sm:my-auto max-h-[94dvh] sm:max-h-[90dvh] rounded-t-2xl sm:rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden transition-all duration-200 ${
               activeModal === 'theme'
-                ? 'max-w-5xl lg:max-w-6xl h-[92vh] max-h-[920px]'
+                ? 'max-w-5xl lg:max-w-6xl h-[94dvh] sm:h-[90dvh] max-h-[920px]'
                 : activeModal === 'business'
                 ? businessModalSize === 'full'
                   ? 'max-w-[96vw] sm:max-w-[92vw]'
@@ -1437,15 +1440,15 @@ export default function SettingsView() {
             }`}
           >
             {/* Modal Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-stone-100 bg-[#fdfcfb] shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 border-b border-stone-100 bg-[#fdfcfb] shrink-0">
+              <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                 {activeModal === 'business' && (
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 shadow-2xs">
                     <HiOutlineOfficeBuilding className="h-4.5 w-4.5" />
                   </div>
                 )}
-                <div className="min-w-0">
-                  <h2 className="text-base font-bold text-stone-900 tracking-tight">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm sm:text-base font-bold text-stone-900 tracking-tight">
                     {activeModal === 'logos' && 'Website Logos & Auth Banner'}
                     {activeModal === 'compression' && 'Global Image Compression'}
                     {activeModal === 'trust' && 'Trust Strip Configuration'}
@@ -1460,7 +1463,7 @@ export default function SettingsView() {
                     {activeModal === 'thirdParty' && 'Third-Party Configuration'}
                     {activeModal === 'credentials' && 'Integrations & Secret Credentials'}
                   </h2>
-                  <p className="mt-0.5 text-xs text-stone-500">
+                  <p className="mt-0.5 text-[11px] sm:text-xs text-stone-500">
                     {activeModal === 'logos' && 'Manage your desktop & mobile logos, and the customer login modal banner.'}
                     {activeModal === 'compression' && 'Set automatic image optimization and quality presets.'}
                     {activeModal === 'trust' && 'Manage trust badges shown in the storefront assurance strip.'}
@@ -1514,12 +1517,12 @@ export default function SettingsView() {
 
             {/* Modal Body */}
             <div
-              className={`${
+              className={`flex-1 min-h-0 ${
                 activeModal === 'theme'
-                  ? 'flex-1 min-h-0 overflow-hidden p-0'
+                  ? 'overflow-hidden p-0'
                   : activeModal === 'business'
-                  ? 'p-4 sm:p-5 overflow-y-auto max-h-[calc(88vh-130px)] bg-stone-50/75'
-                  : 'p-5 sm:p-6 overflow-y-auto max-h-[calc(85vh-130px)]'
+                  ? 'p-3.5 sm:p-5 overflow-y-auto bg-stone-50/75'
+                  : 'p-3.5 sm:p-6 overflow-y-auto'
               } space-y-4`}
             >
               {(activeModal === 'logos' || activeModal === 'compression' || activeModal === 'trust' || activeModal === 'socialProof' || activeModal === 'socialMedia' || activeModal === 'otpSettings' || activeModal === 'seasonalEffect') && (
@@ -1649,158 +1652,96 @@ export default function SettingsView() {
             </div>
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-stone-100 bg-stone-50/70 shrink-0">
+            <div className="flex flex-wrap-reverse sm:flex-nowrap items-center justify-end gap-2 sm:gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5 border-t border-stone-100 bg-stone-50/70 shrink-0">
               <button
                 type="button"
                 onClick={closeModal}
-                className="rounded-lg border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 transition-colors"
+                className="flex-1 sm:flex-initial rounded-lg border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 transition-colors cursor-pointer whitespace-nowrap"
               >
                 {activeModal === 'logos' ? 'Close' : 'Cancel'}
               </button>
 
-              {activeModal === 'compression' && (
-                <button
-                  type="button"
-                  onClick={handleSaveImageCompression}
-                  disabled={savingCompression}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingCompression ? 'Saving…' : 'Save Changes'}
-                </button>
-              )}
+              {(() => {
+                const saveAction = {
+                  compression: {
+                    onClick: handleSaveImageCompression,
+                    disabled: savingCompression,
+                    label: savingCompression ? 'Saving…' : 'Save Changes',
+                  },
+                  trust: {
+                    onClick: handleSaveTrustBadges,
+                    disabled: savingTrustBadges,
+                    label: savingTrustBadges ? 'Saving…' : 'Save Changes',
+                  },
+                  business: {
+                    onClick: handleSaveBusiness,
+                    disabled: savingBusiness,
+                    label: savingBusiness ? 'Saving…' : 'Save Changes',
+                  },
+                  theme: {
+                    onClick: handleSaveTheme,
+                    disabled: savingTheme,
+                    label: savingTheme ? 'Saving…' : 'Save Storefront Colors',
+                  },
+                  socialProof: {
+                    onClick: handleSaveSocialProof,
+                    disabled: savingSocialProof,
+                    label: savingSocialProof ? 'Saving…' : 'Save Social Proof Settings',
+                  },
+                  socialMedia: {
+                    onClick: handleSaveSocialMedia,
+                    disabled: savingSocialMedia,
+                    label: savingSocialMedia ? 'Saving…' : 'Save Social Media Links',
+                  },
+                  otpSettings: {
+                    onClick: handleSaveOtpSettings,
+                    disabled: savingOtp,
+                    label: savingOtp ? 'Saving…' : 'Save OTP Settings',
+                  },
+                  footerLinks: {
+                    onClick: handleSaveFooterLinks,
+                    disabled: savingFooterLinks,
+                    label: savingFooterLinks ? 'Saving…' : 'Save Footer Settings',
+                  },
+                  seasonalEffect: {
+                    onClick: handleSaveSeasonalEffect,
+                    disabled: savingSeasonalEffect,
+                    label: savingSeasonalEffect ? 'Saving…' : 'Save Effect Settings',
+                  },
+                  brandVision: {
+                    onClick: handleSaveBrandVision,
+                    disabled: savingBrandVision,
+                    label: savingBrandVision ? 'Saving…' : 'Save Intro Settings',
+                  },
+                  thirdParty: {
+                    onClick: handleSaveThirdPartyConfig,
+                    disabled: savingThirdPartyConfig,
+                    label: savingThirdPartyConfig ? 'Saving…' : 'Save Configuration',
+                  },
+                  ...(vaultUnlocked
+                    ? {
+                        credentials: {
+                          onClick: handleSaveCredentialsVault,
+                          disabled: savingCredentials,
+                          label: savingCredentials ? 'Encrypting & Saving…' : 'Encrypt & Save Credentials',
+                        },
+                      }
+                    : {}),
+                }[activeModal];
 
-              {activeModal === 'trust' && (
-                <button
-                  type="button"
-                  onClick={handleSaveTrustBadges}
-                  disabled={savingTrustBadges}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingTrustBadges ? 'Saving…' : 'Save Changes'}
-                </button>
-              )}
-
-              {activeModal === 'business' && (
-                <button
-                  type="button"
-                  onClick={handleSaveBusiness}
-                  disabled={savingBusiness}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingBusiness ? 'Saving…' : 'Save Changes'}
-                </button>
-              )}
-
-              {activeModal === 'theme' && (
-                <button
-                  type="button"
-                  onClick={handleSaveTheme}
-                  disabled={savingTheme}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingTheme ? 'Saving…' : 'Save Storefront Colors'}
-                </button>
-              )}
-
-              {activeModal === 'socialProof' && (
-                <button
-                  type="button"
-                  onClick={handleSaveSocialProof}
-                  disabled={savingSocialProof}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingSocialProof ? 'Saving…' : 'Save Social Proof Settings'}
-                </button>
-              )}
-
-              {activeModal === 'socialMedia' && (
-                <button
-                  type="button"
-                  onClick={handleSaveSocialMedia}
-                  disabled={savingSocialMedia}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingSocialMedia ? 'Saving…' : 'Save Social Media Links'}
-                </button>
-              )}
-
-              {activeModal === 'otpSettings' && (
-                <button
-                  type="button"
-                  onClick={handleSaveOtpSettings}
-                  disabled={savingOtp}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingOtp ? 'Saving…' : 'Save OTP Settings'}
-                </button>
-              )}
-
-              {activeModal === 'footerLinks' && (
-                <button
-                  type="button"
-                  onClick={handleSaveFooterLinks}
-                  disabled={savingFooterLinks}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingFooterLinks ? 'Saving…' : 'Save Footer Settings'}
-                </button>
-              )}
-
-              {activeModal === 'seasonalEffect' && (
-                <button
-                  type="button"
-                  onClick={handleSaveSeasonalEffect}
-                  disabled={savingSeasonalEffect}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingSeasonalEffect ? 'Saving…' : 'Save Effect Settings'}
-                </button>
-              )}
-
-              {activeModal === 'brandVision' && (
-                <button
-                  type="button"
-                  onClick={handleSaveBrandVision}
-                  disabled={savingBrandVision}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingBrandVision ? 'Saving…' : 'Save Intro Settings'}
-                </button>
-              )}
-
-              {activeModal === 'thirdParty' && (
-                <button
-                  type="button"
-                  onClick={handleSaveThirdPartyConfig}
-                  disabled={savingThirdPartyConfig}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingThirdPartyConfig ? 'Saving…' : 'Save Configuration'}
-                </button>
-              )}
-
-              {activeModal === 'credentials' && vaultUnlocked && (
-                <button
-                  type="button"
-                  onClick={handleSaveCredentialsVault}
-                  disabled={savingCredentials}
-                  style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {savingCredentials ? 'Encrypting & Saving…' : 'Encrypt & Save Credentials'}
-                </button>
-              )}
+                if (!saveAction) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={saveAction.onClick}
+                    disabled={saveAction.disabled}
+                    style={{ backgroundColor: currentTheme?.primary || 'var(--theme-primary, #8b6f4e)' }}
+                    className="flex-1 sm:flex-initial rounded-lg px-5 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer whitespace-nowrap"
+                  >
+                    {saveAction.label}
+                  </button>
+                );
+              })()}
             </div>
           </div>
         </div>, document.body)

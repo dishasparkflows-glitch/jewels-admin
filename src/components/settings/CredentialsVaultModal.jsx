@@ -271,7 +271,7 @@ export default function CredentialsVaultModal({
               type="button"
               onClick={onUnlock}
               disabled={unlocking || !adminSecret.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#7c1d30] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#7c1d30] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
             >
               <HiOutlineLockOpen className="h-4 w-4" />
               {unlocking ? 'Decrypting Vault…' : 'Unlock & Decrypt Locally'}
@@ -311,10 +311,10 @@ export default function CredentialsVaultModal({
       </div>
 
       {/* Cloudflare R2 Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2">
-            <HiOutlineCloud className="h-4 w-4 text-[#7c1d30]" />
+      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <HiOutlineCloud className="h-4 w-4 text-[#7c1d30] shrink-0" />
             <h3 className="text-xs font-bold text-stone-900">Cloudflare R2 Storage</h3>
           </div>
           <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
@@ -451,10 +451,10 @@ export default function CredentialsVaultModal({
       </div>
 
       {/* Google OAuth Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2">
-            <HiOutlineGlobeAlt className="h-4 w-4 text-[#7c1d30]" />
+      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <HiOutlineGlobeAlt className="h-4 w-4 text-[#7c1d30] shrink-0" />
             <h3 className="text-xs font-bold text-stone-900">Google OAuth Credentials</h3>
           </div>
           <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
@@ -484,10 +484,10 @@ export default function CredentialsVaultModal({
       </div>
 
       {/* Email (SMTP) Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2">
-            <HiOutlineMail className="h-4 w-4 text-[#7c1d30]" />
+      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <HiOutlineMail className="h-4 w-4 text-[#7c1d30] shrink-0" />
             <h3 className="text-xs font-bold text-stone-900">Email (SMTP NodeMailer) Credentials</h3>
           </div>
           <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
@@ -535,10 +535,10 @@ export default function CredentialsVaultModal({
       </div>
 
       {/* Ornate ERP Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2">
-            <HiOutlineDatabase className="h-4 w-4 text-[#7c1d30]" />
+      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <HiOutlineDatabase className="h-4 w-4 text-[#7c1d30] shrink-0" />
             <h3 className="text-xs font-bold text-stone-900">Ornate ERP Integration</h3>
           </div>
           <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
@@ -620,10 +620,10 @@ export default function CredentialsVaultModal({
       </div>
 
       {/* Shiprocket Logistics Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2">
-            <HiOutlineTruck className="h-4 w-4 text-[#7c1d30]" />
+      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <HiOutlineTruck className="h-4 w-4 text-[#7c1d30] shrink-0" />
             <h3 className="text-xs font-bold text-stone-900">Shiprocket Logistics Credentials</h3>
           </div>
           <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
@@ -679,10 +679,10 @@ export default function CredentialsVaultModal({
       </div>
 
       {/* Google Analytics 4 & IPinfo Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2">
-            <HiOutlineChartBar className="h-4 w-4 text-[#7c1d30]" />
+      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <HiOutlineChartBar className="h-4 w-4 text-[#7c1d30] shrink-0" />
             <h3 className="text-xs font-bold text-stone-900">Google Analytics 4 &amp; IPinfo Geo</h3>
           </div>
           <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>

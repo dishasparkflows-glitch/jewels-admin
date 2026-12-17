@@ -130,26 +130,26 @@ export default function ThemeColorsModal({
           {/* Top Bar Preview */}
           <div
             style={{ backgroundColor: themeColors.topBarBgColor, color: themeColors.topBarTextColor }}
-            className="px-3 py-1 flex items-center justify-between transition-colors"
+            className="px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 transition-colors"
           >
-            <span className="flex items-center gap-1 font-medium text-[10px]">
+            <span className="flex items-center gap-1 font-medium text-[10px] whitespace-nowrap">
               <span>🎥</span> Virtual Appointment
             </span>
             <span className="truncate max-w-[200px] text-[10px]">BIS Hallmarked & Certified Jewellery</span>
-            <span className="text-[10px]">+91 84600-91955</span>
+            <span className="text-[10px] whitespace-nowrap">+91 84600-91955</span>
           </div>
 
           {/* Main Header Preview */}
           <div
             style={{ backgroundColor: themeColors.headerBgColor, color: themeColors.headerTextColor }}
-            className="px-3 py-2 flex items-center justify-between transition-colors border-t border-black/10"
+            className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 transition-colors border-t border-black/10"
           >
-            <span className="font-serif font-bold tracking-widest text-xs uppercase">{companyName}</span>
-            <span className="text-[10px] opacity-75">Search jewellery, diamonds...</span>
+            <span className="font-serif font-bold tracking-widest text-xs uppercase truncate">{companyName}</span>
+            <span className="hidden sm:inline text-[10px] opacity-75 truncate">Search jewellery, diamonds...</span>
             <button
               type="button"
               style={{ backgroundColor: themeColors.topBarBgColor, color: themeColors.topBarTextColor }}
-              className="px-2.5 py-1 rounded-md text-[10px] font-semibold"
+              className="px-2.5 py-1 rounded-md text-[10px] font-semibold shrink-0"
             >
               Explore
             </button>
@@ -158,7 +158,7 @@ export default function ThemeColorsModal({
           {/* Category Nav Bar Preview */}
           <div
             style={{ backgroundColor: themeColors.navBgColor, color: themeColors.navTextColor }}
-            className="px-3 py-1.5 flex items-center justify-center gap-4 text-[10px] font-medium uppercase tracking-wider border-t border-black/10 transition-colors"
+            className="px-3 py-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] font-medium uppercase tracking-wider border-t border-black/10 transition-colors"
           >
             <span>RINGS</span>
             <span>EARRINGS</span>
@@ -169,9 +169,9 @@ export default function ThemeColorsModal({
           {/* Mega Menu Dropdown Preview */}
           <div
             style={{ backgroundColor: themeColors.megaMenuBgColor, color: themeColors.megaMenuTextColor }}
-            className="px-3.5 py-2.5 flex items-center justify-between gap-4 border-t border-black/10 transition-colors"
+            className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-t border-black/10 transition-colors"
           >
-            <div className="space-y-0.5 text-left">
+            <div className="space-y-0.5 text-left min-w-0">
               <div className="text-[9px] font-bold uppercase tracking-wider opacity-65">COLLECTION</div>
               <div className="text-[10px] opacity-90">Discover our exclusive collection of handcrafted jewellery.</div>
               <div className="text-[9.5px] font-bold uppercase tracking-widest underline">EXPLORE ALL</div>
@@ -182,7 +182,7 @@ export default function ThemeColorsModal({
           {/* Coupon Banner Strip Preview */}
           <div
             style={{ backgroundColor: themeColors.couponBgColor, color: themeColors.couponTextColor }}
-            className="px-3 py-1.5 flex items-center justify-center gap-1.5 transition-colors border-t border-b border-black/10"
+            className="px-3 py-1.5 flex items-center justify-center gap-1.5 text-center transition-colors border-t border-b border-black/10"
           >
             <span className="font-medium text-[10px] tracking-wide">
               🏷️ USE CODE &apos;FLAT500&apos; GET 500 RS OFF
@@ -192,7 +192,7 @@ export default function ThemeColorsModal({
           {/* Footer Preview */}
           <div
             style={{ backgroundColor: themeColors.footerBgColor, color: themeColors.footerTextColor }}
-            className="px-3 py-2 flex items-center justify-between transition-colors"
+            className="px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 transition-colors"
           >
             <span className="font-serif font-semibold text-[10px] uppercase">{companyName} FINE JEWELLERY</span>
             <span className="text-[9px] opacity-75">© {new Date().getFullYear()} {companyName}. All rights reserved.</span>

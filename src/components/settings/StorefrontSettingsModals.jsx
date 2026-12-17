@@ -648,9 +648,9 @@ export default function StorefrontSettingsModals({
       <div className="space-y-4">
         <div className="rounded-xl border border-stone-200/90 bg-stone-50/60 p-4 space-y-4">
           {/* Item 1: Registration OTP */}
-          <div className="flex items-start justify-between gap-4 p-4 rounded-xl border border-stone-200 bg-white shadow-2xs">
-            <div className="space-y-1 pr-2">
-              <div className="flex items-center gap-2">
+          <div className="flex items-start justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl border border-stone-200 bg-white shadow-2xs">
+            <div className="space-y-1 min-w-0 flex-1 pr-1 sm:pr-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <label className="text-sm font-bold text-stone-900 cursor-pointer">
                   Customer Registration OTP Verification
                 </label>
@@ -694,9 +694,9 @@ export default function StorefrontSettingsModals({
           </div>
 
           {/* Item 2: Order Checkout OTP */}
-          <div className="flex items-start justify-between gap-4 p-4 rounded-xl border border-stone-200 bg-white shadow-2xs">
-            <div className="space-y-1 pr-2">
-              <div className="flex items-center gap-2">
+          <div className="flex items-start justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl border border-stone-200 bg-white shadow-2xs">
+            <div className="space-y-1 min-w-0 flex-1 pr-1 sm:pr-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <label className="text-sm font-bold text-stone-900 cursor-pointer">
                   Order Checkout OTP Verification
                 </label>
@@ -754,8 +754,8 @@ export default function StorefrontSettingsModals({
     return (
       <div className="space-y-4">
         {/* Master Toggle */}
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-stone-200 bg-[#fbfaf8] p-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 sm:gap-4 rounded-xl border border-stone-200 bg-[#fbfaf8] p-3.5 sm:p-4">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-stone-900">Enable Storefront Effect</p>
             <p className="mt-0.5 text-[11px] text-stone-500">
               Turn falling snow, festival effects, petals, or custom particles ON or OFF on the Home page only.
@@ -771,7 +771,7 @@ export default function StorefrontSettingsModals({
 
         {/* Effect Type Selector */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <label className="block text-xs font-bold text-stone-800">
               Select Festival or Seasonal Style
             </label>
@@ -788,7 +788,7 @@ export default function StorefrontSettingsModals({
               Loading seasonal effect presets...
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[250px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-[250px] overflow-y-auto pr-1">
               {seasonalEffectPresets.map((opt) => {
                 const active = seasonalEffectForm.type === opt.key;
                 const tint = opt.defaultColor || '#8b77f2';
