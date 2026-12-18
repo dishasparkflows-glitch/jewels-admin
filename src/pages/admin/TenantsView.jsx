@@ -45,7 +45,7 @@ function extractDatabaseName(url = '') {
   if (match?.[1]) return match[1];
   const hostMatch = withoutQuery.match(/^mongodb(?:\+srv)?:\/\/(?:[^@]+@)?([^/]+)$/i);
   if (hostMatch?.[1]) return hostMatch[1];
-  return 'â€”';
+  return '—';
 }
 
 function slugifyDbName(name = '') {
@@ -382,8 +382,8 @@ export default function TenantsView() {
     setIsModulePickerOpen(false);
     if (missingCount > 0) {
       toast(
-        `${missingCount} linked dependency module${missingCount > 1 ? 's' : ''} not selected â€” some dropdowns may appear empty.`,
-        { icon: 'âš ï¸' }
+        `${missingCount} linked dependency module${missingCount > 1 ? 's' : ''} not selected — some dropdowns may appear empty.`,
+        { icon: '⚠️' }
       );
     }
   };
@@ -821,7 +821,7 @@ export default function TenantsView() {
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-stone-900 text-xs truncate">{tenant.name}</p>
-                      <p className="text-[10px] text-stone-400 truncate">#{srNo} Â· {allowed.length} modules</p>
+                      <p className="text-[10px] text-stone-400 truncate">#{srNo} · {allowed.length} modules</p>
                     </div>
                   </div>
                   <div onClick={(e) => e.stopPropagation()} className="shrink-0">
@@ -833,7 +833,7 @@ export default function TenantsView() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100 text-[11px]" onClick={(e) => e.stopPropagation()}>
-                  <span className="text-stone-500 truncate">{tenant.websiteUrl || tenant.domain || 'â€”'}</span>
+                  <span className="text-stone-500 truncate">{tenant.websiteUrl || tenant.domain || '—'}</span>
                   <ToggleSwitch
                     checked={tenant.status !== 'inactive'}
                     onChange={() => handleToggleStatus(tenant)}
@@ -1029,13 +1029,13 @@ export default function TenantsView() {
         />
       </div>
 
-      {/* â”€â”€â”€ Add / Edit Tenant Modal â”€â”€â”€ */}
+      {/* ─── Add / Edit Tenant Modal ─── */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => {
           if (!isModulePickerOpen) setIsModalOpen(false);
         }}
-        title={editingTenant ? `Edit Tenant â€” ${editingTenant.name}` : 'Add Tenant'}
+        title={editingTenant ? `Edit Tenant — ${editingTenant.name}` : 'Add Tenant'}
         subtitle="Configure client details, cluster database name, and select accessible modules."
         maxWidth="max-w-2xl"
         footer={
@@ -1254,7 +1254,7 @@ export default function TenantsView() {
         </form>
       </Modal>
 
-      {/* â”€â”€â”€ Connected Dependency Details Popup â”€â”€â”€ */}
+      {/* ─── Connected Dependency Details Popup ─── */}
       <Modal
         isOpen={isDependencyDetailsOpen}
         onClose={() => setIsDependencyDetailsOpen(false)}
@@ -1338,7 +1338,7 @@ export default function TenantsView() {
         </div>
       </Modal>
 
-      {/* â”€â”€â”€ Module Access Permissions Popup â”€â”€â”€ */}
+      {/* ─── Module Access Permissions Popup ─── */}
       <Modal
         isOpen={isModulePickerOpen}
         onClose={() => setIsModulePickerOpen(false)}
@@ -1462,7 +1462,7 @@ export default function TenantsView() {
                         </span>
                       ))}{' '}
                       {item.missingDeps.length > 1 ? 'are' : 'is'} used in{' '}
-                      <span className="font-bold text-stone-900">{item.sourceTitle}</span> â€” give permission so dropdowns work.
+                      <span className="font-bold text-stone-900">{item.sourceTitle}</span> — give permission so dropdowns work.
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1 shrink-0">
@@ -1627,7 +1627,7 @@ export default function TenantsView() {
         </div>
       </Modal>
 
-      {/* â”€â”€â”€ View tenant Modal â”€â”€â”€ */}
+      {/* ─── View tenant Modal ─── */}
       <Modal
         isOpen={Boolean(viewingTenant)}
         onClose={() => setviewingTenant(null)}
@@ -1727,11 +1727,11 @@ export default function TenantsView() {
         )}
       </Modal>
 
-      {/* â”€â”€â”€ Seed Categories & Master Data Modal â”€â”€â”€ */}
+      {/* ─── Seed Categories & Master Data Modal ─── */}
       <Modal
         isOpen={Boolean(seedModalTenant)}
         onClose={() => !seedingTenantId && setseedModalTenant(null)}
-        title={`Seed Categories & Master Data${seedModalTenant ? ` â€” ${seedModalTenant.name}` : ''}`}
+        title={`Seed Categories & Master Data${seedModalTenant ? ` — ${seedModalTenant.name}` : ''}`}
         subtitle="Preview records from our central database and select master tables to seed into this tenant's database."
         maxWidth="max-w-5xl"
         footer={
@@ -1741,7 +1741,7 @@ export default function TenantsView() {
               {seedPreview?.tables?.length || 0} tables selected
               {seedPreview ? (
                 <>
-                  {' Â· '}Central Total:{' '}
+                  {' · '}Central Total:{' '}
                   <strong className="text-stone-800">{seedPreview.totalCentralRecords}</strong> records
                 </>
               ) : null}
@@ -1894,7 +1894,7 @@ export default function TenantsView() {
                               <td className="py-2 px-3 text-center text-stone-400">{idx + 1}</td>
                               <td className="py-2 px-3 font-medium text-stone-800">{row.primary}</td>
                               <td className="py-2 px-3 font-mono text-[11px] text-stone-500">
-                                {row.secondary || 'â€”'}
+                                {row.secondary || '—'}
                               </td>
                               <td className="py-2 px-3 text-right">
                                 <span
