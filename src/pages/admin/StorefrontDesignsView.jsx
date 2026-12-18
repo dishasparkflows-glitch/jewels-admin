@@ -41,7 +41,7 @@ function isDarkHexColor(hex = '') {
 const StorefrontDesignsView = () => {
   const confirm = useConfirm();
   const [frontends, setFrontends] = useState([]);
-  const [selectedFrontend, setSelectedFrontend] = useState('frontend-a');
+  const [selectedFrontendId, setSelectedFrontendId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activatingKey, setActivatingKey] = useState('');
   const [togglingId, setTogglingId] = useState('');
@@ -74,8 +74,10 @@ const StorefrontDesignsView = () => {
       ]);
       const items = designsRes?.data?.data;
       setFrontends(Array.isArray(items) ? items : []);
-      if (settingsData?.selectedFrontend) {
-        setSelectedFrontend(settingsData.selectedFrontend);
+      const savedRef = settingsData?.selectedFrontendId;
+      const savedId = typeof savedRef === 'object' ? savedRef?._id : savedRef;
+      if (savedId) {
+        setSelectedFrontendId(savedId);
       }
     } catch (err) {
       console.error('Failed to load storefront designs:', err);
@@ -90,8 +92,8 @@ const StorefrontDesignsView = () => {
   }, [fetchDesignsAndSetting]);
 
   const activeFrontendDoc = useMemo(
-    () => frontends.find((f) => f.key === selectedFrontend) || null,
-    [frontends, selectedFrontend]
+    () => frontends.find((f) => String(f._id) === String(selectedFrontendId)) || null,
+    [frontends, selectedFrontendId]
   );
 
   const openCreateModal = () => {
@@ -127,7 +129,7 @@ const StorefrontDesignsView = () => {
     const cleanKey = form.key.trim().toLowerCase();
     const cleanName = form.name.trim();
     if (!cleanKey) {
-      toast.error('Please enter a Frontend Key (e.g. frontend-c)');
+      toast.error('Please enter a Frontend Key (e.g. frontend-b)');
       return;
     }
     if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$/.test(cleanKey)) {
@@ -173,7 +175,7 @@ const StorefrontDesignsView = () => {
 
   const handleToggleStatus = async (tpl) => {
     if (togglingId) return;
-    if (selectedFrontend === tpl.key && tpl.status === 'active') {
+    if (String(selectedFrontendId) === String(tpl._id) && tpl.status === 'active') {
       toast.error('Cannot deactivate the currently live storefront design');
       return;
     }
@@ -194,7 +196,7 @@ const StorefrontDesignsView = () => {
   };
 
   const handleDeleteDesign = async (tpl) => {
-    if (selectedFrontend === tpl.key) {
+    if (String(selectedFrontendId) === String(tpl._id)) {
       toast.error('Switch to another storefront design before deleting the live design');
       return;
     }
@@ -217,15 +219,15 @@ const StorefrontDesignsView = () => {
   };
 
   const handleActivateDesign = async (tpl) => {
-    if (activatingKey || selectedFrontend === tpl.key) return;
+    if (activatingKey || String(selectedFrontendId) === String(tpl._id)) return;
     if (tpl.status === 'inactive') {
       toast.error('Activate this design before setting it live on the storefront');
       return;
     }
     setActivatingKey(tpl.key);
     try {
-      await settingsAPI.update({ selectedFrontend: tpl.key });
-      setSelectedFrontend(tpl.key);
+      await settingsAPI.update({ selectedFrontendId: tpl._id });
+      setSelectedFrontendId(tpl._id);
       clearRequestCache('settings:main');
       toast.success(`Storefront switched to ${tpl.name}`);
     } catch (err) {
@@ -249,7 +251,7 @@ const StorefrontDesignsView = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Live: {activeFrontendDoc?.name || selectedFrontend}
+              Live: {activeFrontendDoc?.name || 'Default'}
             </span>
             <a
               href={storefrontBaseUrl}
@@ -297,7 +299,7 @@ const StorefrontDesignsView = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {frontends.map((tpl) => {
-            const isActive = selectedFrontend === tpl.key;
+            const isActive = String(selectedFrontendId) === String(tpl._id);
             const isActivating = activatingKey === tpl.key;
             const isDarkPreview = isDarkHexColor(tpl.previewBg);
             const isDesignEnabled = tpl.status !== 'inactive';
@@ -510,7 +512,7 @@ const StorefrontDesignsView = () => {
                 type="text"
                 value={form.key}
                 onChange={(e) => setForm((p) => ({ ...p, key: e.target.value.toLowerCase() }))}
-                placeholder="e.g. frontend-c"
+                placeholder="e.g. frontend-b"
                 className="w-full h-10 px-3 rounded-xl border border-stone-200 bg-white font-mono text-xs font-semibold text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
               />
               <p className="text-[10.5px] text-stone-400">

@@ -8,7 +8,6 @@ import {
   HiOutlineUser,
   HiOutlineVideoCamera,
 } from 'react-icons/hi';
-import { isIndigoFrontendKey } from './settingsConstants';
 
 const SAMPLE_CATEGORIES = ['Rings', 'Necklaces', 'Earrings', 'Bracelets'];
 const SAMPLE_PRODUCTS = [
@@ -25,7 +24,7 @@ export default function FrontendHomePreview({
 }) {
   const [showMegaMenu, setShowMegaMenu] = useState(false);
   const [viewportMode, setViewportMode] = useState('desktop');
-  const isIndigoLayout = isIndigoFrontendKey(selectedFrontend);
+  const isIndigoLayout = selectedFrontend === 'frontend-b';
   const brand = String(companyName || 'NEIRAH').trim() || 'NEIRAH';
 
   return (

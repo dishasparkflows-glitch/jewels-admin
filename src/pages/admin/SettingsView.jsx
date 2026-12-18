@@ -59,7 +59,6 @@ export default function SettingsView() {
   const [activeModal, setActiveModal] = useState(null);
 
   // Storefront Theme state
-  const [selectedFrontend, setSelectedFrontend] = useState('frontend-a');
   const [selectedFrontendId, setSelectedFrontendId] = useState(null);
   const [frontendsList, setFrontendsList] = useState([]);
   const [frontendConfigs, setFrontendConfigs] = useState([]);
@@ -485,12 +484,12 @@ export default function SettingsView() {
         smsProvider: data.thirdPartyConfig?.smsProvider ?? DEFAULT_THIRD_PARTY_CONFIG.smsProvider,
       });
 
-      if (data.selectedFrontend) {
-        setSelectedFrontend(data.selectedFrontend);
-      }
-      setSelectedFrontendId(
-        data.selectedFrontendId || data.themeColors?.frontendId || null
-      );
+      const loadedFrontendRef = data.selectedFrontendId || data.themeColors?.frontendId || null;
+      const loadedFrontendId =
+        typeof loadedFrontendRef === 'object' ? loadedFrontendRef?._id : loadedFrontendRef;
+      const loadedFrontendKey =
+        (typeof loadedFrontendRef === 'object' ? loadedFrontendRef?.key : '') || 'frontend-a';
+      setSelectedFrontendId(loadedFrontendId || null);
       setFrontendConfigs(Array.isArray(data.frontendConfigs) ? data.frontendConfigs : []);
       if (data.currentThemeId) {
         const themeId = typeof data.currentThemeId === 'object' ? data.currentThemeId._id : data.currentThemeId;
@@ -498,7 +497,7 @@ export default function SettingsView() {
         setSelectedThemeId(themeId || '');
         if (themeName) setSelectedThemeName(themeName);
       }
-      setThemeColors(normalizeThemeColors(data.themeColors, data.selectedFrontend || 'frontend-a'));
+      setThemeColors(normalizeThemeColors(data.themeColors, loadedFrontendKey));
     } catch (err) {
       console.error('Failed to load settings:', err);
       toast.error('Failed to load system settings');
@@ -571,9 +570,14 @@ export default function SettingsView() {
       setImageCompression({ ...DEFAULT_UPLOAD_COMPRESSION_SETTINGS, ...(settings.mediaCompression || {}) });
       const initialThemeId = typeof settings.currentThemeId === 'object' ? settings.currentThemeId?._id : settings.currentThemeId;
       setSelectedThemeId(initialThemeId || '');
-      const savedFrontendKey = settings.selectedFrontend || 'frontend-a';
-      setSelectedFrontend(savedFrontendKey);
-      setSelectedFrontendId(settings.selectedFrontendId || settings.themeColors?.frontendId || null);
+      const savedFrontendRef = settings.selectedFrontendId || settings.themeColors?.frontendId || null;
+      const savedFrontendId =
+        typeof savedFrontendRef === 'object' ? savedFrontendRef?._id : savedFrontendRef;
+      const savedFrontendKey =
+        (typeof savedFrontendRef === 'object' ? savedFrontendRef?.key : '') ||
+        frontendsList.find((f) => String(f._id) === String(savedFrontendId))?.key ||
+        'frontend-a';
+      setSelectedFrontendId(savedFrontendId || null);
       setFrontendConfigs(Array.isArray(settings.frontendConfigs) ? settings.frontendConfigs : []);
       setThemeColors(normalizeThemeColors(settings.themeColors, savedFrontendKey));
       if (settings.featureFlags) {
@@ -803,9 +807,16 @@ export default function SettingsView() {
     }
   };
 
+  const activeFrontendObj =
+    frontendsList.find((f) => String(f._id) === String(selectedFrontendId)) ||
+    frontendsList[0] ||
+    null;
+  const activeFrontendKey =
+    activeFrontendObj?.key || settings?.selectedFrontendId?.key || 'frontend-a';
+
   // Reset Storefront Header, Nav, Mega Menu & Footer Colors to Defaults
   const handleResetHeaderFooterDefaults = () => {
-    setThemeColors(getFrontendDefaultColors(selectedFrontend));
+    setThemeColors(getFrontendDefaultColors(activeFrontendKey));
     toast.success('Storefront home & header colors reset to selected frontend defaults');
   };
 
@@ -813,37 +824,41 @@ export default function SettingsView() {
   const handleSaveTheme = async () => {
     try {
       setSavingTheme(true);
-      const frontendKey = selectedFrontend || 'frontend-a';
-      const matchedFrontend = frontendsList.find((f) => f.key === frontendKey);
-      const resolvedFrontendId = selectedFrontendId || matchedFrontend?._id || null;
+      const resolvedFrontendId = selectedFrontendId || activeFrontendObj?._id || null;
       const activeThemeEntry = {
         frontendId: resolvedFrontendId,
-        frontendKey,
         ...themeColors,
       };
       const existingConfigs = Array.isArray(frontendConfigs) ? [...frontendConfigs] : [];
-      const matchIdx = existingConfigs.findIndex((cfg) =>
-        resolvedFrontendId && cfg?.frontendId
-          ? String(cfg.frontendId) === String(resolvedFrontendId)
-          : cfg?.frontendKey === frontendKey
-      );
+      const matchIdx = resolvedFrontendId
+        ? existingConfigs.findIndex((cfg) => {
+            const cfgId = typeof cfg?.frontendId === 'object' ? cfg.frontendId?._id : cfg?.frontendId;
+            return String(cfgId) === String(resolvedFrontendId);
+          })
+        : -1;
       if (matchIdx >= 0) {
         existingConfigs[matchIdx] = { ...existingConfigs[matchIdx], ...activeThemeEntry };
-      } else {
+      } else if (resolvedFrontendId) {
         existingConfigs.push(activeThemeEntry);
       }
 
       const payload = {
-        selectedFrontend: frontendKey,
         selectedFrontendId: resolvedFrontendId,
         themeColors: activeThemeEntry,
-        frontendConfigs: existingConfigs,
+        frontendConfigs: existingConfigs.map((cfg) => ({
+          ...cfg,
+          frontendId: typeof cfg?.frontendId === 'object' ? cfg.frontendId?._id : cfg?.frontendId,
+        })),
       };
       if (selectedThemeId) payload.currentThemeId = selectedThemeId;
       const res = await settingsAPI.update(payload);
       const updated = res.data?.data || {};
       setSettings(updated);
-      setSelectedFrontendId(updated.selectedFrontendId || resolvedFrontendId);
+      const updatedId =
+        typeof updated.selectedFrontendId === 'object'
+          ? updated.selectedFrontendId?._id
+          : updated.selectedFrontendId;
+      setSelectedFrontendId(updatedId || resolvedFrontendId);
       if (Array.isArray(updated.frontendConfigs)) {
         setFrontendConfigs(updated.frontendConfigs);
       }
@@ -1189,7 +1204,7 @@ export default function SettingsView() {
       title: 'Storefront Theme & Colors',
       subtitle: '',
       icon: HiOutlineColorSwatch,
-      badgeText: `${frontendsList.find((f) => f.key === selectedFrontend)?.name || selectedFrontend || 'Storefront'}${
+      badgeText: `${activeFrontendObj?.name || settings?.selectedFrontendId?.name || 'Storefront'}${
         selectedThemeName ? ` · ${selectedThemeName}` : ''
       }`,
       hasPreview: false,
@@ -1631,8 +1646,7 @@ export default function SettingsView() {
 
               {activeModal === 'theme' && (
                 <ThemeColorsModal
-                  selectedFrontend={selectedFrontend}
-                  setSelectedFrontend={setSelectedFrontend}
+                  selectedFrontend={activeFrontendKey}
                   selectedFrontendId={selectedFrontendId}
                   setSelectedFrontendId={setSelectedFrontendId}
                   frontendsList={frontendsList}

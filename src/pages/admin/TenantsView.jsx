@@ -19,7 +19,7 @@ import {
   HiOutlineExternalLink,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
-import { tenantsAPI, frontendsAPI } from '../../api/services';
+import { tenantsAPI, frontendsAPI, themesAPI } from '../../api/services';
 import { VITE_FRONT_URL } from '../../config/env';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -33,6 +33,7 @@ import Pagination from '../../components/common/Pagination';
 import Modal from '../../components/common/Modal';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import MobileGridList from '../../components/common/MobileGridList';
+import Dropdown from '../../components/common/Dropdown';
 import usePagination from '../../hooks/usePagination';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { getFirstAllowedPath } from '../../utils/moduleAccess';
@@ -165,6 +166,8 @@ export default function TenantsView() {
   const [formDbName, setFormDbName] = useState('');
   const [dbNameManuallyEdited, setDbNameManuallyEdited] = useState(false);
   const [formSelectedFrontend, setFormSelectedFrontend] = useState('frontend-a');
+  const [themesList, setThemesList] = useState([]);
+  const [formThemeId, setFormThemeId] = useState('');
   const [formStatus, setFormStatus] = useState('active');
   const [formAllowedModules, setFormAllowedModules] = useState([]);
   const [isModulePickerOpen, setIsModulePickerOpen] = useState(false);
@@ -174,9 +177,10 @@ export default function TenantsView() {
 
   const fetchModules = useCallback(async () => {
     try {
-      const [modRes, feRes] = await Promise.all([
+      const [modRes, feRes, thRes] = await Promise.all([
         tenantsAPI.getModules(),
         frontendsAPI.getAll({ status: 'active' }).catch(() => null),
+        themesAPI.getAll({ status: 'active' }).catch(() => null),
       ]);
       const data = modRes.data?.data || {};
       const mods = Array.isArray(data.modules) ? data.modules : [];
@@ -188,6 +192,10 @@ export default function TenantsView() {
       const feList = feRes?.data?.data;
       if (Array.isArray(feList)) {
         setFrontendsList(feList);
+      }
+      const thList = thRes?.data?.data?.items || thRes?.data?.data;
+      if (Array.isArray(thList)) {
+        setThemesList(thList);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load modules from database');
@@ -309,6 +317,7 @@ export default function TenantsView() {
     setFormDbName('');
     setDbNameManuallyEdited(false);
     setFormSelectedFrontend('frontend-a');
+    setFormThemeId('');
     setFormStatus('active');
     setFormAllowedModules(systemModules.map((m) => m.id));
     setModuleSearch('');
@@ -325,6 +334,7 @@ export default function TenantsView() {
     setFormDbName(tenant.databaseName || extractDatabaseName(tenant.databaseUrl));
     setDbNameManuallyEdited(true);
     setFormSelectedFrontend(tenant.selectedFrontend?.key || tenant.selectedFrontend || 'frontend-a');
+    setFormThemeId(tenant.themeId?._id || tenant.themeId || '');
     setFormStatus(tenant.status || 'active');
     setFormAllowedModules(Array.isArray(tenant.allowedModules) ? [...tenant.allowedModules] : []);
     setModuleSearch('');
@@ -414,6 +424,7 @@ export default function TenantsView() {
         websiteUrl: formWebsiteUrl.trim(),
         ...(editingTenant?._id ? {} : { db_name: cleanDbName }),
         selectedFrontend: formSelectedFrontend || 'frontend-a',
+        themeId: formThemeId || null,
         status: formStatus,
         allowedModules: formAllowedModules,
       };
@@ -596,7 +607,7 @@ export default function TenantsView() {
 
   const FRONTEND_DEV_PORTS = {
     'frontend-a': '5173',
-    'frontend-c': '5176',
+    'frontend-b': '5176',
   };
 
   const isUrlReachable = async (originUrl, timeoutMs = 600) => {
@@ -1195,6 +1206,26 @@ export default function TenantsView() {
                   })
                 )}
               </div>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                Storefront Theme
+              </label>
+              <Dropdown
+                value={formThemeId}
+                onChange={(val) => setFormThemeId(val)}
+                placeholder="Select Theme (Optional)"
+                options={[
+                  { value: '', label: 'Default / Unassigned' },
+                  ...themesList.map((t) => ({
+                    value: t._id,
+                    label: t.name || t.title || t.key || t._id,
+                  })),
+                ]}
+                buttonClassName="w-full h-10 px-3.5 rounded-xl border border-stone-200 text-xs font-medium text-stone-800 bg-white shadow-2xs hover:border-[#8b6f4e]"
+                menuClassName="z-[90]"
+              />
             </div>
           </div>
 

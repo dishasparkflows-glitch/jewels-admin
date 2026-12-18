@@ -19,9 +19,10 @@ import {
 const areColorMapsEqual = (a = {}, b = {}) =>
   Object.keys(b).every((k) => String(a[k] || '').toLowerCase() === String(b[k] || '').toLowerCase());
 
+const extractFrontendId = (val) => (typeof val === 'object' && val?._id ? val._id : val || null);
+
 export default function ThemeColorsModal({
   selectedFrontend,
-  setSelectedFrontend,
   selectedFrontendId,
   setSelectedFrontendId,
   frontendsList = [],
@@ -37,12 +38,15 @@ export default function ThemeColorsModal({
   settings,
   onManageThemes,
 }) {
-  // Always start on Step 1 (Frontend Selection) so the modal stays clean until a frontend is picked
   const [step, setStep] = useState('select'); // 'select' | 'customize'
   const [colorTab, setColorTab] = useState('home'); // 'home' | 'chrome'
 
-  const activeFrontendObj = frontendsList.find((tpl) => tpl.key === selectedFrontend) || null;
-  const activeDefaults = getFrontendDefaultColors(selectedFrontend);
+  const activeFrontendObj =
+    frontendsList.find((tpl) => String(tpl._id) === String(selectedFrontendId)) ||
+    frontendsList.find((tpl) => tpl.key === selectedFrontend) ||
+    null;
+  const activeKey = activeFrontendObj?.key || selectedFrontend || 'frontend-a';
+  const activeDefaults = getFrontendDefaultColors(activeKey);
   const homeColorSections = THEME_COLOR_SECTIONS.filter((sec) => sec.group === 'home');
   const chromeColorSections = THEME_COLOR_SECTIONS.filter((sec) => sec.group !== 'home');
   const visibleSections = colorTab === 'home' ? homeColorSections : chromeColorSections;
@@ -50,35 +54,31 @@ export default function ThemeColorsModal({
   const previewBase = VITE_FRONT_URL || 'http://localhost:5173';
 
   const handleSelectFrontendCard = (tpl) => {
-    const nextKey = tpl?.key || 'frontend-a';
     const nextId = tpl?._id || null;
-    const prevKey = selectedFrontend || 'frontend-a';
-    const prevId =
-      selectedFrontendId || frontendsList.find((f) => f.key === prevKey)?._id || null;
+    const nextKey = tpl?.key || 'frontend-a';
+    const prevId = extractFrontendId(selectedFrontendId) || activeFrontendObj?._id || null;
 
-    // Stash any edits for the previous frontend before switching
+    // Stash current edits under previous frontendId before switching
     const updatedConfigs = Array.isArray(frontendConfigs) ? [...frontendConfigs] : [];
-    const prevEntry = { frontendId: prevId, frontendKey: prevKey, ...themeColors };
-    const prevIdx = updatedConfigs.findIndex((cfg) =>
-      prevId && cfg?.frontendId
-        ? String(cfg.frontendId) === String(prevId)
-        : cfg?.frontendKey === prevKey
-    );
-    if (prevIdx >= 0) {
-      updatedConfigs[prevIdx] = { ...updatedConfigs[prevIdx], ...prevEntry };
-    } else if (prevId || prevKey) {
-      updatedConfigs.push(prevEntry);
+    if (prevId) {
+      const prevEntry = { frontendId: prevId, ...themeColors };
+      const prevIdx = updatedConfigs.findIndex(
+        (cfg) => String(extractFrontendId(cfg?.frontendId)) === String(prevId)
+      );
+      if (prevIdx >= 0) {
+        updatedConfigs[prevIdx] = { ...updatedConfigs[prevIdx], ...prevEntry };
+      } else {
+        updatedConfigs.push(prevEntry);
+      }
+      setFrontendConfigs?.(updatedConfigs);
     }
-    setFrontendConfigs?.(updatedConfigs);
 
-    // Load per-frontend saved config if present in frontendConfigs; otherwise use frontend defaults
-    const savedForTarget = updatedConfigs.find((cfg) =>
-      nextId && cfg?.frontendId
-        ? String(cfg.frontendId) === String(nextId)
-        : cfg?.frontendKey === nextKey
-    );
+    const savedForTarget = nextId
+      ? updatedConfigs.find(
+          (cfg) => String(extractFrontendId(cfg?.frontendId)) === String(nextId)
+        )
+      : null;
 
-    setSelectedFrontend(nextKey);
     setSelectedFrontendId?.(nextId);
     setThemeColors(
       savedForTarget
@@ -165,7 +165,7 @@ export default function ThemeColorsModal({
           <span className="text-stone-400">→</span>
           <button
             type="button"
-            disabled={!selectedFrontend}
+            disabled={!selectedFrontendId && !activeKey}
             onClick={() => setStep('customize')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
               step === 'customize'
@@ -182,7 +182,7 @@ export default function ThemeColorsModal({
           </button>
         </div>
 
-        {step === 'select' && selectedFrontend && (
+        {step === 'select' && (selectedFrontendId || activeKey) && (
           <button
             type="button"
             onClick={() => setStep('customize')}
@@ -202,6 +202,9 @@ export default function ThemeColorsModal({
               <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
                 Choose a Frontend Design
               </h4>
+              <p className="text-[11px] text-stone-500 mt-0.5">
+                Click any storefront design below to open its Home Page UI preview and customize dynamic colors.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -211,7 +214,9 @@ export default function ThemeColorsModal({
                 </p>
               ) : (
                 frontendsList.map((tpl) => {
-                  const isSelected = selectedFrontend === tpl.key;
+                  const isSelected = selectedFrontendId
+                    ? String(extractFrontendId(selectedFrontendId)) === String(tpl._id)
+                    : activeKey === tpl.key;
                   return (
                     <div
                       key={tpl._id || tpl.key}
@@ -320,7 +325,6 @@ export default function ThemeColorsModal({
       {/* ── STEP 2: Customize Selected Frontend Home UI & Dynamic Colors ── */}
       {step === 'customize' && (
         <div className="rounded-2xl border border-stone-200/80 bg-stone-50/50 p-4 space-y-4">
-          {/* Header Bar with Back to Step 1 + Reset */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
@@ -337,15 +341,18 @@ export default function ThemeColorsModal({
                     {activeFrontendObj?.name || 'Storefront'} — Home UI &amp; Dynamic Colors
                   </h4>
                   <span className="rounded bg-white border border-stone-200 px-1.5 py-0.5 font-mono text-[10px] text-stone-600">
-                    {selectedFrontend || 'frontend-a'}
+                    {activeKey}
                   </span>
                 </div>
+                <p className="text-[11px] text-stone-500 mt-0.5 truncate">
+                  Preview home sections live on the left and adjust colors on the right.
+                </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <a
-                href={`${previewBase}?previewFrontend=${selectedFrontend || 'frontend-a'}`}
+                href={`${previewBase}?previewFrontend=${activeKey}`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 rounded-lg shadow-2xs transition"
@@ -365,7 +372,6 @@ export default function ThemeColorsModal({
             </div>
           </div>
 
-          {/* Quick Dynamic Color Presets */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-stone-500 mr-1">
               <HiOutlineSparkles className="w-3.5 h-3.5 text-[#8b6f4e]" />
@@ -400,17 +406,14 @@ export default function ThemeColorsModal({
             })}
           </div>
 
-          {/* Side-by-Side Workspace: Live Home UI Preview + Clean Tabbed Color Controls */}
           <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_1fr] gap-4 items-start">
-            {/* Left: Live Home UI Preview */}
             <FrontendHomePreview
-              selectedFrontend={selectedFrontend}
+              selectedFrontend={activeKey}
               frontendLabel={activeFrontendObj?.name}
               themeColors={themeColors}
               companyName={companyName}
             />
 
-            {/* Right: Tabbed Color Controls */}
             <div className="space-y-3">
               <div className="grid grid-cols-2 rounded-xl border border-stone-200 bg-white p-1">
                 <button

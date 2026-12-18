@@ -92,7 +92,7 @@ export const FRONTEND_A_DEFAULT_COLORS = {
   sectionTextColor: '#29251f',
 };
 
-export const FRONTEND_C_DEFAULT_COLORS = {
+export const FRONTEND_B_DEFAULT_COLORS = {
   topBarBgColor: '#2c2c54',
   topBarTextColor: '#f2f0fa',
   headerBgColor: '#ffffff',
@@ -115,41 +115,17 @@ export const FRONTEND_C_DEFAULT_COLORS = {
 
 export const DEFAULT_HEADER_FOOTER_COLORS = FRONTEND_A_DEFAULT_COLORS;
 
-export const isIndigoFrontendKey = (frontendKey = '') => {
-  const k = String(frontendKey || '').trim().toLowerCase();
-  return k === 'frontend-c' || k.includes('indigo');
+export const FRONTEND_DEFAULT_COLORS = {
+  'frontend-a': FRONTEND_A_DEFAULT_COLORS,
+  'frontend-b': FRONTEND_B_DEFAULT_COLORS,
 };
 
-export const getFrontendDefaultColors = (frontendKey = 'frontend-a') =>
-  isIndigoFrontendKey(frontendKey) ? { ...FRONTEND_C_DEFAULT_COLORS } : { ...FRONTEND_A_DEFAULT_COLORS };
-
-export const isLegacyUntouchedThemeColors = (colors = {}) => {
-  if (!colors || typeof colors !== 'object') return true;
-  if (colors.homeBgColor || colors.primaryAccentBgColor || colors.sectionBgColor) return false;
-  const legacyKeys = [
-    'topBarBgColor',
-    'topBarTextColor',
-    'headerBgColor',
-    'headerTextColor',
-    'navBgColor',
-    'navTextColor',
-    'megaMenuBgColor',
-    'megaMenuTextColor',
-    'couponBgColor',
-    'couponTextColor',
-    'footerBgColor',
-    'footerTextColor',
-  ];
-  return legacyKeys.every(
-    (k) => !colors[k] || String(colors[k]).toLowerCase() === FRONTEND_A_DEFAULT_COLORS[k]
-  );
-};
+export const getFrontendDefaultColors = (frontendKey = 'frontend-a') => ({
+  ...(FRONTEND_DEFAULT_COLORS[frontendKey] || FRONTEND_A_DEFAULT_COLORS),
+});
 
 export const normalizeThemeColors = (colors = {}, frontendKey = 'frontend-a') => {
   const defaults = getFrontendDefaultColors(frontendKey);
-  if (isIndigoFrontendKey(frontendKey) && isLegacyUntouchedThemeColors(colors)) {
-    return { ...defaults };
-  }
   return Object.fromEntries(
     Object.entries(defaults).map(([key, fallback]) => [key, colors?.[key] || fallback])
   );
@@ -161,7 +137,7 @@ export const COLOR_PALETTE_PRESETS = [
     label: 'Midnight Indigo & Ivory',
     swatch: '#2c2c54',
     accent: '#faf9f9',
-    colors: FRONTEND_C_DEFAULT_COLORS,
+    colors: FRONTEND_B_DEFAULT_COLORS,
   },
   {
     id: 'warm-gold',
