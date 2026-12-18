@@ -243,6 +243,18 @@ export default function SettingsView() {
     ipinfo: {
       token: '',
     },
+    redis: {
+      url: '',
+    },
+    whatsapp: {
+      apiUrl: '',
+      apiKey: '',
+      token: '',
+      instanceId: '',
+      phoneNumber: '',
+      phoneNumberId: '',
+      wabaId: '',
+    },
     shiprocket: {
       email: '',
       password: '',
@@ -320,6 +332,14 @@ export default function SettingsView() {
         ipinfo: {
           ...EMPTY_VAULT_FORM.ipinfo,
           ...(decrypted?.ipinfo || {}),
+        },
+        redis: {
+          ...EMPTY_VAULT_FORM.redis,
+          ...(decrypted?.redis || {}),
+        },
+        whatsapp: {
+          ...EMPTY_VAULT_FORM.whatsapp,
+          ...(decrypted?.whatsapp || {}),
         },
         shiprocket: {
           ...EMPTY_VAULT_FORM.shiprocket,
@@ -1654,7 +1674,7 @@ export default function SettingsView() {
               {activeModal === 'theme' && (
                 <ThemeColorsModal
                   selectedFrontend={activeFrontendKey}
-                  frontendId={frontendId}
+                  selectedFrontendId={frontendId}
                   setSelectedFrontendId={setSelectedFrontendId}
                   frontendsList={frontendsList}
                   frontendConfigs={frontendConfigs}

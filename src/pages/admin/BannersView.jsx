@@ -322,7 +322,6 @@ export default function BannersView() {
       if (statusFilter !== 'all') {
         if (statusFilter === 'published' || statusFilter === 'active') params.status = 'active';
         else if (statusFilter === 'draft' || statusFilter === 'inactive') params.status = 'inactive';
-        else if (statusFilter === 'scheduled') params.status = 'scheduled';
       }
       if (deviceFilter !== 'all') {
         params.platform = deviceFilter;

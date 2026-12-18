@@ -61,13 +61,3 @@ export function downloadCsv(headersOrRecords, rows, filename) {
 
   downloadBlob(csvLines.join('\n'), filename, 'text/csv;charset=utf-8;');
 }
-
-/**
- * Serialize data as pretty-printed JSON and trigger a browser download.
- *
- * @param {*} data - JSON-serializable data
- * @param {string} filename - Target .json filename
- */
-export function downloadJson(data, filename) {
-  downloadBlob(JSON.stringify(data, null, 2), filename, 'application/json');
-}

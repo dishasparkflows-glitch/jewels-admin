@@ -15,17 +15,6 @@ export const getFrontBaseUrl = () => {
   return 'http://localhost:5173';
 };
 
-export const getProductPreviewUrl = (product) => {
-  if (!product) return null;
-  const slug =
-    product?.basicInfo?.slug ||
-    product?.slug ||
-    slugify(product?.basicInfo?.title || product?.title);
-
-  if (!slug) return null;
-  return `${getFrontBaseUrl()}/product/${encodeURIComponent(slug)}`;
-};
-
 export const openProductPreview = async (product) => {
   if (!product) return false;
 
@@ -57,24 +46,6 @@ export const openProductPreview = async (product) => {
     return true;
   }
   return false;
-};
-
-export const getDiamondPreviewUrl = (diamond) => {
-  if (!diamond) return null;
-  const target =
-    typeof diamond === 'object'
-      ? diamond?.basicInfo?.slug ||
-        diamond?.slug ||
-        slugify(diamond?.basicInfo?.title || diamond?.title) ||
-        diamond?.basicInfo?.sku ||
-        diamond?.sku ||
-        diamond?.stockNumber ||
-        diamond?._id ||
-        diamond?.id
-      : diamond;
-
-  if (!target) return null;
-  return `${getFrontBaseUrl()}/product/${encodeURIComponent(target)}`;
 };
 
 export const openDiamondPreview = (diamond) => openProductPreview(diamond);

@@ -104,19 +104,6 @@ export function formatBytes(bytes, decimals = 1) {
 }
 
 /**
- * Format integer numbers with Indian comma separation (e.g. 1,50,000)
- * @param {number|string} val
- * @param {string} [fallback='0']
- * @returns {string}
- */
-export function formatNumber(val, fallback = '0') {
-  if (val === null || val === undefined || val === '') return fallback;
-  const num = Number(val);
-  if (Number.isNaN(num)) return fallback;
-  return new Intl.NumberFormat('en-IN').format(num);
-}
-
-/**
  * Convert arbitrary text into a clean URL-safe lowercase slug.
  * @param {string} text
  * @returns {string}

@@ -42,7 +42,7 @@ function SecretField({ label, value, onChange, placeholder, isSecret = false }) 
           placeholder={placeholder}
           autoComplete={isSecret ? 'new-password' : 'off'}
           spellCheck={false}
-          className={`w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:border-[#7c1d30] focus:outline-none ${
+          className={`w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:border-[var(--theme-primary,#8b6f4e)] focus:outline-none ${
             isSecret ? 'pr-9 font-mono' : ''
           }`}
         />
@@ -75,6 +75,53 @@ function StatusBadge({ label, configured }) {
         <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${configured ? 'bg-emerald-500' : 'bg-stone-400'}`} />
         {configured ? 'Encrypted in DB' : 'Not Configured'}
       </span>
+    </div>
+  );
+}
+
+function CredentialSection({ icon: Icon, title, children }) {
+  return (
+    <div
+      style={{ borderColor: 'var(--theme-primary-border, #ede2d2)' }}
+      className="overflow-hidden rounded-xl border bg-white shadow-2xs"
+    >
+      <div
+        style={{
+          backgroundColor: 'var(--theme-primary-light, #faf6f0)',
+          borderColor: 'var(--theme-primary-border, #ede2d2)',
+        }}
+        className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          {Icon && (
+            <span
+              style={{
+                borderColor: 'var(--theme-primary-border, #ede2d2)',
+                color: 'var(--theme-primary, #8b6f4e)',
+              }}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border bg-white"
+            >
+              <Icon className="h-3.5 w-3.5" />
+            </span>
+          )}
+          <h3
+            style={{ color: 'var(--theme-primary, #8b6f4e)' }}
+            className="text-xs font-bold tracking-wide truncate"
+          >
+            {title}
+          </h3>
+        </div>
+        <span
+          style={{
+            borderColor: 'var(--theme-primary-border, #ede2d2)',
+            color: 'var(--theme-primary, #8b6f4e)',
+          }}
+          className="rounded-full border bg-white px-2.5 py-0.5 text-[10px] font-semibold whitespace-nowrap"
+        >
+          Encrypted per-tenant in Setting table
+        </span>
+      </div>
+      <div className="p-3.5 sm:p-4 space-y-3.5">{children}</div>
     </div>
   );
 }
@@ -164,6 +211,26 @@ export default function CredentialsVaultModal({
     }));
   };
 
+  const updateRedis = (field, value) => {
+    setVaultForm((prev) => ({
+      ...prev,
+      redis: {
+        ...prev.redis,
+        [field]: value,
+      },
+    }));
+  };
+
+  const updateWhatsapp = (field, value) => {
+    setVaultForm((prev) => ({
+      ...prev,
+      whatsapp: {
+        ...prev.whatsapp,
+        [field]: value,
+      },
+    }));
+  };
+
   const updateShiprocket = (field, value) => {
     setVaultForm((prev) => ({
       ...prev,
@@ -248,7 +315,7 @@ export default function CredentialsVaultModal({
               }}
               placeholder="Enter admin secret key"
               autoComplete="new-password"
-              className="w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 pr-10 text-xs font-mono text-stone-900 placeholder:text-stone-400 focus:border-[#7c1d30] focus:outline-none"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 pr-10 text-xs font-mono text-stone-900 placeholder:text-stone-400 focus:border-[var(--theme-primary,#8b6f4e)] focus:outline-none"
             />
             <button
               type="button"
@@ -271,7 +338,8 @@ export default function CredentialsVaultModal({
               type="button"
               onClick={onUnlock}
               disabled={unlocking || !adminSecret.trim()}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#7c1d30] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
+              style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white shadow-xs hover:brightness-95 disabled:opacity-50 transition-all cursor-pointer"
             >
               <HiOutlineLockOpen className="h-4 w-4" />
               {unlocking ? 'Decrypting Vault…' : 'Unlock & Decrypt Locally'}
@@ -311,15 +379,7 @@ export default function CredentialsVaultModal({
       </div>
 
       {/* Cloudflare R2 Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <HiOutlineCloud className="h-4 w-4 text-[#7c1d30] shrink-0" />
-            <h3 className="text-xs font-bold text-stone-900">Cloudflare R2 Storage</h3>
-          </div>
-          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
-        </div>
-
+      <CredentialSection icon={HiOutlineCloud} title="Cloudflare R2 Storage">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <SecretField
             label="Account ID"
@@ -360,18 +420,10 @@ export default function CredentialsVaultModal({
             placeholder="https://<accountId>.r2.cloudflarestorage.com"
           />
         </div>
-      </div>
+      </CredentialSection>
 
       {/* Payment Gateway Credentials */}
-      <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2">
-            <HiOutlineCreditCard className="h-4 w-4 text-[#7c1d30]" />
-            <h3 className="text-xs font-bold text-stone-900">Payment Gateway Credentials</h3>
-          </div>
-          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
-        </div>
-
+      <CredentialSection icon={HiOutlineCreditCard} title="Payment Gateway Credentials">
         {/* Razorpay */}
         <div className="rounded-lg border border-stone-100 bg-stone-50/70 p-3 space-y-2.5">
           <div className="text-[11px] font-bold uppercase tracking-wider text-stone-600">
@@ -448,18 +500,10 @@ export default function CredentialsVaultModal({
             placeholder="https://secure.ccavenue.com/transaction/transaction.do?command=initiateTransaction"
           />
         </div>
-      </div>
+      </CredentialSection>
 
       {/* Google OAuth Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <HiOutlineGlobeAlt className="h-4 w-4 text-[#7c1d30] shrink-0" />
-            <h3 className="text-xs font-bold text-stone-900">Google OAuth Credentials</h3>
-          </div>
-          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
-        </div>
-
+      <CredentialSection icon={HiOutlineGlobeAlt} title="Google OAuth Credentials">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <SecretField
             label="Google Client ID"
@@ -481,18 +525,10 @@ export default function CredentialsVaultModal({
           onChange={(val) => updateGoogleOAuth('callbackUrl', val)}
           placeholder="https://yourdomain.com/auth/google_callback"
         />
-      </div>
+      </CredentialSection>
 
       {/* Email (SMTP) Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <HiOutlineMail className="h-4 w-4 text-[#7c1d30] shrink-0" />
-            <h3 className="text-xs font-bold text-stone-900">Email (SMTP NodeMailer) Credentials</h3>
-          </div>
-          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
-        </div>
-
+      <CredentialSection icon={HiOutlineMail} title="Email (SMTP NodeMailer) Credentials">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <SecretField
             label="SMTP Host"
@@ -532,18 +568,10 @@ export default function CredentialsVaultModal({
             placeholder="Store <store@gmail.com>"
           />
         </div>
-      </div>
+      </CredentialSection>
 
       {/* Ornate ERP Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <HiOutlineDatabase className="h-4 w-4 text-[#7c1d30] shrink-0" />
-            <h3 className="text-xs font-bold text-stone-900">Ornate ERP Integration</h3>
-          </div>
-          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
-        </div>
-
+      <CredentialSection icon={HiOutlineDatabase} title="Ornate ERP Integration">
         <SecretField
           label="API Base URL"
           value={ornate.baseUrl}
@@ -617,18 +645,10 @@ export default function CredentialsVaultModal({
             buttonClassName="!h-9 !rounded-lg !text-xs"
           />
         </div>
-      </div>
+      </CredentialSection>
 
       {/* Shiprocket Logistics Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <HiOutlineTruck className="h-4 w-4 text-[#7c1d30] shrink-0" />
-            <h3 className="text-xs font-bold text-stone-900">Shiprocket Logistics Credentials</h3>
-          </div>
-          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
-        </div>
-
+      <CredentialSection icon={HiOutlineTruck} title="Shiprocket Logistics Credentials">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <SecretField
             label="Shiprocket Email"
@@ -676,18 +696,10 @@ export default function CredentialsVaultModal({
             isSecret
           />
         </div>
-      </div>
+      </CredentialSection>
 
       {/* Google Analytics 4 & IPinfo Section */}
-      <div className="rounded-xl border border-stone-200 bg-white p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <HiOutlineChartBar className="h-4 w-4 text-[#7c1d30] shrink-0" />
-            <h3 className="text-xs font-bold text-stone-900">Google Analytics 4 &amp; IPinfo Geo</h3>
-          </div>
-          <span className="text-[10px] text-stone-400">Encrypted per-tenant in Setting table</span>
-        </div>
-
+      <CredentialSection icon={HiOutlineChartBar} title="Google Analytics 4, Redis & IPinfo Geo">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <SecretField
             label="GA4 Property ID"
@@ -702,6 +714,65 @@ export default function CredentialsVaultModal({
             placeholder="IPinfo API token"
             isSecret
           />
+          <SecretField
+            label="Redis URL"
+            value={vaultForm.redis?.url || ''}
+            onChange={(val) => updateRedis('url', val)}
+            placeholder="redis://127.0.0.1:6379"
+            isSecret
+          />
+        </div>
+
+        <div className="pt-2 border-t border-stone-200/70 space-y-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+            WhatsApp Connect (ConnectWhats)
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <SecretField
+              label="API URL"
+              value={vaultForm.whatsapp?.apiUrl || ''}
+              onChange={(val) => updateWhatsapp('apiUrl', val)}
+              placeholder="https://app.connectwhats.com"
+            />
+            <SecretField
+              label="Instance ID"
+              value={vaultForm.whatsapp?.instanceId || ''}
+              onChange={(val) => updateWhatsapp('instanceId', val)}
+              placeholder="Instance ID"
+            />
+            <SecretField
+              label="Phone Number"
+              value={vaultForm.whatsapp?.phoneNumber || ''}
+              onChange={(val) => updateWhatsapp('phoneNumber', val)}
+              placeholder="+91..."
+            />
+            <SecretField
+              label="Phone Number ID"
+              value={vaultForm.whatsapp?.phoneNumberId || ''}
+              onChange={(val) => updateWhatsapp('phoneNumberId', val)}
+              placeholder="Phone Number ID"
+            />
+            <SecretField
+              label="WABA ID"
+              value={vaultForm.whatsapp?.wabaId || ''}
+              onChange={(val) => updateWhatsapp('wabaId', val)}
+              placeholder="WABA ID"
+            />
+            <SecretField
+              label="API Key"
+              value={vaultForm.whatsapp?.apiKey || ''}
+              onChange={(val) => updateWhatsapp('apiKey', val)}
+              placeholder="ConnectWhats API Key"
+              isSecret
+            />
+            <SecretField
+              label="Token"
+              value={vaultForm.whatsapp?.token || ''}
+              onChange={(val) => updateWhatsapp('token', val)}
+              placeholder="ConnectWhats Token"
+              isSecret
+            />
+          </div>
         </div>
 
         <div>
@@ -725,7 +796,7 @@ export default function CredentialsVaultModal({
               onChange={(e) => updateGa4('serviceAccountKey', e.target.value)}
               placeholder='{"type":"service_account","project_id":"..."}'
               spellCheck={false}
-              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-mono text-stone-800 placeholder:text-stone-400 focus:border-[#7c1d30] focus:outline-none"
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-mono text-stone-800 placeholder:text-stone-400 focus:border-[var(--theme-primary,#8b6f4e)] focus:outline-none"
             />
           ) : (
             <input
@@ -734,11 +805,11 @@ export default function CredentialsVaultModal({
               onChange={(e) => updateGa4('serviceAccountKey', e.target.value)}
               placeholder="Paste GA4 service account JSON..."
               autoComplete="new-password"
-              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-mono text-stone-800 placeholder:text-stone-400 focus:border-[#7c1d30] focus:outline-none"
+              className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-mono text-stone-800 placeholder:text-stone-400 focus:border-[var(--theme-primary,#8b6f4e)] focus:outline-none"
             />
           )}
         </div>
-      </div>
+      </CredentialSection>
     </div>
   );
 }

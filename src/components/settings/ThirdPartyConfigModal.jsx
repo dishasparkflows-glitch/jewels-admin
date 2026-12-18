@@ -39,6 +39,50 @@ function VaultStatusPill({ configured }) {
   );
 }
 
+function ProviderSectionCard({ icon: Icon, title, description, statusSlot, children }) {
+  return (
+    <div
+      style={{ borderColor: 'var(--theme-primary-border, #ede2d2)' }}
+      className="overflow-hidden rounded-xl border bg-white shadow-2xs"
+    >
+      <div
+        style={{
+          backgroundColor: 'var(--theme-primary-light, #faf6f0)',
+          borderColor: 'var(--theme-primary-border, #ede2d2)',
+        }}
+        className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          {Icon && (
+            <span
+              style={{
+                borderColor: 'var(--theme-primary-border, #ede2d2)',
+                color: 'var(--theme-primary, #8b6f4e)',
+              }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-white"
+            >
+              <Icon className="h-4 w-4" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h3
+              style={{ color: 'var(--theme-primary, #8b6f4e)' }}
+              className="text-xs font-bold tracking-wide truncate"
+            >
+              {title}
+            </h3>
+            {description && (
+              <p className="text-[11px] text-stone-500 mt-0.5">{description}</p>
+            )}
+          </div>
+        </div>
+        {statusSlot}
+      </div>
+      <div className="p-4">{children}</div>
+    </div>
+  );
+}
+
 export default function ThirdPartyConfigModal({
   thirdPartyConfigForm,
   setThirdPartyConfigForm,
@@ -65,22 +109,11 @@ export default function ThirdPartyConfigModal({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-stone-200 bg-[#fdfcfb] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-[#7c1d30]">
-              <HiOutlineCreditCard className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-stone-900">Payment Gateway Provider</h3>
-              <p className="text-[11px] text-stone-500">
-                Active online checkout processor for orders on this store.
-              </p>
-            </div>
-          </div>
-          <VaultStatusPill configured={paymentConfigured} />
-        </div>
-
+      <ProviderSectionCard
+        icon={HiOutlineCreditCard}
+        title="Payment Gateway Provider"
+        statusSlot={<VaultStatusPill configured={paymentConfigured} />}
+      >
         <Dropdown
           label="Active Payment Gateway"
           value={paymentProvider}
@@ -90,24 +123,13 @@ export default function ThirdPartyConfigModal({
           size="sm"
           buttonClassName="!h-9 !rounded-lg !text-xs !bg-white"
         />
-      </div>
+      </ProviderSectionCard>
 
-      <div className="rounded-xl border border-stone-200 bg-[#fdfcfb] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-[#7c1d30]">
-              <HiOutlineTruck className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-stone-900">Logistics &amp; Shipping Partner</h3>
-              <p className="text-[11px] text-stone-500">
-                Default courier aggregator for rate calculation, AWB allocation, labels, and returns.
-              </p>
-            </div>
-          </div>
-          <VaultStatusPill configured={logisticsConfigured} />
-        </div>
-
+      <ProviderSectionCard
+        icon={HiOutlineTruck}
+        title="Logistics & Shipping Partner"
+        statusSlot={<VaultStatusPill configured={logisticsConfigured} />}
+      >
         <Dropdown
           label="Active Logistics Provider"
           value={logisticsProvider}
@@ -117,26 +139,17 @@ export default function ThirdPartyConfigModal({
           size="sm"
           buttonClassName="!h-9 !rounded-lg !text-xs !bg-white"
         />
-      </div>
+      </ProviderSectionCard>
 
-      <div className="rounded-xl border border-stone-200 bg-[#fdfcfb] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-[#7c1d30]">
-              <HiOutlineChatAlt2 className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-stone-900">SMS &amp; OTP Gateway</h3>
-              <p className="text-[11px] text-stone-500">
-                Provider used for mobile OTP login verification and transactional order alerts.
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 border border-stone-200 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600">
+      <ProviderSectionCard
+        icon={HiOutlineChatAlt2}
+        title="SMS & OTP Gateway"
+        statusSlot={
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 border border-stone-200 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600 whitespace-nowrap">
             Env Configured
           </span>
-        </div>
-
+        }
+      >
         <Dropdown
           label="Active SMS Provider"
           value={smsProvider}
@@ -146,7 +159,7 @@ export default function ThirdPartyConfigModal({
           size="sm"
           buttonClassName="!h-9 !rounded-lg !text-xs !bg-white"
         />
-      </div>
+      </ProviderSectionCard>
 
       {onOpenCredentialsVault && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/60 px-4 py-3">
@@ -157,7 +170,8 @@ export default function ThirdPartyConfigModal({
           <button
             type="button"
             onClick={onOpenCredentialsVault}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#7c1d30] hover:bg-stone-50 transition-colors cursor-pointer"
+            style={{ color: 'var(--theme-primary, #8b6f4e)' }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-stone-50 transition-colors cursor-pointer"
           >
             Open Secret Credentials Vault
             <HiOutlineArrowRight className="h-3.5 w-3.5" />

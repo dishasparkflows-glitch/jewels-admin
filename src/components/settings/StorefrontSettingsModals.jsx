@@ -83,8 +83,20 @@ export default function StorefrontSettingsModals({
           ].map(({ label, field, inputRef, busy, type, desc }) => (
             <div key={field} className="rounded-xl border border-stone-200 bg-[#fbfaf8] p-4 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-stone-800">{label}</p>
+                  {field === 'loginModalImage' && settings?.[field]?.url && onRemoveLoginModalImage && (
+                    <button
+                      type="button"
+                      onClick={onRemoveLoginModalImage}
+                      disabled={busy}
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Reset to default auth banner"
+                    >
+                      <HiOutlineTrash className="h-3 w-3" />
+                      <span>Reset</span>
+                    </button>
+                  )}
                 </div>
                 <p className="mt-0.5 text-[11px] text-stone-500">{desc}</p>
               </div>
