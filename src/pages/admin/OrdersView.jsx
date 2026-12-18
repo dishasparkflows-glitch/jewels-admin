@@ -236,6 +236,7 @@ export default function OrdersView() {
   } = usePagination(orders, pageSize, serverTotal);
 
   const abortControllerRef = useRef(null);
+  const prefetchControllerRef = useRef(null);
   const hasLoadedOrdersRef = useRef(false);
 
   // Fetch orders from API with server-side pagination + AbortController & SWR cache
@@ -331,6 +332,48 @@ export default function OrdersView() {
       abortControllerRef.current?.abort();
     };
   }, [fetchOrders]);
+
+  // Pre-warm order status tabs for page 1 so tab switches feel instant without dimming/flickering
+  useEffect(() => {
+    if (debouncedSearch?.trim()) return undefined;
+    const timer = setTimeout(() => {
+      prefetchControllerRef.current?.abort();
+      const controller = new AbortController();
+      prefetchControllerRef.current = controller;
+
+      ORDER_TABS.forEach(({ key }) => {
+        const cacheKey = `orders:p=1:l=${pageSize}:st=${key}:q=`;
+        if (getCachedData(cacheKey)) return;
+        const params = { page: 1, limit: pageSize };
+        if (key !== 'all') params.status = key;
+        api
+          .get('/orders', { params, signal: controller.signal })
+          .then((res) => {
+            if (controller.signal.aborted) return;
+            const rawList = res.data?.data?.items || res.data?.data || res.data?.orders || [];
+            const list = Array.isArray(rawList) ? rawList : [];
+            const pagination = res.data?.data?.pagination || res.data?.pagination;
+            const resolvedTotal =
+              pagination?.totalDocs !== undefined
+                ? pagination.totalDocs
+                : pagination?.total !== undefined
+                  ? pagination.total
+                  : list.length;
+            setCachedData(cacheKey, {
+              list,
+              total: resolvedTotal,
+              counts: res.data?.data?.counts || null,
+            });
+          })
+          .catch(() => {});
+      });
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      prefetchControllerRef.current?.abort();
+    };
+  }, [pageSize, debouncedSearch]);
 
   // 6 status-wise stat cards matching the status tabs
   const statCardsData = useMemo(() => {
@@ -687,14 +730,14 @@ export default function OrdersView() {
       {/* ─── Orders Table ─── */}
       <div className="bg-white rounded-2xl border border-stone-200/90 shadow-2xs overflow-hidden relative">
         {refreshing && (
-          <div className="h-0.5 w-full bg-stone-200/70 overflow-hidden">
+          <div className="pointer-events-none absolute top-0 inset-x-0 z-20 h-0.5 bg-stone-200/70 overflow-hidden">
             <div
               style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
               className="h-full w-1/3 rounded-full animate-pulse"
             />
           </div>
         )}
-        <div className={`overflow-x-auto transition-opacity duration-150 ${refreshing ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+        <div className="overflow-x-auto">
           {loading ? (
             <div className="py-12 text-center text-xs text-stone-400 flex flex-col items-center justify-center gap-2">
               <HiOutlineRefresh className="w-5 h-5 animate-spin text-[#8b6f4e]" />

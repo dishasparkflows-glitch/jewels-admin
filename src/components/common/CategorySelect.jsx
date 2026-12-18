@@ -20,9 +20,12 @@ export default function CategorySelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const optionRefs = useRef([]);
   const isPointerDownRef = useRef(false);
+  const skipNextFocusOpenRef = useRef(false);
 
-  // Close when clicking outside
+  // Close when clicking outside or pressing Escape
   useEffect(() => {
     if (!isOpen) return;
 
@@ -34,7 +37,10 @@ export default function CategorySelect({
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        skipNextFocusOpenRef.current = true;
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
 
@@ -49,6 +55,18 @@ export default function CategorySelect({
 
   const regularCategories = categories.filter((c) => c.type !== 'collection');
   const collectionCategories = categories.filter((c) => c.type === 'collection');
+  optionRefs.current = [];
+
+  const registerOptionRef = (idx) => (el) => {
+    optionRefs.current[idx] = el;
+  };
+
+  const focusOptionAt = (idx) => {
+    const validRefs = optionRefs.current.filter(Boolean);
+    if (!validRefs.length) return;
+    const wrappedIdx = ((idx % validRefs.length) + validRefs.length) % validRefs.length;
+    validRefs[wrappedIdx]?.focus();
+  };
 
   // Find currently selected category object
   const selectedCatObj = regularCategories.find(
@@ -87,6 +105,10 @@ export default function CategorySelect({
   };
 
   const handleFocus = () => {
+    if (skipNextFocusOpenRef.current) {
+      skipNextFocusOpenRef.current = false;
+      return;
+    }
     if (disabled || isPointerDownRef.current) return;
     setIsOpen(true);
   };
@@ -104,8 +126,39 @@ export default function CategorySelect({
     if (!isOpen && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
       e.preventDefault();
       setIsOpen(true);
-    } else if (isOpen && e.key === 'Tab') {
-      setIsOpen(false);
+      if (e.key === 'ArrowDown') {
+        requestAnimationFrame(() => focusOptionAt(0));
+      } else if (e.key === 'ArrowUp') {
+        requestAnimationFrame(() => focusOptionAt(-1));
+      }
+      return;
+    }
+    if (isOpen && e.key === 'ArrowDown') {
+      e.preventDefault();
+      focusOptionAt(0);
+    } else if (isOpen && e.key === 'ArrowUp') {
+      e.preventDefault();
+      focusOptionAt(-1);
+    }
+  };
+
+  const handleOptionKeyDown = (e, optionIdx) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      focusOptionAt(optionIdx + 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (optionIdx === 0) {
+        triggerRef.current?.focus();
+      } else {
+        focusOptionAt(optionIdx - 1);
+      }
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      focusOptionAt(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      focusOptionAt(-1);
     }
   };
 
@@ -117,8 +170,11 @@ export default function CategorySelect({
     >
       {/* Trigger Button */}
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
         onPointerDown={() => {
           isPointerDownRef.current = true;
         }}
@@ -151,7 +207,11 @@ export default function CategorySelect({
 
       {/* Popover Dropdown */}
       {isOpen && (
-        <div className="absolute z-50 left-0 top-full mt-1.5 w-full bg-white border border-stone-200/90 rounded-2xl shadow-xl max-h-80 overflow-y-auto p-3 space-y-3 animate-fadeIn">
+        <div
+          role="listbox"
+          aria-label="Category and Collections"
+          className="absolute z-50 left-0 top-full mt-1.5 w-full bg-white border border-stone-200/90 rounded-2xl shadow-xl max-h-80 overflow-y-auto p-3 space-y-3 animate-fadeIn"
+        >
           {/* SECTION 1: CATEGORY (SELECT ONE) */}
           <div className="space-y-1">
             <div className="flex items-center justify-between px-2 pb-1 border-b border-stone-100 mb-2 select-none">
@@ -164,8 +224,9 @@ export default function CategorySelect({
                   onClick={(e) => {
                     e.stopPropagation();
                     onChangeCategory?.('');
+                    requestAnimationFrame(() => focusOptionAt(0));
                   }}
-                  className="text-[10px] font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer transition-colors"
+                  className="text-[10px] font-semibold text-rose-600 hover:text-rose-700 hover:underline focus:outline-none focus:ring-2 focus:ring-rose-300 rounded px-1 cursor-pointer transition-colors"
                 >
                   Deselect
                 </button>
@@ -175,19 +236,24 @@ export default function CategorySelect({
             {regularCategories.length === 0 ? (
               <p className="text-xs text-stone-400 px-2 py-1">No categories configured</p>
             ) : (
-              regularCategories.map((c) => {
+              regularCategories.map((c, idx) => {
                 const cId = String(c._id);
                 const isSelected = String(categoryId) === cId;
 
                 return (
-                  <div
+                  <button
                     key={cId}
+                    ref={registerOptionRef(idx)}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
                     onClick={() => handleSelectCategory(cId)}
+                    onKeyDown={(e) => handleOptionKeyDown(e, idx)}
                     title={isSelected ? 'Click to deselect category' : `Select ${c.name}`}
-                    className={`flex items-center justify-between p-2 rounded-xl cursor-pointer transition-all select-none ${
+                    className={`w-full text-left flex items-center justify-between p-2 rounded-xl cursor-pointer transition-all select-none focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40 ${
                       isSelected
                         ? 'bg-[#faf5ee] text-stone-900 ring-1 ring-[#8b6f4e]/30'
-                        : 'hover:bg-stone-50 text-stone-700'
+                        : 'hover:bg-stone-50 focus:bg-stone-50 text-stone-700'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -218,7 +284,7 @@ export default function CategorySelect({
                         Click to deselect
                       </span>
                     )}
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -236,8 +302,9 @@ export default function CategorySelect({
                   onClick={(e) => {
                     e.stopPropagation();
                     onChangeCollections?.([]);
+                    requestAnimationFrame(() => focusOptionAt(regularCategories.length));
                   }}
-                  className="text-[10px] font-semibold text-stone-400 hover:text-stone-700 hover:underline cursor-pointer transition-colors"
+                  className="text-[10px] font-semibold text-stone-400 hover:text-stone-700 hover:underline focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/30 rounded px-1 cursor-pointer transition-colors"
                 >
                   Clear All
                 </button>
@@ -247,20 +314,26 @@ export default function CategorySelect({
             {collectionCategories.length === 0 ? (
               <p className="text-xs text-stone-400 px-2 py-1">No collections available</p>
             ) : (
-              collectionCategories.map((col) => {
+              collectionCategories.map((col, idx) => {
                 const colId = String(col._id);
                 const isChecked = selectedCollectionIds.some(
                   (id) => String(id) === colId
                 );
+                const optionIdx = regularCategories.length + idx;
 
                 return (
-                  <div
+                  <button
                     key={colId}
+                    ref={registerOptionRef(optionIdx)}
+                    type="button"
+                    role="option"
+                    aria-selected={isChecked}
                     onClick={() => handleToggleCollection(colId)}
-                    className={`flex items-center justify-between p-2 rounded-xl cursor-pointer transition-all select-none ${
+                    onKeyDown={(e) => handleOptionKeyDown(e, optionIdx)}
+                    className={`w-full text-left flex items-center justify-between p-2 rounded-xl cursor-pointer transition-all select-none focus:outline-none focus:ring-2 focus:ring-[#8b6f4e]/40 ${
                       isChecked
                         ? 'bg-[#faf5ee] text-stone-900'
-                        : 'hover:bg-stone-50 text-stone-700'
+                        : 'hover:bg-stone-50 focus:bg-stone-50 text-stone-700'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -289,7 +362,7 @@ export default function CategorySelect({
                     <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/60 px-1.5 py-0.5 rounded-md">
                       Collection
                     </span>
-                  </div>
+                  </button>
                 );
               })
             )}

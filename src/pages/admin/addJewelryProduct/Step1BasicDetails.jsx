@@ -22,6 +22,11 @@ export default function Step1BasicDetails() {
     loadingSizes,
   } = useAddJewelryProductContext();
 
+  const selectedCategory = (categoryList || []).find(
+    (c) => String(c._id) === String(basicDetails.category)
+  );
+  const isRingsCategory = /ring/i.test(selectedCategory?.name || selectedCategory?.slug || '');
+
   return (
     <div className="space-y-3 animate-fadeIn">
       {/* ─── Box 1: Product Identity & Description ─── */}
@@ -306,6 +311,11 @@ export default function Step1BasicDetails() {
             <h4 className="text-xs font-bold uppercase tracking-wider text-stone-900">
               Product Sizes
             </h4>
+            {basicDetails.category && categorySizes.length > 0 && isRingsCategory && (
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-700 border border-stone-200">
+                US
+              </span>
+            )}
             {basicDetails.category && categorySizes.length > 0 && (
               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-[#8b6f4e] border border-[#d9c4a8]">
                 {selectedSizeIds.length}/{categorySizes.length} selected
@@ -350,38 +360,44 @@ export default function Step1BasicDetails() {
               </p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
-                {categorySizes.map((size) => {
-                  const sizeIdStr = String(size._id);
-                  const isChecked = selectedSizeIds.includes(sizeIdStr);
-                  return (
-                    <button
-                      type="button"
-                      key={sizeIdStr}
-                      onClick={() => {
-                        setSelectedSizeIds((prev) =>
+                {[...categorySizes]
+                  .sort((a, b) =>
+                    String(a?.name || '').localeCompare(String(b?.name || ''), undefined, {
+                      numeric: true,
+                    })
+                  )
+                  .map((size) => {
+                    const sizeIdStr = String(size._id);
+                    const isChecked = selectedSizeIds.includes(sizeIdStr);
+                    return (
+                      <button
+                        type="button"
+                        key={sizeIdStr}
+                        onClick={() => {
+                          setSelectedSizeIds((prev) =>
+                            isChecked
+                              ? prev.filter((id) => id !== sizeIdStr)
+                              : [...prev, sizeIdStr]
+                          );
+                        }}
+                        style={
                           isChecked
-                            ? prev.filter((id) => id !== sizeIdStr)
-                            : [...prev, sizeIdStr]
-                        );
-                      }}
-                      style={
-                        isChecked
-                          ? {
-                              backgroundColor: 'var(--theme-primary, #8b6f4e)',
-                              borderColor: 'var(--theme-primary, #8b6f4e)',
-                            }
-                          : undefined
-                      }
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                        isChecked
-                          ? 'bg-[#8b6f4e] text-white border-[#8b6f4e] shadow-2xs'
-                          : 'bg-stone-50/70 text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-white'
-                      }`}
-                    >
-                      {size.name}
-                    </button>
-                  );
-                })}
+                            ? {
+                                backgroundColor: 'var(--theme-primary, #8b6f4e)',
+                                borderColor: 'var(--theme-primary, #8b6f4e)',
+                              }
+                            : undefined
+                        }
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                          isChecked
+                            ? 'bg-[#8b6f4e] text-white border-[#8b6f4e] shadow-2xs'
+                            : 'bg-stone-50/70 text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-white'
+                        }`}
+                      >
+                        {size.name}
+                      </button>
+                    );
+                  })}
               </div>
             )
           ) : (

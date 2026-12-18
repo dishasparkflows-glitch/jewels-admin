@@ -680,11 +680,11 @@ export default function DiamondsView() {
       {/* ─── Diamonds List Table & Mobile Cards ─── */}
       <div className="bg-white rounded-xl sm:rounded-lg border border-stone-200/90 shadow-2xs overflow-hidden relative">
         {refreshing && (
-          <div className="h-0.5 w-full bg-stone-200/70 overflow-hidden">
+          <div className="pointer-events-none absolute top-0 inset-x-0 z-20 h-0.5 bg-stone-200/70 overflow-hidden">
             <div className="h-full w-1/3 rounded-full bg-[#8b6f4e] animate-pulse" />
           </div>
         )}
-        <div className={`overflow-x-auto transition-opacity duration-150 ${refreshing ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+        <div className="overflow-x-auto">
           {loading ? (
             <div className="py-20 text-center">
               <div className="w-8 h-8 border-2 border-[#8b6f4e] border-t-transparent rounded-full animate-spin mx-auto mb-3" />

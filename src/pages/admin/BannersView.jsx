@@ -20,6 +20,7 @@ import {
   HiOutlineAdjustments,
   HiOutlineCollection,
   HiOutlinePlus,
+  HiOutlineEye,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
@@ -198,6 +199,7 @@ export default function BannersView() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [activeModalTab, setActiveModalTab] = useState('details');
   const [isLayoutPickerOpen, setIsLayoutPickerOpen] = useState(false);
+  const [previewMedia, setPreviewMedia] = useState(null);
   const [layoutPickerTab, setLayoutPickerTab] = useState('presets');
   const [activeStyleGroupId, setActiveStyleGroupId] = useState(null);
 
@@ -1789,22 +1791,28 @@ export default function BannersView() {
                                       mode="thumb"
                                       className="w-full h-full object-cover"
                                     />
-                                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1 z-20">
-                                      <button
-                                        type="button"
-                                        onClick={() => openMediaPicker('collection', slotIdx)}
-                                        className="px-2.5 py-1 rounded bg-[#8a6d4b] text-white text-[10px] font-semibold cursor-pointer"
-                                      >
-                                        Change
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => updateCollectionTile(slotIdx, { url: '', key: '' })}
-                                        className="px-2.5 py-1 rounded bg-red-700 hover:bg-red-800 text-white text-[10px] font-semibold cursor-pointer"
-                                      >
-                                        Clear
-                                      </button>
-                                    </div>
+                                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1 z-20">
+                                        <button
+                                          type="button"
+                                          onClick={() => openMediaPicker('collection', slotIdx)}
+                                          className="px-2.5 py-1 rounded bg-[#8a6d4b] hover:bg-[#765c3e] text-white text-[10px] font-semibold cursor-pointer transition-colors"
+                                        >
+                                          Change
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPreviewMedia({
+                                              url: getMediaUrl(tileUrl),
+                                              title: tile.title || `Showcase Item ${slotIdx + 1}`,
+                                            })
+                                          }
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/95 hover:bg-white text-stone-800 text-[10px] font-semibold cursor-pointer shadow-2xs transition-colors"
+                                        >
+                                          <HiOutlineEye className="w-3 h-3" />
+                                          <span>Preview</span>
+                                        </button>
+                                      </div>
                                   </div>
                                 ) : (
                                   <div className="aspect-[16/9] rounded-lg border-2 border-dashed border-stone-200 flex flex-col items-center justify-center p-2 text-center bg-stone-50/50">
@@ -2497,6 +2505,43 @@ export default function BannersView() {
               : 'Desktop'
           } slot.`}
         />
+
+        {/* ─── SHOWCASE ITEM IMAGE PREVIEW LIGHTBOX ─── */}
+        {previewMedia &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[10050] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+              onClick={() => setPreviewMedia(null)}
+            >
+              <div
+                className="relative max-w-3xl w-full bg-white rounded-2xl border border-stone-200 shadow-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="px-4 py-3 border-b border-stone-200 flex items-center justify-between gap-3 bg-stone-50">
+                  <h4 className="text-xs sm:text-sm font-bold text-stone-900 truncate">
+                    {previewMedia.title}
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMedia(null)}
+                    aria-label="Close preview"
+                    className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-stone-200/70 transition cursor-pointer"
+                  >
+                    <HiOutlineX className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="p-4 bg-stone-900 flex items-center justify-center max-h-[75vh]">
+                  <MediaAssetPreview
+                    url={previewMedia.url}
+                    alt={previewMedia.title}
+                    mode="lightbox"
+                    className="max-h-[68vh] w-auto max-w-full rounded-lg object-contain"
+                  />
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
       </div>
     );
   }

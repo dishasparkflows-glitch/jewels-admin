@@ -67,6 +67,7 @@ export default function OrnateProductsView() {
   const [refreshing, setRefreshing] = useState(false);
 
   const abortControllerRef = useRef(null);
+  const prefetchControllerRef = useRef(null);
   const hasGroupsLoadedRef = useRef(false);
   const hasProductsLoadedRef = useRef(false);
 
@@ -172,8 +173,8 @@ export default function OrnateProductsView() {
         setLoading(false);
         setRefreshing(false);
       } else if (!silent) {
-        const hasExistingTargetData = isUngrouped ? hasProductsLoadedRef.current : hasGroupsLoadedRef.current;
-        if (hasExistingTargetData) {
+        const hasAnyLoaded = hasGroupsLoadedRef.current || hasProductsLoadedRef.current;
+        if (hasAnyLoaded) {
           setRefreshing(true);
           setLoading(false);
         } else {
@@ -268,6 +269,79 @@ export default function OrnateProductsView() {
   useEffect(() => {
     fetchTabCounts();
   }, [fetchTabCounts]);
+
+  // Quietly warm sibling tabs into memory cache so tab-to-tab transitions render instantly
+  useEffect(() => {
+    if (debouncedSearch.trim()) return undefined;
+
+    const timer = setTimeout(() => {
+      prefetchControllerRef.current?.abort();
+      const controller = new AbortController();
+      prefetchControllerRef.current = controller;
+
+      const targets = [
+        { tab: 'all', gt: groupFilterType },
+        { tab: 'draft', gt: groupFilterType },
+        { tab: 'approved', gt: groupFilterType },
+        { tab: 'sold', gt: groupFilterType },
+        { tab: 'ungrouped', gt: 'ungrouped' },
+        ...(activeTab !== 'ungrouped'
+          ? [{ tab: activeTab, gt: groupFilterType === 'single' ? 'multi' : 'single' }]
+          : []),
+      ];
+
+      targets.forEach(({ tab, gt }) => {
+        const isUng = tab === 'ungrouped';
+        const key = `ornate-view:tab=${tab}:gt=${isUng ? 'ungrouped' : gt}:p=1:l=${pageSize}:s=${sortBy}:q=`;
+        if (getCachedData(key, 60_000)) return;
+
+        if (isUng) {
+          const p = new URLSearchParams({
+            isOrnate: 'true',
+            status: 'all',
+            page: '1',
+            limit: String(pageSize),
+          });
+          if (sortBy) p.set('sort', sortBy);
+          api
+            .get(`/products?${p.toString()}`, { signal: controller.signal })
+            .then((res) => {
+              if (controller.signal.aborted) return;
+              const data = res.data?.data || [];
+              const items = Array.isArray(data) ? data : data.items || [];
+              const resolvedTotal = Number(res.data?.pagination?.totalDocs || items.length);
+              setCachedData(key, { items, totalDocs: resolvedTotal });
+            })
+            .catch(() => {});
+          return;
+        }
+
+        const p = new URLSearchParams({ page: '1', limit: String(pageSize) });
+        if (tab === 'draft') p.set('productStatus', 'draft');
+        else if (tab === 'approved') p.set('productStatus', 'approved');
+        else if (tab === 'sold') p.set('productStatus', 'sold');
+        else p.set('status', 'all');
+        if (gt !== 'all') p.set('groupType', gt);
+        if (sortBy) p.set('sort', sortBy);
+
+        api
+          .get(`/product-groups?${p.toString()}`, { signal: controller.signal })
+          .then((res) => {
+            if (controller.signal.aborted) return;
+            const data = res.data?.data || [];
+            const items = Array.isArray(data) ? data : data.items || [];
+            const resolvedTotal = Number(res.data?.pagination?.totalDocs || items.length);
+            setCachedData(key, { items, totalDocs: resolvedTotal });
+          })
+          .catch(() => {});
+      });
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      prefetchControllerRef.current?.abort();
+    };
+  }, [activeTab, groupFilterType, pageSize, sortBy, debouncedSearch]);
 
   useEffect(() => {
     fetchData();
@@ -629,7 +703,7 @@ export default function OrnateProductsView() {
   };
 
   return (
-    <div className="space-y-5 pb-20 animate-fadeIn">
+    <div className="space-y-5 pb-20">
       {/* ─── 1. Header Section ─── */}
       <ModuleHeader
         title="Ornate Products"
@@ -652,7 +726,7 @@ export default function OrnateProductsView() {
                 key={tab.key}
                 type="button"
                 onClick={() => handleTabChange(tab.key)}
-                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition-colors duration-150 cursor-pointer flex items-center gap-2 ${
                   isActive
                     ? 'bg-[#8b6f4e] text-white shadow-2xs'
                     : 'bg-white border border-stone-200/90 text-stone-700 hover:bg-stone-50'
@@ -660,7 +734,7 @@ export default function OrnateProductsView() {
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[18px] text-center ${
+                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[20px] text-center tabular-nums transition-colors duration-150 ${
                     isActive ? 'bg-white/20 text-white' : tab.badge
                   }`}
                 >
@@ -702,11 +776,11 @@ export default function OrnateProductsView() {
       </div>
 
       {/* ─── 3. Filter and Control Bar ─── */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-3 shadow-2xs space-y-3">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-3">
+      <div className="bg-white border border-stone-200 rounded-2xl p-3 shadow-2xs">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(240px,320px)_1fr_auto] items-center gap-3">
           {/* Search Box + Match Count */}
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <div className="relative flex-1 lg:w-80">
+          <div className="flex items-center gap-2 w-full">
+            <div className="relative flex-1 min-w-0">
               <HiOutlineSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
               <input
                 type="text"
@@ -748,60 +822,62 @@ export default function OrnateProductsView() {
           </div>
 
           {/* Sub-Filter: 1-Product Only vs Multi-Product Only */}
-          {activeTab !== 'ungrouped' && (
-            <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200 shrink-0 w-full lg:w-auto justify-center overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => handleGroupFilterChange('single')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-                  groupFilterType === 'single'
-                    ? 'text-white shadow-2xs font-bold'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-                style={groupFilterType === 'single' ? { backgroundColor: 'var(--theme-primary)' } : undefined}
-                title="Show only 1-product groups"
-              >
-                <IoDiamondOutline className="w-3.5 h-3.5" />
-                <span>1 Product</span>
-                {tabCounts.single > 0 && activeTab === 'all' && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                      groupFilterType === 'single'
-                        ? 'bg-black/20 text-white'
-                        : 'bg-stone-200 text-stone-700'
-                    }`}
-                  >
-                    {tabCounts.single}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleGroupFilterChange('multi')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-                  groupFilterType === 'multi'
-                    ? 'text-white shadow-2xs font-bold'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-                style={groupFilterType === 'multi' ? { backgroundColor: 'var(--theme-primary)' } : undefined}
-                title="Show only multi-product groups"
-              >
-                <HiOutlineSparkles className="w-3.5 h-3.5" />
-                <span>Multi-Product</span>
-                {tabCounts.multi > 0 && activeTab === 'all' && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                      groupFilterType === 'multi'
-                        ? 'bg-black/20 text-white'
-                        : 'bg-stone-200 text-stone-700'
-                    }`}
-                  >
-                    {tabCounts.multi}
-                  </span>
-                )}
-              </button>
-            </div>
-          )}
+          <div className="flex items-center justify-center min-w-0">
+            {activeTab !== 'ungrouped' && (
+              <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200 shrink-0 w-full lg:w-auto justify-center overflow-x-auto">
+                <button
+                  type="button"
+                  onClick={() => handleGroupFilterChange('single')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                    groupFilterType === 'single'
+                      ? 'text-white shadow-2xs font-bold'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                  style={groupFilterType === 'single' ? { backgroundColor: 'var(--theme-primary)' } : undefined}
+                  title="Show only 1-product groups"
+                >
+                  <IoDiamondOutline className="w-3.5 h-3.5" />
+                  <span>1 Product</span>
+                  {tabCounts.single > 0 && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums ${
+                        groupFilterType === 'single'
+                          ? 'bg-black/20 text-white'
+                          : 'bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      {tabCounts.single}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGroupFilterChange('multi')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                    groupFilterType === 'multi'
+                      ? 'text-white shadow-2xs font-bold'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                  style={groupFilterType === 'multi' ? { backgroundColor: 'var(--theme-primary)' } : undefined}
+                  title="Show only multi-product groups"
+                >
+                  <HiOutlineSparkles className="w-3.5 h-3.5" />
+                  <span>Multi-Product</span>
+                  {tabCounts.multi > 0 && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums ${
+                        groupFilterType === 'multi'
+                          ? 'bg-black/20 text-white'
+                          : 'bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      {tabCounts.multi}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Quick Dropdown Filters */}
           <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto justify-between sm:justify-end">
@@ -852,11 +928,11 @@ export default function OrnateProductsView() {
       {/* ─── 4. Main Tab Content ─── */}
       <div className="relative">
         {refreshing && (
-          <div className="mb-2 h-0.5 w-full rounded-full bg-stone-200/80 overflow-hidden">
+          <div className="pointer-events-none absolute -top-2 inset-x-0 z-20 h-0.5 rounded-full bg-stone-200/70 overflow-hidden">
             <div className="h-full w-1/3 rounded-full bg-[#8b6f4e] animate-pulse" />
           </div>
         )}
-        <div className={`transition-opacity duration-150 ${refreshing ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+        <div>
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-6 gap-3.5">
           {Array.from({ length: 12 }).map((_, i) => (

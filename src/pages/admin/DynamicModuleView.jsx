@@ -1149,12 +1149,12 @@ const DynamicModuleView = () => {
       {/* ─── Table Card Container ─── */}
       <div className="bg-white rounded-lg border border-stone-200/90 shadow-2xs overflow-hidden relative">
         {refreshing && (
-          <div className="h-0.5 w-full bg-stone-200/70 overflow-hidden">
+          <div className="pointer-events-none absolute top-0 inset-x-0 z-20 h-0.5 bg-stone-200/70 overflow-hidden">
             <div className="h-full w-1/3 rounded-full bg-[#8b6f4e] animate-pulse" />
           </div>
         )}
         {/* Table view */}
-        <div className={`overflow-x-auto transition-opacity duration-150 ${refreshing ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+        <div className="overflow-x-auto">
           {loading ? (
             <div className="py-8 text-center text-xs text-stone-400 flex flex-col items-center justify-center gap-1.5">
               <HiOutlineRefresh className="w-4 h-4 animate-spin text-[#8b6f4e]" />

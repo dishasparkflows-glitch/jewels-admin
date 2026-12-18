@@ -633,11 +633,11 @@ export default function DiamondPricingMasterView() {
       {/* Diamond Pricing Master Table (Mobile Grid + Desktop Table) */}
       <div ref={tableTopRef} className="bg-white rounded-2xl border border-stone-200/80 shadow-2xs overflow-hidden relative">
         {refreshing && (
-          <div className="h-0.5 w-full bg-stone-200/70 overflow-hidden">
+          <div className="pointer-events-none absolute top-0 inset-x-0 z-20 h-0.5 bg-stone-200/70 overflow-hidden">
             <div className="h-full w-1/3 rounded-full bg-[#8b6f4e] animate-pulse" />
           </div>
         )}
-        <div className={`transition-opacity duration-150 ${refreshing ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+        <div>
         <MobileGridList
           loading={loading}
           loadingText="Loading diamond rates from API..."

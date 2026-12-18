@@ -301,6 +301,11 @@ html.dark label:not([class*="toggle"]):not([class*="switch"]):not([class*="badge
   animation: fadeInModal 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Keep top-level route/page wrappers instant instead of flashing blank on tab/menu switch */
+main > div.animate-fadeIn {
+  animation: none;
+}
+
 .animate-scaleIn,
 .animate-scaleUp {
   animation: scaleUpModal 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
