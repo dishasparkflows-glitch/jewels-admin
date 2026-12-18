@@ -183,10 +183,9 @@ export default function TenantsView() {
         themesAPI.getLookup().catch(() => null),
       ]);
       const data = modRes.data?.data || {};
-      const mods = Array.isArray(data.modules) ? data.modules : [];
-      const groups = Array.isArray(data.groups) && data.groups.length > 0
-        ? data.groups
-        : groupModulesList(mods);
+      const rawMods = Array.isArray(data.modules) ? data.modules : [];
+      const mods = rawMods.filter((m) => m.id !== 'tenants' && m.path !== '/tenants');
+      const groups = groupModulesList(mods);
       setSystemModules(mods);
       setModuleGroups(groups);
       const feList = feRes?.data?.data;
@@ -1003,12 +1002,12 @@ export default function TenantsView() {
                           <button
                             type="button"
                             onClick={() => handlePreviewAccess(tenant)}
-                            data-tooltip="Preview Client Module Access"
+                            data-tooltip="Preview Client Admin"
                             data-tooltip-position="top"
-                            aria-label="Preview Client Module Access"
+                            aria-label="Preview Client Admin"
                             className="w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 active:scale-95 inline-flex items-center justify-center transition-all shadow-2xs cursor-pointer"
                           >
-                            <HiOutlineShieldCheck className="w-3.5 h-3.5 stroke-[2]" />
+                            <HiOutlineEye className="w-3.5 h-3.5 stroke-[2]" />
                           </button>
                           <RowActions
                             record={tenant}

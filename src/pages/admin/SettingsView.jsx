@@ -59,7 +59,7 @@ export default function SettingsView() {
   const [activeModal, setActiveModal] = useState(null);
 
   // Storefront Theme state
-  const [selectedFrontendId, setSelectedFrontendId] = useState(null);
+  const [frontendId, setSelectedFrontendId] = useState(null);
   const [frontendsList, setFrontendsList] = useState([]);
   const [frontendConfigs, setFrontendConfigs] = useState([]);
   const [selectedThemeId, setSelectedThemeId] = useState('');
@@ -399,8 +399,15 @@ export default function SettingsView() {
   const fetchSettings = async () => {
     try {
       setLoading(true);
+      const previewTenantId = (() => {
+        try {
+          return sessionStorage.getItem('neirah_preview_tenant_id') || '';
+        } catch {
+          return '';
+        }
+      })();
       const data = await getCachedOrFetch(
-        'settings:main',
+        previewTenantId ? `settings:main:${previewTenantId}` : 'settings:main',
         async () => {
           const res = await settingsAPI.get();
           return res.data?.data || {};
@@ -484,16 +491,16 @@ export default function SettingsView() {
         smsProvider: data.thirdPartyConfig?.smsProvider ?? DEFAULT_THIRD_PARTY_CONFIG.smsProvider,
       });
 
-      const loadedFrontendRef = data.selectedFrontendId || data.themeColors?.frontendId || null;
+      const loadedFrontendRef = data.frontendId || data.themeColors?.frontendId || null;
       const loadedFrontendId =
         typeof loadedFrontendRef === 'object' ? loadedFrontendRef?._id : loadedFrontendRef;
       const loadedFrontendKey =
         (typeof loadedFrontendRef === 'object' ? loadedFrontendRef?.key : '') || 'frontend-a';
       setSelectedFrontendId(loadedFrontendId || null);
       setFrontendConfigs(Array.isArray(data.frontendConfigs) ? data.frontendConfigs : []);
-      if (data.currentThemeId) {
-        const themeId = typeof data.currentThemeId === 'object' ? data.currentThemeId._id : data.currentThemeId;
-        const themeName = typeof data.currentThemeId === 'object' ? data.currentThemeId.name : '';
+      if (data.themeId) {
+        const themeId = typeof data.themeId === 'object' ? data.themeId._id : data.themeId;
+        const themeName = typeof data.themeId === 'object' ? data.themeId.name : '';
         setSelectedThemeId(themeId || '');
         if (themeName) setSelectedThemeName(themeName);
       }
@@ -568,9 +575,9 @@ export default function SettingsView() {
       });
       setTrustBadges(Array.isArray(settings.trustBadges) ? settings.trustBadges : []);
       setImageCompression({ ...DEFAULT_UPLOAD_COMPRESSION_SETTINGS, ...(settings.mediaCompression || {}) });
-      const initialThemeId = typeof settings.currentThemeId === 'object' ? settings.currentThemeId?._id : settings.currentThemeId;
+      const initialThemeId = typeof settings.themeId === 'object' ? settings.themeId?._id : settings.themeId;
       setSelectedThemeId(initialThemeId || '');
-      const savedFrontendRef = settings.selectedFrontendId || settings.themeColors?.frontendId || null;
+      const savedFrontendRef = settings.frontendId || settings.themeColors?.frontendId || null;
       const savedFrontendId =
         typeof savedFrontendRef === 'object' ? savedFrontendRef?._id : savedFrontendRef;
       const savedFrontendKey =
@@ -808,11 +815,11 @@ export default function SettingsView() {
   };
 
   const activeFrontendObj =
-    frontendsList.find((f) => String(f._id) === String(selectedFrontendId)) ||
+    frontendsList.find((f) => String(f._id) === String(frontendId)) ||
     frontendsList[0] ||
     null;
   const activeFrontendKey =
-    activeFrontendObj?.key || settings?.selectedFrontendId?.key || 'frontend-a';
+    activeFrontendObj?.key || settings?.frontendId?.key || 'frontend-a';
 
   // Reset Storefront Header, Nav, Mega Menu & Footer Colors to Defaults
   const handleResetHeaderFooterDefaults = () => {
@@ -824,7 +831,7 @@ export default function SettingsView() {
   const handleSaveTheme = async () => {
     try {
       setSavingTheme(true);
-      const resolvedFrontendId = selectedFrontendId || activeFrontendObj?._id || null;
+      const resolvedFrontendId = frontendId || activeFrontendObj?._id || null;
       const activeThemeEntry = {
         frontendId: resolvedFrontendId,
         ...themeColors,
@@ -843,26 +850,26 @@ export default function SettingsView() {
       }
 
       const payload = {
-        selectedFrontendId: resolvedFrontendId,
+        frontendId: resolvedFrontendId,
         themeColors: activeThemeEntry,
         frontendConfigs: existingConfigs.map((cfg) => ({
           ...cfg,
           frontendId: typeof cfg?.frontendId === 'object' ? cfg.frontendId?._id : cfg?.frontendId,
         })),
       };
-      if (selectedThemeId) payload.currentThemeId = selectedThemeId;
+      if (selectedThemeId) payload.themeId = selectedThemeId;
       const res = await settingsAPI.update(payload);
       const updated = res.data?.data || {};
       setSettings(updated);
       const updatedId =
-        typeof updated.selectedFrontendId === 'object'
-          ? updated.selectedFrontendId?._id
-          : updated.selectedFrontendId;
+        typeof updated.frontendId === 'object'
+          ? updated.frontendId?._id
+          : updated.frontendId;
       setSelectedFrontendId(updatedId || resolvedFrontendId);
       if (Array.isArray(updated.frontendConfigs)) {
         setFrontendConfigs(updated.frontendConfigs);
       }
-      const themeObj = updated.currentThemeId || settings?.currentThemeId;
+      const themeObj = updated.themeId || settings?.themeId;
       const themeName =
         (typeof themeObj === 'object' && themeObj?.name) ||
         themesList.find((t) => String(t._id) === String(selectedThemeId))?.name ||
@@ -1204,7 +1211,7 @@ export default function SettingsView() {
       title: 'Storefront Theme & Colors',
       subtitle: '',
       icon: HiOutlineColorSwatch,
-      badgeText: `${activeFrontendObj?.name || settings?.selectedFrontendId?.name || 'Storefront'}${
+      badgeText: `${activeFrontendObj?.name || settings?.frontendId?.name || 'Storefront'}${
         selectedThemeName ? ` · ${selectedThemeName}` : ''
       }`,
       hasPreview: false,
@@ -1223,11 +1230,17 @@ export default function SettingsView() {
       logoUrl: settings?.logoImage?.url,
     },
     {
-      id: 'compression',
-      title: 'Global Image Compression',
-      subtitle: 'Optimize product images automatically with WebP and quality presets.',
-      icon: HiOutlineSparkles,
-      badgeText: `${imageCompression.enabled ? 'Automatic' : 'Manual'} · WebP · ${imageCompression.quality}% quality`,
+      id: 'brandVision',
+      title: 'Homepage Intro & Vision Text',
+      subtitle: 'Edit dynamic title, story description, fonts, colors, sizes, alignment, and rich text formatting.',
+      icon: HiOutlinePencilAlt,
+      badgeText: (() => {
+        if (brandVisionForm.isEnabled === false) return 'Hidden on homepage';
+        const rawFont = brandVisionForm.titleStyle?.fontFamily;
+        const fontLabel = !rawFont || rawFont === 'inherit' ? 'Storefront Default' : rawFont;
+        const sizePx = brandVisionForm.titleStyle?.fontSize ?? 28;
+        return `Visible · ${fontLabel} · ${sizePx}px`;
+      })(),
       hasPreview: false,
     },
     {
@@ -1293,17 +1306,11 @@ export default function SettingsView() {
       hasPreview: false,
     },
     {
-      id: 'brandVision',
-      title: 'Homepage Intro & Vision Text',
-      subtitle: 'Edit dynamic title, story description, fonts, colors, sizes, alignment, and rich text formatting.',
-      icon: HiOutlinePencilAlt,
-      badgeText: (() => {
-        if (brandVisionForm.isEnabled === false) return 'Hidden on homepage';
-        const rawFont = brandVisionForm.titleStyle?.fontFamily;
-        const fontLabel = !rawFont || rawFont === 'inherit' ? 'Storefront Default' : rawFont;
-        const sizePx = brandVisionForm.titleStyle?.fontSize ?? 28;
-        return `Visible · ${fontLabel} · ${sizePx}px`;
-      })(),
+      id: 'compression',
+      title: 'Global Image Compression',
+      subtitle: 'Optimize product images automatically with WebP and quality presets.',
+      icon: HiOutlineSparkles,
+      badgeText: `${imageCompression.enabled ? 'Automatic' : 'Manual'} · WebP · ${imageCompression.quality}% quality`,
       hasPreview: false,
     },
     {
@@ -1647,7 +1654,7 @@ export default function SettingsView() {
               {activeModal === 'theme' && (
                 <ThemeColorsModal
                   selectedFrontend={activeFrontendKey}
-                  selectedFrontendId={selectedFrontendId}
+                  frontendId={frontendId}
                   setSelectedFrontendId={setSelectedFrontendId}
                   frontendsList={frontendsList}
                   frontendConfigs={frontendConfigs}

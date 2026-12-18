@@ -50,8 +50,8 @@ function getMediaFileName(item) {
   return fileName || 'media-asset.webp';
 }
 
-export default function ThemeMediaLibraryTab({ theme, themeId }) {
-  const currentThemeId = themeId || theme?._id;
+export default function ThemeMediaLibraryTab({ theme, themeId: propThemeId }) {
+  const themeId = propThemeId || theme?._id;
   const currentThemeName = theme?.name || '';
 
   const [items, setItems] = useState([]);
@@ -78,7 +78,7 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
     try {
       setLoading(true);
       const params = {
-        themeId: currentThemeId || undefined,
+        themeId: themeId || undefined,
         type: selectedPlacement !== 'all' ? selectedPlacement : undefined,
         search: debouncedSearch.trim() || undefined,
         page,
@@ -100,7 +100,7 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
     } finally {
       setLoading(false);
     }
-  }, [currentThemeId, selectedPlacement, debouncedSearch, page, pageSize]);
+  }, [themeId, selectedPlacement, debouncedSearch, page, pageSize]);
 
   // On mount and when search, placement, theme, page or pageSize changes
   useEffect(() => {
@@ -110,7 +110,7 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
   // Reset to page 1 on search, placement, or theme change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, selectedPlacement, currentThemeId]);
+  }, [debouncedSearch, selectedPlacement, themeId]);
 
   // Items are already paginated by the backend
   const displayedItems = items;
@@ -133,7 +133,7 @@ export default function ThemeMediaLibraryTab({ theme, themeId }) {
 
         // 2. Register media in Gallery with themeId
         await galleryAPI.create({
-          themeId: currentThemeId || null,
+          themeId: themeId || null,
           type: 'asset',
           platform: 'common',
           image: {

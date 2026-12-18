@@ -41,7 +41,7 @@ function isDarkHexColor(hex = '') {
 const StorefrontDesignsView = () => {
   const confirm = useConfirm();
   const [frontends, setFrontends] = useState([]);
-  const [selectedFrontendId, setSelectedFrontendId] = useState(null);
+  const [frontendId, setSelectedFrontendId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activatingKey, setActivatingKey] = useState('');
   const [togglingId, setTogglingId] = useState('');
@@ -74,7 +74,7 @@ const StorefrontDesignsView = () => {
       ]);
       const items = designsRes?.data?.data;
       setFrontends(Array.isArray(items) ? items : []);
-      const savedRef = settingsData?.selectedFrontendId;
+      const savedRef = settingsData?.frontendId;
       const savedId = typeof savedRef === 'object' ? savedRef?._id : savedRef;
       if (savedId) {
         setSelectedFrontendId(savedId);
@@ -92,8 +92,8 @@ const StorefrontDesignsView = () => {
   }, [fetchDesignsAndSetting]);
 
   const activeFrontendDoc = useMemo(
-    () => frontends.find((f) => String(f._id) === String(selectedFrontendId)) || null,
-    [frontends, selectedFrontendId]
+    () => frontends.find((f) => String(f._id) === String(frontendId)) || null,
+    [frontends, frontendId]
   );
 
   const openCreateModal = () => {
@@ -175,7 +175,7 @@ const StorefrontDesignsView = () => {
 
   const handleToggleStatus = async (tpl) => {
     if (togglingId) return;
-    if (String(selectedFrontendId) === String(tpl._id) && tpl.status === 'active') {
+    if (String(frontendId) === String(tpl._id) && tpl.status === 'active') {
       toast.error('Cannot deactivate the currently live storefront design');
       return;
     }
@@ -196,7 +196,7 @@ const StorefrontDesignsView = () => {
   };
 
   const handleDeleteDesign = async (tpl) => {
-    if (String(selectedFrontendId) === String(tpl._id)) {
+    if (String(frontendId) === String(tpl._id)) {
       toast.error('Switch to another storefront design before deleting the live design');
       return;
     }
@@ -219,14 +219,14 @@ const StorefrontDesignsView = () => {
   };
 
   const handleActivateDesign = async (tpl) => {
-    if (activatingKey || String(selectedFrontendId) === String(tpl._id)) return;
+    if (activatingKey || String(frontendId) === String(tpl._id)) return;
     if (tpl.status === 'inactive') {
       toast.error('Activate this design before setting it live on the storefront');
       return;
     }
     setActivatingKey(tpl.key);
     try {
-      await settingsAPI.update({ selectedFrontendId: tpl._id });
+      await settingsAPI.update({ frontendId: tpl._id });
       setSelectedFrontendId(tpl._id);
       clearRequestCache('settings:main');
       toast.success(`Storefront switched to ${tpl.name}`);
@@ -299,7 +299,7 @@ const StorefrontDesignsView = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {frontends.map((tpl) => {
-            const isActive = String(selectedFrontendId) === String(tpl._id);
+            const isActive = String(frontendId) === String(tpl._id);
             const isActivating = activatingKey === tpl.key;
             const isDarkPreview = isDarkHexColor(tpl.previewBg);
             const isDesignEnabled = tpl.status !== 'inactive';

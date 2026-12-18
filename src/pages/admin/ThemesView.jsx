@@ -99,7 +99,7 @@ export default function ThemesView() {
         },
         300_000
       );
-      const cur = settingsData?.currentThemeId;
+      const cur = settingsData?.themeId;
       const curId = typeof cur === 'object' ? cur?._id : cur;
       if (curId) setActiveStorefrontThemeId(String(curId));
     } catch (err) {
@@ -146,7 +146,7 @@ export default function ThemesView() {
 
       // 2. Also sync storefront settings with active theme ID
       const payload = {
-        currentThemeId: targetId,
+        themeId: targetId,
       };
       await api.put('/settings', payload);
 
