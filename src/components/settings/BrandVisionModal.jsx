@@ -681,21 +681,6 @@ export default function BrandVisionModal({
               <p className="text-[10.5px] text-stone-500">Shown below the Hero Banner</p>
             </div>
           </div>
-
-          <div className="flex items-center gap-2.5">
-            <ToggleSwitch
-              checked={brandVisionForm.showOnAllTemplates === true}
-              onChange={(checked) =>
-                setBrandVisionForm((prev) => ({ ...prev, showOnAllTemplates: checked }))
-              }
-              size="sm"
-              ariaLabel="Show on all storefront designs"
-            />
-            <div>
-              <p className="text-xs font-bold text-stone-800">Show on Classic Design Too</p>
-              <p className="text-[10.5px] text-stone-500">Include on Neirah Classic home</p>
-            </div>
-          </div>
         </div>
 
         <button

@@ -13,6 +13,7 @@ import {
   COLOR_PALETTE_PRESETS,
   THEME_COLOR_SECTIONS,
   getFrontendDefaultColors,
+  normalizeThemeColors,
 } from './settingsConstants';
 
 const areColorMapsEqual = (a = {}, b = {}) =>
@@ -21,7 +22,11 @@ const areColorMapsEqual = (a = {}, b = {}) =>
 export default function ThemeColorsModal({
   selectedFrontend,
   setSelectedFrontend,
+  selectedFrontendId,
+  setSelectedFrontendId,
   frontendsList = [],
+  frontendConfigs = [],
+  setFrontendConfigs,
   themeColors,
   setThemeColors,
   companyName,
@@ -44,13 +49,42 @@ export default function ThemeColorsModal({
 
   const previewBase = VITE_FRONT_URL || 'http://localhost:5173';
 
-  const handleSelectFrontendCard = (tplKey) => {
-    const prevDefaults = getFrontendDefaultColors(selectedFrontend);
-    const nextDefaults = getFrontendDefaultColors(tplKey);
-    setSelectedFrontend(tplKey);
-    if (areColorMapsEqual(themeColors, prevDefaults)) {
-      setThemeColors(nextDefaults);
+  const handleSelectFrontendCard = (tpl) => {
+    const nextKey = tpl?.key || 'frontend-a';
+    const nextId = tpl?._id || null;
+    const prevKey = selectedFrontend || 'frontend-a';
+    const prevId =
+      selectedFrontendId || frontendsList.find((f) => f.key === prevKey)?._id || null;
+
+    // Stash any edits for the previous frontend before switching
+    const updatedConfigs = Array.isArray(frontendConfigs) ? [...frontendConfigs] : [];
+    const prevEntry = { frontendId: prevId, frontendKey: prevKey, ...themeColors };
+    const prevIdx = updatedConfigs.findIndex((cfg) =>
+      prevId && cfg?.frontendId
+        ? String(cfg.frontendId) === String(prevId)
+        : cfg?.frontendKey === prevKey
+    );
+    if (prevIdx >= 0) {
+      updatedConfigs[prevIdx] = { ...updatedConfigs[prevIdx], ...prevEntry };
+    } else if (prevId || prevKey) {
+      updatedConfigs.push(prevEntry);
     }
+    setFrontendConfigs?.(updatedConfigs);
+
+    // Load per-frontend saved config if present in frontendConfigs; otherwise use frontend defaults
+    const savedForTarget = updatedConfigs.find((cfg) =>
+      nextId && cfg?.frontendId
+        ? String(cfg.frontendId) === String(nextId)
+        : cfg?.frontendKey === nextKey
+    );
+
+    setSelectedFrontend(nextKey);
+    setSelectedFrontendId?.(nextId);
+    setThemeColors(
+      savedForTarget
+        ? normalizeThemeColors(savedForTarget, nextKey)
+        : getFrontendDefaultColors(nextKey)
+    );
     setStep('customize');
   };
 
@@ -181,7 +215,7 @@ export default function ThemeColorsModal({
                   return (
                     <div
                       key={tpl._id || tpl.key}
-                      onClick={() => handleSelectFrontendCard(tpl.key)}
+                      onClick={() => handleSelectFrontendCard(tpl)}
                       className={`group relative rounded-xl border p-4 transition-all cursor-pointer ${
                         isSelected
                           ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'

@@ -117,7 +117,7 @@ export const DEFAULT_HEADER_FOOTER_COLORS = FRONTEND_A_DEFAULT_COLORS;
 
 export const isIndigoFrontendKey = (frontendKey = '') => {
   const k = String(frontendKey || '').trim().toLowerCase();
-  return k === 'frontend-c' || k === 'frontend-b' || k.includes('indigo');
+  return k === 'frontend-c' || k.includes('indigo');
 };
 
 export const getFrontendDefaultColors = (frontendKey = 'frontend-a') =>
@@ -151,7 +151,7 @@ export const normalizeThemeColors = (colors = {}, frontendKey = 'frontend-a') =>
     return { ...defaults };
   }
   return Object.fromEntries(
-    Object.entries(defaults).map(([key, fallback]) => [key, colors[key] || fallback])
+    Object.entries(defaults).map(([key, fallback]) => [key, colors?.[key] || fallback])
   );
 };
 

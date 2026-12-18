@@ -60,7 +60,9 @@ export default function SettingsView() {
 
   // Storefront Theme state
   const [selectedFrontend, setSelectedFrontend] = useState('frontend-a');
+  const [selectedFrontendId, setSelectedFrontendId] = useState(null);
   const [frontendsList, setFrontendsList] = useState([]);
+  const [frontendConfigs, setFrontendConfigs] = useState([]);
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [selectedThemeName, setSelectedThemeName] = useState('');
   const [themesList, setThemesList] = useState([]);
@@ -486,6 +488,10 @@ export default function SettingsView() {
       if (data.selectedFrontend) {
         setSelectedFrontend(data.selectedFrontend);
       }
+      setSelectedFrontendId(
+        data.selectedFrontendId || data.themeColors?.frontendId || null
+      );
+      setFrontendConfigs(Array.isArray(data.frontendConfigs) ? data.frontendConfigs : []);
       if (data.currentThemeId) {
         const themeId = typeof data.currentThemeId === 'object' ? data.currentThemeId._id : data.currentThemeId;
         const themeName = typeof data.currentThemeId === 'object' ? data.currentThemeId.name : '';
@@ -565,7 +571,11 @@ export default function SettingsView() {
       setImageCompression({ ...DEFAULT_UPLOAD_COMPRESSION_SETTINGS, ...(settings.mediaCompression || {}) });
       const initialThemeId = typeof settings.currentThemeId === 'object' ? settings.currentThemeId?._id : settings.currentThemeId;
       setSelectedThemeId(initialThemeId || '');
-      setThemeColors(normalizeThemeColors(settings.themeColors));
+      const savedFrontendKey = settings.selectedFrontend || 'frontend-a';
+      setSelectedFrontend(savedFrontendKey);
+      setSelectedFrontendId(settings.selectedFrontendId || settings.themeColors?.frontendId || null);
+      setFrontendConfigs(Array.isArray(settings.frontendConfigs) ? settings.frontendConfigs : []);
+      setThemeColors(normalizeThemeColors(settings.themeColors, savedFrontendKey));
       if (settings.featureFlags) {
         setOtpForm({
           enableRegistrationOtp: settings.featureFlags.enableRegistrationOtp !== false,
@@ -803,14 +813,40 @@ export default function SettingsView() {
   const handleSaveTheme = async () => {
     try {
       setSavingTheme(true);
+      const frontendKey = selectedFrontend || 'frontend-a';
+      const matchedFrontend = frontendsList.find((f) => f.key === frontendKey);
+      const resolvedFrontendId = selectedFrontendId || matchedFrontend?._id || null;
+      const activeThemeEntry = {
+        frontendId: resolvedFrontendId,
+        frontendKey,
+        ...themeColors,
+      };
+      const existingConfigs = Array.isArray(frontendConfigs) ? [...frontendConfigs] : [];
+      const matchIdx = existingConfigs.findIndex((cfg) =>
+        resolvedFrontendId && cfg?.frontendId
+          ? String(cfg.frontendId) === String(resolvedFrontendId)
+          : cfg?.frontendKey === frontendKey
+      );
+      if (matchIdx >= 0) {
+        existingConfigs[matchIdx] = { ...existingConfigs[matchIdx], ...activeThemeEntry };
+      } else {
+        existingConfigs.push(activeThemeEntry);
+      }
+
       const payload = {
-        selectedFrontend: selectedFrontend || 'frontend-a',
-        themeColors: { ...themeColors },
+        selectedFrontend: frontendKey,
+        selectedFrontendId: resolvedFrontendId,
+        themeColors: activeThemeEntry,
+        frontendConfigs: existingConfigs,
       };
       if (selectedThemeId) payload.currentThemeId = selectedThemeId;
       const res = await settingsAPI.update(payload);
       const updated = res.data?.data || {};
       setSettings(updated);
+      setSelectedFrontendId(updated.selectedFrontendId || resolvedFrontendId);
+      if (Array.isArray(updated.frontendConfigs)) {
+        setFrontendConfigs(updated.frontendConfigs);
+      }
       const themeObj = updated.currentThemeId || settings?.currentThemeId;
       const themeName =
         (typeof themeObj === 'object' && themeObj?.name) ||
@@ -1597,7 +1633,11 @@ export default function SettingsView() {
                 <ThemeColorsModal
                   selectedFrontend={selectedFrontend}
                   setSelectedFrontend={setSelectedFrontend}
+                  selectedFrontendId={selectedFrontendId}
+                  setSelectedFrontendId={setSelectedFrontendId}
                   frontendsList={frontendsList}
+                  frontendConfigs={frontendConfigs}
+                  setFrontendConfigs={setFrontendConfigs}
                   themeColors={themeColors}
                   setThemeColors={setThemeColors}
                   companyName={companyName}
