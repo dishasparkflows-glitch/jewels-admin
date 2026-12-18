@@ -56,6 +56,7 @@ export const homeSectionsAPI = {
 // ─── Storefront Frontend Designs ──────────────────
 export const frontendsAPI = {
   getAll: (params) => api.get('/frontends', { params }),
+  getLookup: () => api.get('/frontends/lookup'),
   getById: (id) => api.get(`/frontends/${id}`),
   create: (data) => api.post('/frontends', data),
   update: (id, data) => api.put(`/frontends/${id}`, data),
@@ -68,7 +69,6 @@ export const themesAPI = {
   getById: (id) => api.get(`/themes/${id}`),
   create: (data) => api.post('/themes', data),
   update: (id, data) => api.put(`/themes/${id}`, data),
-  publish: (id, data = {}) => api.post(`/themes/${id}/publish`, data),
   remove: (id) => api.delete(`/themes/${id}`),
   // Theme Media Mapping & Activation
   getMappingRecords: (themeId, params) => api.get(`/themes/${themeId}/media-mapping/records`, { params }),

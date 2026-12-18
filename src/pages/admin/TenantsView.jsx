@@ -179,8 +179,8 @@ export default function TenantsView() {
     try {
       const [modRes, feRes, thRes] = await Promise.all([
         tenantsAPI.getModules(),
-        frontendsAPI.getAll({ status: 'active' }).catch(() => null),
-        themesAPI.getAll({ status: 'active' }).catch(() => null),
+        frontendsAPI.getLookup().catch(() => null),
+        themesAPI.getLookup().catch(() => null),
       ]);
       const data = modRes.data?.data || {};
       const mods = Array.isArray(data.modules) ? data.modules : [];

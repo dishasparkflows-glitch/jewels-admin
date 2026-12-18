@@ -10,7 +10,6 @@ import {
   HiOutlineX,
   HiOutlineSearch,
   HiOutlineColorSwatch,
-  HiOutlineClock,
   HiOutlineCheckCircle,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
@@ -20,8 +19,6 @@ import { themesAPI } from '../../api/services';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
 import ConfirmModal from '../../components/common/ConfirmModal';
-import DatePicker from '../../components/common/DatePicker';
-import Dropdown from '../../components/common/Dropdown';
 import ThemeMediaLibraryTab from './ThemeMediaLibraryTab';
 import ThemeMediaMappingTab from './ThemeMediaMappingTab';
 import Pagination from '../../components/common/Pagination';
@@ -37,16 +34,12 @@ const emptyTheme = () => ({
   name: '',
   code: '',
   description: '',
-  schedule: {},
 });
 
 const getData = (response) => response?.data?.data;
 
-const istDateToIso = (value) => (value ? new Date(`${value}:00+05:30`).toISOString() : undefined);
-
 const statusClass = {
   active: 'bg-emerald-600 text-white font-semibold shadow-xs',
-  scheduled: 'bg-blue-600 text-white font-semibold',
   draft: 'bg-amber-600 text-white font-semibold',
   archived: 'bg-stone-600 text-white font-semibold',
 };
@@ -75,11 +68,6 @@ export default function ThemesView() {
   const [editing, setEditing] = useState(null);
   const [tab, setTab] = useState('details');
   const [saving, setSaving] = useState(false);
-
-  // Publish / Schedule
-  const [publishStart, setPublishStart] = useState('');
-  const [publishEnd, setPublishEnd] = useState('');
-  const [fallbackThemeId, setFallbackThemeId] = useState('');
 
   // Modals & Menu
   const [themeToDelete, setThemeToDelete] = useState(null);
@@ -241,39 +229,11 @@ export default function ThemesView() {
     paginatedItems,
   } = usePagination(themes, pageSize, serverTotal);
 
-  // Fallback Theme Options for Common Dropdown
-  const fallbackThemeOptions = useMemo(() => {
-    const list = [
-      {
-        value: '',
-        label: 'Use the previous published theme',
-      },
-    ];
-
-    const eligible = (themes || [])
-      .filter((t) => t._id !== editing?._id && t.status !== 'archived')
-      .map((t) => ({
-        value: t._id,
-        label: `${t.name} (${t.status})`,
-        dotColor:
-          t.status === 'active'
-            ? 'bg-emerald-500'
-            : t.status === 'scheduled'
-              ? 'bg-amber-500'
-              : 'bg-stone-400',
-      }));
-
-    return [...list, ...eligible];
-  }, [themes, editing?._id]);
-
   // Open theme editor
   const openEditor = async (theme = null, initialTab = 'details') => {
     if (!theme) {
       setEditing(emptyTheme());
       setTab('details');
-      setPublishStart('');
-      setPublishEnd('');
-      setFallbackThemeId('');
       return;
     }
 
@@ -287,9 +247,6 @@ export default function ThemesView() {
         ...data,
       });
 
-      setPublishStart(data.schedule?.startAt ? new Date(data.schedule.startAt).toISOString().slice(0, 16) : '');
-      setPublishEnd(data.schedule?.endAt ? new Date(data.schedule.endAt).toISOString().slice(0, 16) : '');
-      setFallbackThemeId(data.schedule?.fallbackThemeId || '');
       setTab(initialTab);
     } catch {
       toast.error('Could not load this theme');
@@ -304,12 +261,6 @@ export default function ThemesView() {
       name: editing.name.trim(),
       code: editing.code?.trim() || slugify(editing.name),
       description: editing.description || '',
-      schedule: {
-        ...(editing.schedule || {}),
-        ...(publishStart ? { startAt: istDateToIso(publishStart) } : {}),
-        ...(publishEnd ? { endAt: istDateToIso(publishEnd) } : {}),
-        ...(fallbackThemeId ? { fallbackThemeId } : {}),
-      },
     };
 
     try {
@@ -326,26 +277,6 @@ export default function ThemesView() {
       toast.error(error.response?.data?.message || 'Could not save theme');
     } finally {
       setSaving(false);
-    }
-  };
-
-  // Publish / Schedule
-  const publishTheme = async () => {
-    if (!editing?._id) return toast.error('Save the theme before publishing');
-
-    try {
-      const result = getData(
-        await themesAPI.publish(editing._id, {
-          ...(publishStart ? { startAt: istDateToIso(publishStart) } : {}),
-          ...(publishEnd ? { endAt: istDateToIso(publishEnd) } : {}),
-          ...(fallbackThemeId ? { fallbackThemeId } : {}),
-        })
-      );
-      toast.success(result?.scheduled ? 'Theme scheduled successfully' : 'Theme published live!');
-      setEditing(result?.theme || editing);
-      await fetchThemes();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not publish theme');
     }
   };
 
@@ -367,7 +298,7 @@ export default function ThemesView() {
   };
 
   const counts = useMemo(() => {
-    return ['active', 'scheduled', 'draft', 'archived'].reduce(
+    return ['active', 'draft', 'archived'].reduce(
       (acc, st) => ({ ...acc, [st]: themes.filter((t) => t.status === st).length }),
       {}
     );
@@ -382,8 +313,6 @@ export default function ThemesView() {
   // VIEW 2: THEME EDITOR (Screenshot 2)
   // ─────────────────────────────────────────────────────────────
   if (editing) {
-    const isLive = editing.status === 'active';
-
     const tabs = [
       ['details', 'Theme Details'],
       ['media', 'Media Library'],
@@ -415,7 +344,7 @@ export default function ThemesView() {
                 )}
               </div>
               <p className="mt-0.5 text-xs text-stone-500">
-                Manage details, media and schedule for this theme.
+                Manage details and media for this theme.
               </p>
             </div>
           </div>
@@ -467,125 +396,54 @@ export default function ThemesView() {
           ))}
         </nav>
 
-        {/* TAB 1: THEME DETAILS (Includes Identity & Campaign Schedule) */}
+        {/* TAB 1: THEME DETAILS */}
         {tab === 'details' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3 items-start">
-            <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 sm:p-5 shadow-2xs w-full">
-              <div>
-                <h3 className="font-bold text-stone-900 text-sm">Theme Identity</h3>
-                <p className="mt-0.5 text-xs text-stone-500">
-                  Theme name, slug code, and campaign notes.
-                </p>
-              </div>
+          <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 sm:p-5 shadow-2xs w-full">
+            <div>
+              <h3 className="font-bold text-stone-900 text-sm">Theme Identity</h3>
+              <p className="mt-0.5 text-xs text-stone-500">
+                Theme name, slug code, and campaign notes.
+              </p>
+            </div>
 
-              <div className="grid gap-5 md:grid-cols-2">
-                <Field label="Theme Name">
-                  <input
-                    className={inputClass}
-                    value={editing.name}
-                    onChange={(e) =>
-                      setEditing({
-                        ...editing,
-                        name: e.target.value,
-                        code: editing._id ? editing.code : slugify(e.target.value),
-                      })
-                    }
-                    placeholder="Diwali 2026"
-                  />
-                </Field>
-
-                <Field label="Theme Code">
-                  <input
-                    className={inputClass}
-                    value={editing.code || ''}
-                    onChange={(e) => setEditing({ ...editing, code: slugify(e.target.value) })}
-                    placeholder="diwali-2026"
-                  />
-                </Field>
-
-                <div className="md:col-span-2">
-                  <Field label="Description">
-                    <textarea
-                      rows={4}
-                      className="w-full min-h-[120px] rounded-xl border border-stone-200 bg-white p-3 text-xs text-stone-800 outline-none transition focus:border-[#8b6c3a] focus:ring-2 focus:ring-[#8b6c3a]/15 resize-y leading-relaxed placeholder:text-stone-400"
-                      value={editing.description || ''}
-                      onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-                      placeholder="Seasonal campaign notes, collection highlights, and storefront focus."
-                    />
-                  </Field>
-                </div>
-              </div>
-            </section>
-
-            {/* Campaign Schedule & Publish */}
-            <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 sm:p-5 shadow-2xs w-full">
-              <div>
-                <h3 className="font-bold text-stone-900 text-sm">Publish or Schedule Campaign</h3>
-                <p className="mt-0.5 text-xs text-stone-500">
-                  Release dates use the storefront timezone (Asia/Kolkata).
-                </p>
-              </div>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <span className="block text-xs font-bold text-stone-700 mb-1.5">
-                    Start Date & Time (Schedule Release)
-                  </span>
-                  <DatePicker
-                    includeTime={true}
-                    value={publishStart}
-                    onChange={(val) => setPublishStart(val)}
-                    placeholder="Select start date & time"
-                  />
-                </div>
-
-                <div>
-                  <span className="block text-xs font-bold text-stone-700 mb-1.5">
-                    End Date & Expiry (Optional)
-                  </span>
-                  <DatePicker
-                    includeTime={true}
-                    value={publishEnd}
-                    onChange={(val) => setPublishEnd(val)}
-                    minDate={publishStart}
-                    placeholder="Select end date & time"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <span className="block text-xs font-bold text-stone-700 mb-1.5">
-                  Fallback Theme on Expiry
-                </span>
-                <Dropdown
-                  value={fallbackThemeId || ''}
-                  onChange={(val) => setFallbackThemeId(val || '')}
-                  options={fallbackThemeOptions}
-                  placeholder="Use the previous published theme"
-                  showStatusDot
-                  portal
-                  size="md"
-                  buttonClassName="w-full h-10 rounded-xl text-xs bg-white border-stone-200 hover:border-stone-300 font-sans shadow-2xs"
+            <div className="grid gap-5 md:grid-cols-2">
+              <Field label="Theme Name">
+                <input
+                  className={inputClass}
+                  value={editing.name}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      name: e.target.value,
+                      code: editing._id ? editing.code : slugify(e.target.value),
+                    })
+                  }
+                  placeholder="Diwali 2026"
                 />
-              </div>
+              </Field>
 
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={publishTheme}
-                  disabled={!editing._id}
-                  style={{ backgroundColor: 'var(--theme-primary, #8b6f4e)' }}
-                  className="rounded-xl px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:brightness-95 transition disabled:opacity-50 cursor-pointer"
-                >
-                  {publishStart && new Date(istDateToIso(publishStart)) > new Date()
-                    ? 'Schedule Theme Release'
-                    : isLive
-                      ? 'Update Schedule Settings'
-                      : 'Publish Live Storefront Now'}
-                </button>
+              <Field label="Theme Code">
+                <input
+                  className={inputClass}
+                  value={editing.code || ''}
+                  onChange={(e) => setEditing({ ...editing, code: slugify(e.target.value) })}
+                  placeholder="diwali-2026"
+                />
+              </Field>
+
+              <div className="md:col-span-2">
+                <Field label="Description">
+                  <textarea
+                    rows={4}
+                    className="w-full min-h-[120px] rounded-xl border border-stone-200 bg-white p-3 text-xs text-stone-800 outline-none transition focus:border-[#8b6c3a] focus:ring-2 focus:ring-[#8b6c3a]/15 resize-y leading-relaxed placeholder:text-stone-400"
+                    value={editing.description || ''}
+                    onChange={(e) => setEditing({ ...editing, description: e.target.value })}
+                    placeholder="Seasonal campaign notes, collection highlights, and storefront focus."
+                  />
+                </Field>
               </div>
-            </section>
-          </div>
+            </div>
+          </section>
         )}
 
         {/* TAB 2: MEDIA LIBRARY */}
@@ -613,7 +471,7 @@ export default function ThemesView() {
         <ConfirmModal
           isOpen={!!themeToDelete}
           title="Delete Theme"
-          message={`Are you sure you want to delete "${themeToDelete?.name || ''}"? Any associated schedules will be cancelled. Media files stored in the database will be preserved.`}
+          message={`Are you sure you want to delete "${themeToDelete?.name || ''}"? Media files stored in the database will be preserved.`}
           confirmText="Delete Theme"
           type="danger"
           loading={!!deletingId}
@@ -636,7 +494,7 @@ export default function ThemesView() {
       {/* ─── 1. MODULE HEADER ─── */}
       <ModuleHeader
         title="Theme Management"
-        subtitle="Create, schedule, and publish seasonal storefront themes and media kits."
+        subtitle="Create, manage, and activate seasonal storefront themes and media kits."
         onAdd={() => openEditor(null)}
         addLabel="Add Theme"
         extraActions={
@@ -647,7 +505,7 @@ export default function ThemesView() {
       />
 
       {/* ─── 2. STAT CARDS ROW (Compact layout matching Media & Theme Gallery) ─── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
         {/* Live Themes */}
         <div
           onClick={() => setFilter(filter === 'active' ? 'all' : 'active')}
@@ -665,27 +523,6 @@ export default function ThemesView() {
             <p className="text-[10px] font-semibold text-stone-500 truncate leading-none">Live Themes</p>
             <p className="text-sm sm:text-base font-bold text-stone-900 tracking-tight mt-0.5 truncate leading-none">
               {counts.active || 0}
-            </p>
-          </div>
-        </div>
-
-        {/* Scheduled */}
-        <div
-          onClick={() => setFilter(filter === 'scheduled' ? 'all' : 'scheduled')}
-          style={{
-            borderColor: filter === 'scheduled' ? 'var(--theme-primary, #8b6f4e)' : undefined,
-            boxShadow: filter === 'scheduled' ? '0 0 0 1px rgba(var(--theme-primary-rgb, 139, 111, 78), 0.35)' : undefined,
-          }}
-          className={`bg-white rounded-lg border px-3 py-1.5 sm:py-2 shadow-2xs flex items-center gap-2.5 transition-all cursor-pointer ${filter !== 'scheduled' ? 'border-stone-200/90 hover:border-stone-300 hover:shadow-xs' : ''
-            }`}
-        >
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#eff6ff] text-[#2563eb] border border-blue-200/50 flex items-center justify-center shrink-0">
-            <HiOutlineClock className="w-3.5 h-3.5 stroke-[2]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold text-stone-500 truncate leading-none">Scheduled</p>
-            <p className="text-sm sm:text-base font-bold text-stone-900 tracking-tight mt-0.5 truncate leading-none">
-              {counts.scheduled || 0}
             </p>
           </div>
         </div>
@@ -917,7 +754,7 @@ export default function ThemesView() {
       <ConfirmModal
         isOpen={!!themeToDelete}
         title="Delete Theme"
-        message={`Are you sure you want to delete "${themeToDelete?.name || ''}"? Any associated schedules will be cancelled. Media files stored in the database will be preserved.`}
+        message={`Are you sure you want to delete "${themeToDelete?.name || ''}"? Media files stored in the database will be preserved.`}
         confirmText="Delete Theme"
         type="danger"
         loading={!!deletingId}
