@@ -1313,7 +1313,7 @@ export default function Step2VariantConfig() {
                                       readOnly={automaticPricing}
                                       value={v.labourCharge}
                                       onChange={(e) => handleVariantChange(v.id, 'labourCharge', e.target.value)}
-                                      className="w-20 px-1.5 py-1 text-center font-mono text-[11px] font-semibold text-stone-800 rounded-md border border-stone-200/90 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-[#8b6f4e]"
+                                      className="w-28 px-2 py-1 text-right font-mono text-[11px] font-semibold text-stone-800 rounded-md border border-stone-200/90 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-[#8b6f4e]"
                                     />
                                   </td>
 

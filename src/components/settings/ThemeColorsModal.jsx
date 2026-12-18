@@ -1,13 +1,22 @@
+import { useState } from 'react';
 import {
-  HiOutlineRefresh,
+  HiOutlineArrowLeft,
+  HiOutlineArrowRight,
   HiOutlineColorSwatch,
   HiOutlineExternalLink,
+  HiOutlineRefresh,
+  HiOutlineSparkles,
 } from 'react-icons/hi';
 import { VITE_FRONT_URL } from '../../config/env';
+import FrontendHomePreview from './FrontendHomePreview';
 import {
-  DEFAULT_HEADER_FOOTER_COLORS,
+  COLOR_PALETTE_PRESETS,
   THEME_COLOR_SECTIONS,
+  getFrontendDefaultColors,
 } from './settingsConstants';
+
+const areColorMapsEqual = (a = {}, b = {}) =>
+  Object.keys(b).every((k) => String(a[k] || '').toLowerCase() === String(b[k] || '').toLowerCase());
 
 export default function ThemeColorsModal({
   selectedFrontend,
@@ -23,277 +32,384 @@ export default function ThemeColorsModal({
   settings,
   onManageThemes,
 }) {
+  // Always start on Step 1 (Frontend Selection) so the modal stays clean until a frontend is picked
+  const [step, setStep] = useState('select'); // 'select' | 'customize'
+  const [colorTab, setColorTab] = useState('home'); // 'home' | 'chrome'
+
+  const activeFrontendObj = frontendsList.find((tpl) => tpl.key === selectedFrontend) || null;
+  const activeDefaults = getFrontendDefaultColors(selectedFrontend);
+  const homeColorSections = THEME_COLOR_SECTIONS.filter((sec) => sec.group === 'home');
+  const chromeColorSections = THEME_COLOR_SECTIONS.filter((sec) => sec.group !== 'home');
+  const visibleSections = colorTab === 'home' ? homeColorSections : chromeColorSections;
+
+  const previewBase = VITE_FRONT_URL || 'http://localhost:5173';
+
+  const handleSelectFrontendCard = (tplKey) => {
+    const prevDefaults = getFrontendDefaultColors(selectedFrontend);
+    const nextDefaults = getFrontendDefaultColors(tplKey);
+    setSelectedFrontend(tplKey);
+    if (areColorMapsEqual(themeColors, prevDefaults)) {
+      setThemeColors(nextDefaults);
+    }
+    setStep('customize');
+  };
+
+  const renderColorSectionCard = (sec) => (
+    <div
+      key={sec.key}
+      className="p-3 bg-white rounded-xl border border-stone-200 shadow-2xs space-y-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold text-stone-800">{sec.title}</span>
+        <button
+          type="button"
+          onClick={() =>
+            setThemeColors((prev) => ({
+              ...prev,
+              [sec.bgKey]: activeDefaults[sec.bgKey],
+              [sec.textKey]: activeDefaults[sec.textKey],
+            }))
+          }
+          className="text-[10px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer shrink-0"
+          title={sec.resetTitle}
+        >
+          Default
+        </button>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {[
+          { field: sec.bgKey, label: sec.bgLabel || 'Background' },
+          { field: sec.textKey, label: sec.textLabel || 'Text' },
+        ].map(({ field, label }) => {
+          const val = themeColors[field] || activeDefaults[field];
+          const pickerVal = /^#[0-9a-f]{6}$/i.test(val) ? val : activeDefaults[field];
+          return (
+            <div key={field}>
+              <label className="block text-[10px] font-medium text-stone-500 mb-1">{label}</label>
+              <div className="flex items-center gap-1.5 h-8 px-2 rounded-lg border border-stone-200 bg-white">
+                <input
+                  type="color"
+                  value={pickerVal}
+                  onChange={(e) =>
+                    setThemeColors((prev) => ({ ...prev, [field]: e.target.value }))
+                  }
+                  className="w-4.5 h-4.5 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
+                />
+                <input
+                  type="text"
+                  value={val}
+                  onChange={(e) =>
+                    setThemeColors((prev) => ({ ...prev, [field]: e.target.value }))
+                  }
+                  className="w-full min-w-0 text-[11px] font-mono font-medium text-stone-800 outline-none uppercase"
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div className="h-full min-h-0 overflow-y-auto p-4 sm:p-5 lg:p-6 space-y-4 scrollbar-thin">
-      {/* ── Section 0: Storefront Frontend Design Selector ── */}
-      <div className="rounded-2xl border border-stone-200/80 bg-white p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
-              Storefront Frontend Design
-            </h4>
-            <p className="text-[11px] text-stone-500 mt-0.5">
-              Choose which isolated frontend layout renders for your customers using the common backend APIs.
-            </p>
-          </div>
+      {/* ── Clean 2-Step Indicator ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-stone-50/80 px-3.5 py-2.5">
+        <div className="flex items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => setStep('select')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer ${
+              step === 'select'
+                ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+                : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
+            }`}
+          >
+            <span className="text-[10px] opacity-85">1.</span>
+            <span>Select Frontend</span>
+          </button>
+          <span className="text-stone-400">→</span>
+          <button
+            type="button"
+            disabled={!selectedFrontend}
+            onClick={() => setStep('customize')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+              step === 'customize'
+                ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+                : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+            }`}
+          >
+            <span className="text-[10px] opacity-85">2.</span>
+            <span>
+              {activeFrontendObj?.name
+                ? `${activeFrontendObj.name} Theme & Colors`
+                : 'Customize Theme & Colors'}
+            </span>
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {frontendsList.length === 0 ? (
-            <p className="col-span-full text-xs text-stone-500 py-2">
-              No active storefront designs found in database.
-            </p>
-          ) : (
-            frontendsList.map((tpl) => {
-              const isSelected = selectedFrontend === tpl.key;
-              const previewBase = VITE_FRONT_URL || 'http://localhost:5173';
-              return (
-                <div
-                  key={tpl._id || tpl.key}
-                  onClick={() => setSelectedFrontend(tpl.key)}
-                  className={`relative rounded-xl border p-3.5 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
-                      : 'border-stone-200 bg-white hover:border-stone-300'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="h-9 w-9 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
-                        style={{ backgroundColor: tpl.previewBg || '#fbf9f5' }}
-                      >
-                        <span
-                          className="h-3.5 w-3.5 rounded-full"
-                          style={{ backgroundColor: tpl.previewAccent || '#8b6f4e' }}
-                        />
-                      </span>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-stone-900">{tpl.name}</span>
-                          <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-600">
-                            {tpl.key}
+        {step === 'select' && selectedFrontend && (
+          <button
+            type="button"
+            onClick={() => setStep('customize')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition cursor-pointer"
+          >
+            <span>Customize Selected Theme</span>
+            <HiOutlineArrowRight className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* ── STEP 1: Select Storefront Frontend Design ── */}
+      {step === 'select' && (
+        <>
+          <div className="rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 space-y-3.5">
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
+                Choose a Frontend Design
+              </h4>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {frontendsList.length === 0 ? (
+                <p className="col-span-full text-xs text-stone-500 py-2">
+                  No active storefront designs found in database.
+                </p>
+              ) : (
+                frontendsList.map((tpl) => {
+                  const isSelected = selectedFrontend === tpl.key;
+                  return (
+                    <div
+                      key={tpl._id || tpl.key}
+                      onClick={() => handleSelectFrontendCard(tpl.key)}
+                      className={`group relative rounded-xl border p-4 transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
+                          : 'border-stone-200 bg-white hover:border-stone-300 hover:shadow-xs'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="h-10 w-10 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
+                            style={{ backgroundColor: tpl.previewBg || '#fbf9f5' }}
+                          >
+                            <span
+                              className="h-4 w-4 rounded-full"
+                              style={{ backgroundColor: tpl.previewAccent || '#8b6f4e' }}
+                            />
                           </span>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold text-stone-900">{tpl.name}</span>
+                              <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-600">
+                                {tpl.key}
+                              </span>
+                            </div>
+                            <p className="text-[11px] font-medium text-stone-500">{tpl.tagline}</p>
+                          </div>
                         </div>
-                        <p className="text-[10.5px] font-medium text-stone-500">{tpl.tagline}</p>
+
+                        {isSelected && (
+                          <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200 shrink-0">
+                            Selected
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-2.5 text-[11px] leading-relaxed text-stone-500">
+                        {tpl.description}
+                      </p>
+
+                      <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                        <a
+                          href={`${previewBase}?previewFrontend=${tpl.key}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 transition"
+                        >
+                          <HiOutlineExternalLink className="h-3 w-3" />
+                          Live Tab
+                        </a>
+
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--theme-primary,#8b6f4e)] group-hover:translate-x-0.5 transition-transform">
+                          Customize Theme
+                          <HiOutlineArrowRight className="h-3.5 w-3.5" />
+                        </span>
                       </div>
                     </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
 
-                    {isSelected && (
-                      <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
-                        Selected
-                      </span>
-                    )}
+          {/* Current Storefront Theme Reference Card */}
+          <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--theme-primary-rgb,139,111,78),0.1)] text-[var(--theme-primary,#8b6f4e)]">
+                  <HiOutlineColorSwatch className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-stone-500">
+                    Current Storefront Theme
                   </div>
-
-                  <p className="mt-2 text-[11px] leading-relaxed text-stone-500">
-                    {tpl.description}
-                  </p>
-
-                  <div className="mt-2.5 flex items-center justify-end">
-                    <a
-                      href={`${previewBase}?previewFrontend=${tpl.key}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 transition"
-                    >
-                      <HiOutlineExternalLink className="h-3 w-3" />
-                      Preview
-                    </a>
+                  <div className="text-sm font-bold text-stone-900 flex items-center gap-2 mt-0.5">
+                    <span>
+                      {selectedThemeName ||
+                        themesList.find((t) => String(t._id) === String(selectedThemeId))?.name ||
+                        (typeof settings?.currentThemeId === 'object' ? settings.currentThemeId?.name : '') ||
+                        'Default Theme'}
+                    </span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      Active
+                    </span>
                   </div>
                 </div>
-              );
-            })
-          )}
-        </div>
-      </div>
+              </div>
 
-      {/* ── Section A2: Header, Nav, Mega Menu, Banner & Footer Colors ── */}
-      <div className="rounded-2xl border border-stone-200/80 bg-stone-50/50 p-4 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800">
-              Storefront Header, Navigation, Mega Menu & Footer Colors
-            </h4>
-            <p className="text-[11px] text-stone-500 mt-0.5">
-              Customize background and text colors for the top bar, main header, category nav bar, mega menu dropdown, coupon banner, and footer.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onResetHeaderFooterDefaults}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:text-stone-900 bg-white hover:bg-stone-50 active:scale-95 border border-stone-200 rounded-lg shadow-2xs transition-all cursor-pointer self-start sm:self-auto shrink-0"
-            title="Reset header and footer colors to the Warm Gold defaults"
-          >
-            <HiOutlineRefresh className="w-3.5 h-3.5 text-stone-500" />
-            <span>Reset to Default</span>
-          </button>
-        </div>
-
-        {/* Live Header, Nav, Mega Menu & Footer Preview */}
-        <div className="rounded-xl border border-stone-200 overflow-hidden shadow-2xs text-[11px]">
-          {/* Top Bar Preview */}
-          <div
-            style={{ backgroundColor: themeColors.topBarBgColor, color: themeColors.topBarTextColor }}
-            className="px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 transition-colors"
-          >
-            <span className="flex items-center gap-1 font-medium text-[10px] whitespace-nowrap">
-              <span>🎥</span> Virtual Appointment
-            </span>
-            <span className="truncate max-w-[200px] text-[10px]">BIS Hallmarked & Certified Jewellery</span>
-            <span className="text-[10px] whitespace-nowrap">+91 84600-91955</span>
-          </div>
-
-          {/* Main Header Preview */}
-          <div
-            style={{ backgroundColor: themeColors.headerBgColor, color: themeColors.headerTextColor }}
-            className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 transition-colors border-t border-black/10"
-          >
-            <span className="font-serif font-bold tracking-widest text-xs uppercase truncate">{companyName}</span>
-            <span className="hidden sm:inline text-[10px] opacity-75 truncate">Search jewellery, diamonds...</span>
-            <button
-              type="button"
-              style={{ backgroundColor: themeColors.topBarBgColor, color: themeColors.topBarTextColor }}
-              className="px-2.5 py-1 rounded-md text-[10px] font-semibold shrink-0"
-            >
-              Explore
-            </button>
-          </div>
-
-          {/* Category Nav Bar Preview */}
-          <div
-            style={{ backgroundColor: themeColors.navBgColor, color: themeColors.navTextColor }}
-            className="px-3 py-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] font-medium uppercase tracking-wider border-t border-black/10 transition-colors"
-          >
-            <span>RINGS</span>
-            <span>EARRINGS</span>
-            <span>PENDANTS</span>
-            <span className="underline underline-offset-4">COLLECTION</span>
-          </div>
-
-          {/* Mega Menu Dropdown Preview */}
-          <div
-            style={{ backgroundColor: themeColors.megaMenuBgColor, color: themeColors.megaMenuTextColor }}
-            className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-t border-black/10 transition-colors"
-          >
-            <div className="space-y-0.5 text-left min-w-0">
-              <div className="text-[9px] font-bold uppercase tracking-wider opacity-65">COLLECTION</div>
-              <div className="text-[10px] opacity-90">Discover our exclusive collection of handcrafted jewellery.</div>
-              <div className="text-[9.5px] font-bold uppercase tracking-widest underline">EXPLORE ALL</div>
+              <button
+                type="button"
+                onClick={onManageThemes}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs hover:bg-stone-50 hover:border-stone-300 transition-colors cursor-pointer"
+              >
+                <HiOutlineExternalLink className="h-3.5 w-3.5 text-stone-500" />
+                Manage in Themes
+              </button>
             </div>
-            <span className="text-[9px] opacity-70 shrink-0">Featured Preview</span>
+          </div>
+        </>
+      )}
+
+      {/* ── STEP 2: Customize Selected Frontend Home UI & Dynamic Colors ── */}
+      {step === 'customize' && (
+        <div className="rounded-2xl border border-stone-200/80 bg-stone-50/50 p-4 space-y-4">
+          {/* Header Bar with Back to Step 1 + Reset */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setStep('select')}
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 transition cursor-pointer shrink-0"
+              >
+                <HiOutlineArrowLeft className="w-3.5 h-3.5" />
+                Back
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800 truncate">
+                    {activeFrontendObj?.name || 'Storefront'} — Home UI &amp; Dynamic Colors
+                  </h4>
+                  <span className="rounded bg-white border border-stone-200 px-1.5 py-0.5 font-mono text-[10px] text-stone-600">
+                    {selectedFrontend || 'frontend-a'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={`${previewBase}?previewFrontend=${selectedFrontend || 'frontend-a'}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 rounded-lg shadow-2xs transition"
+              >
+                <HiOutlineExternalLink className="w-3.5 h-3.5 text-stone-500" />
+                <span>Open Storefront</span>
+              </a>
+              <button
+                type="button"
+                onClick={onResetHeaderFooterDefaults}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:text-stone-900 bg-white hover:bg-stone-50 active:scale-95 border border-stone-200 rounded-lg shadow-2xs transition-all cursor-pointer"
+                title="Reset all storefront colors to the selected frontend defaults"
+              >
+                <HiOutlineRefresh className="w-3.5 h-3.5 text-stone-500" />
+                <span>Reset Default</span>
+              </button>
+            </div>
           </div>
 
-          {/* Coupon Banner Strip Preview */}
-          <div
-            style={{ backgroundColor: themeColors.couponBgColor, color: themeColors.couponTextColor }}
-            className="px-3 py-1.5 flex items-center justify-center gap-1.5 text-center transition-colors border-t border-b border-black/10"
-          >
-            <span className="font-medium text-[10px] tracking-wide">
-              🏷️ USE CODE &apos;FLAT500&apos; GET 500 RS OFF
+          {/* Quick Dynamic Color Presets */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-stone-500 mr-1">
+              <HiOutlineSparkles className="w-3.5 h-3.5 text-[#8b6f4e]" />
+              Quick Palettes:
             </span>
+            {COLOR_PALETTE_PRESETS.map((preset) => {
+              const active = areColorMapsEqual(themeColors, preset.colors);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setThemeColors({ ...preset.colors })}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                    active
+                      ? 'border-[var(--theme-primary,#8b6f4e)] bg-white text-stone-900 ring-1 ring-[var(--theme-primary,#8b6f4e)] shadow-2xs'
+                      : 'border-stone-200 bg-white/80 text-stone-600 hover:border-stone-300 hover:bg-white'
+                  }`}
+                >
+                  <span className="inline-flex items-center -space-x-1">
+                    <span
+                      className="h-3 w-3 rounded-full border border-black/15"
+                      style={{ backgroundColor: preset.swatch }}
+                    />
+                    <span
+                      className="h-3 w-3 rounded-full border border-black/15"
+                      style={{ backgroundColor: preset.accent }}
+                    />
+                  </span>
+                  <span>{preset.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Footer Preview */}
-          <div
-            style={{ backgroundColor: themeColors.footerBgColor, color: themeColors.footerTextColor }}
-            className="px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 transition-colors"
-          >
-            <span className="font-serif font-semibold text-[10px] uppercase">{companyName} FINE JEWELLERY</span>
-            <span className="text-[9px] opacity-75">© {new Date().getFullYear()} {companyName}. All rights reserved.</span>
-          </div>
-        </div>
+          {/* Side-by-Side Workspace: Live Home UI Preview + Clean Tabbed Color Controls */}
+          <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_1fr] gap-4 items-start">
+            {/* Left: Live Home UI Preview */}
+            <FrontendHomePreview
+              selectedFrontend={selectedFrontend}
+              frontendLabel={activeFrontendObj?.name}
+              themeColors={themeColors}
+              companyName={companyName}
+            />
 
-        {/* Pickers Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
-          {THEME_COLOR_SECTIONS.map((sec) => (
-            <div key={sec.key} className="p-3 bg-white rounded-xl border border-stone-200 shadow-2xs space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-stone-800">{sec.title}</span>
+            {/* Right: Tabbed Color Controls */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 rounded-xl border border-stone-200 bg-white p-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    setThemeColors((prev) => ({
-                      ...prev,
-                      [sec.bgKey]: DEFAULT_HEADER_FOOTER_COLORS[sec.bgKey],
-                      [sec.textKey]: DEFAULT_HEADER_FOOTER_COLORS[sec.textKey],
-                    }))
-                  }
-                  className="text-[10px] font-semibold text-[#8b6f4e] hover:underline cursor-pointer"
-                  title={sec.resetTitle}
+                  onClick={() => setColorTab('home')}
+                  className={`rounded-lg py-1.5 px-2 text-[11px] font-semibold transition cursor-pointer ${
+                    colorTab === 'home'
+                      ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
                 >
-                  Default
+                  Home UI &amp; Buttons ({homeColorSections.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setColorTab('chrome')}
+                  className={`rounded-lg py-1.5 px-2 text-[11px] font-semibold transition cursor-pointer ${
+                    colorTab === 'chrome'
+                      ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  Header, Nav &amp; Footer ({chromeColorSections.length})
                 </button>
               </div>
-              {[
-                { field: sec.bgKey, label: 'Background Color' },
-                { field: sec.textKey, label: 'Text Color' },
-              ].map(({ field, label }) => {
-                const val = themeColors[field] || DEFAULT_HEADER_FOOTER_COLORS[field];
-                const pickerVal = /^#[0-9a-f]{6}$/i.test(val)
-                  ? val
-                  : DEFAULT_HEADER_FOOTER_COLORS[field];
-                return (
-                  <div key={field}>
-                    <label className="block text-[10px] font-medium text-stone-500 mb-1">{label}</label>
-                    <div className="flex items-center gap-1.5 h-8 px-2 rounded-lg border border-stone-200 bg-white">
-                      <input
-                        type="color"
-                        value={pickerVal}
-                        onChange={(e) => setThemeColors((prev) => ({ ...prev, [field]: e.target.value }))}
-                        className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
-                      />
-                      <input
-                        type="text"
-                        value={val}
-                        onChange={(e) => setThemeColors((prev) => ({ ...prev, [field]: e.target.value }))}
-                        className="w-full text-[11px] font-mono font-medium text-stone-800 outline-none uppercase"
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
 
-      {/* ── Section B: Current Storefront Theme ── */}
-      <div className="rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--theme-primary-rgb,139,111,78),0.1)] text-[var(--theme-primary,#8b6f4e)]">
-              <HiOutlineColorSwatch className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
-                Current Storefront Theme
-              </div>
-              <div className="text-base font-bold text-stone-900 flex items-center gap-2 mt-0.5">
-                <span>
-                  {selectedThemeName ||
-                    themesList.find((t) => String(t._id) === String(selectedThemeId))?.name ||
-                    (typeof settings?.currentThemeId === 'object' ? settings.currentThemeId?.name : '') ||
-                    'Default Theme'}
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Active
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2.5">
+                {visibleSections.map(renderColorSectionCard)}
               </div>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onManageThemes}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-2xs hover:bg-stone-50 hover:border-stone-300 transition-colors"
-          >
-            <HiOutlineExternalLink className="h-3.5 w-3.5 text-stone-500" />
-            Manage in Themes
-          </button>
         </div>
-      </div>
+      )}
     </div>
   );
 }

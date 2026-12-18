@@ -44,6 +44,7 @@ import {
   normalizeFooterConfigState,
   normalizeFooterLinksState,
   DEFAULT_HEADER_FOOTER_COLORS,
+  getFrontendDefaultColors,
   normalizeThemeColors,
 } from '../../components/settings/settingsConstants';
 
@@ -491,7 +492,7 @@ export default function SettingsView() {
         setSelectedThemeId(themeId || '');
         if (themeName) setSelectedThemeName(themeName);
       }
-      setThemeColors(normalizeThemeColors(data.themeColors));
+      setThemeColors(normalizeThemeColors(data.themeColors, data.selectedFrontend || 'frontend-a'));
     } catch (err) {
       console.error('Failed to load settings:', err);
       toast.error('Failed to load system settings');
@@ -794,8 +795,8 @@ export default function SettingsView() {
 
   // Reset Storefront Header, Nav, Mega Menu & Footer Colors to Defaults
   const handleResetHeaderFooterDefaults = () => {
-    setThemeColors(DEFAULT_HEADER_FOOTER_COLORS);
-    toast.success('Header, navigation, mega menu & footer colors reset to defaults');
+    setThemeColors(getFrontendDefaultColors(selectedFrontend));
+    toast.success('Storefront home & header colors reset to selected frontend defaults');
   };
 
   // Save Storefront Theme

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import FontPicker from 'react-fontpicker-ts';
 import 'react-fontpicker-ts/dist/index.css';
 import {
+  HiOutlineChevronDown,
   HiOutlineEye,
   HiOutlineLink,
   HiOutlineRefresh,
@@ -18,7 +19,6 @@ import {
   MdFormatListBulleted,
   MdFormatListNumbered,
   MdFormatUnderlined,
-  MdStrikethroughS,
 } from 'react-icons/md';
 import Dropdown from '../common/Dropdown';
 import ToggleSwitch from '../common/ToggleSwitch';
@@ -30,15 +30,20 @@ import {
   resolveBrandVisionFontCss,
 } from './settingsConstants';
 
-const QUICK_TEXT_COLORS = [
-  '#1a1a1a',
-  '#6D6D6D',
-  '#2c2c54',
-  '#8b6f4e',
-  '#345450',
-  '#991b1b',
-  '#b45309',
-  '#0f172a',
+const QUICK_TEXT_COLORS = ['#1a1a1a', '#6D6D6D', '#2c2c54', '#8b6f4e', '#345450'];
+
+const LUXURY_FONT_OPTIONS = [
+  { value: 'inherit', label: 'Store Default Font' },
+  { value: 'Adelia', label: 'Adelia (Signature Script)' },
+  { value: 'Playfair Display', label: 'Playfair Display (Editorial Serif)' },
+  { value: 'Cormorant Garamond', label: 'Cormorant Garamond (Classic Serif)' },
+  { value: 'Tenor Sans', label: 'Tenor Sans (Minimal Sans)' },
+  { value: 'Cinzel', label: 'Cinzel (Engraved Serif)' },
+  { value: 'Poppins', label: 'Poppins (Modern Sans)' },
+  { value: 'Montserrat', label: 'Montserrat (Clean Sans)' },
+  { value: 'Mulish', label: 'Mulish (Soft Sans)' },
+  { value: 'Great Vibes', label: 'Great Vibes (Calligraphy)' },
+  { value: 'Unna', label: 'Unna (Book Serif)' },
 ];
 
 const WEIGHT_OPTIONS = [
@@ -57,9 +62,9 @@ const TRANSFORM_OPTIONS = [
 ];
 
 const ALIGN_OPTIONS = [
-  { id: 'left', label: 'Align Left', icon: MdFormatAlignLeft },
-  { id: 'center', label: 'Align Center', icon: MdFormatAlignCenter },
-  { id: 'right', label: 'Align Right', icon: MdFormatAlignRight },
+  { id: 'left', label: 'Left', icon: MdFormatAlignLeft },
+  { id: 'center', label: 'Center', icon: MdFormatAlignCenter },
+  { id: 'right', label: 'Right', icon: MdFormatAlignRight },
   { id: 'justify', label: 'Justify', icon: MdFormatAlignJustify },
 ];
 
@@ -73,16 +78,15 @@ function FormattedFieldEditor({
   defaultStyle,
   allowJustify = false,
   allowListsAndLinks = false,
-  minHeight = '76px',
-  sizePresets = [14, 16, 18, 22, 28, 34],
+  minHeight = '72px',
+  sizePresets = [14, 16, 18, 22],
   placeholder,
 }) {
   const editorRef = useRef(null);
   const [isHtmlMode, setIsHtmlMode] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
-  const [toolbarFont, setToolbarFont] = useState('Playfair Display');
-  const toolbarPickPendingRef = useRef(false);
   const savedRangeRef = useRef(null);
 
   useEffect(() => {
@@ -122,22 +126,6 @@ function FormattedFieldEditor({
     syncFromDom();
   };
 
-  const applySelectionFont = (fontCss) => {
-    if (isHtmlMode || !editorRef.current || !fontCss) return;
-    editorRef.current.focus();
-    restoreSelection();
-    document.execCommand('fontName', false, '__bv_font_marker__');
-    const markerNodes = editorRef.current.querySelectorAll('font[face="__bv_font_marker__"]');
-    markerNodes.forEach((node) => {
-      const span = document.createElement('span');
-      span.style.fontFamily = fontCss;
-      span.innerHTML = node.innerHTML;
-      node.replaceWith(span);
-    });
-    captureSelection();
-    syncFromDom();
-  };
-
   const toggleSourceMode = () => {
     if (isHtmlMode) {
       setIsHtmlMode(false);
@@ -169,9 +157,21 @@ function FormattedFieldEditor({
     ? ALIGN_OPTIONS
     : ALIGN_OPTIONS.filter((opt) => opt.id !== 'justify');
 
+  const currentFont = styleConfig.fontFamily || defaultStyle.fontFamily || 'inherit';
+  const fontOptions = useMemo(() => {
+    const exists = LUXURY_FONT_OPTIONS.some(
+      (opt) => opt.value.toLowerCase() === String(currentFont).toLowerCase()
+    );
+    if (exists || !currentFont) return LUXURY_FONT_OPTIONS;
+    return [
+      { value: currentFont, label: `${currentFont} (Custom)` },
+      ...LUXURY_FONT_OPTIONS,
+    ];
+  }, [currentFont]);
+
   const baseEditorStyle = {
-    fontFamily: resolveBrandVisionFontCss(styleConfig.fontFamily),
-    fontSize: `${Math.min(Number(styleConfig.fontSize) || defaultStyle.fontSize, 28)}px`,
+    fontFamily: resolveBrandVisionFontCss(currentFont),
+    fontSize: `${Math.min(Number(styleConfig.fontSize) || defaultStyle.fontSize, 24)}px`,
     fontWeight: styleConfig.fontWeight || defaultStyle.fontWeight,
     fontStyle: styleConfig.fontStyle || 'normal',
     textAlign: styleConfig.textAlign || 'center',
@@ -182,58 +182,34 @@ function FormattedFieldEditor({
   };
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-[#fbfaf8] p-3.5 sm:p-4 space-y-3">
-      {/* Header Row */}
+    <div className="space-y-3.5">
+      {/* Header Label + Clear */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <label className="block text-xs font-bold text-stone-900">{label}</label>
+          <p className="text-xs font-bold text-stone-900">{label}</p>
           <p className="text-[11px] text-stone-500">{hint}</p>
         </div>
-        <div className="flex items-center gap-1.5">
-          {value && (
-            <button
-              type="button"
-              onClick={() => {
-                onChange('');
-                if (editorRef.current) editorRef.current.innerHTML = '';
-              }}
-              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-500 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
-            >
-              Clear Text
-            </button>
-          )}
+        {value && (
           <button
             type="button"
-            onClick={toggleSourceMode}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-              isHtmlMode
-                ? 'bg-[#8b6f4e] text-white border-[#8b6f4e]'
-                : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-            }`}
+            onClick={() => {
+              onChange('');
+              if (editorRef.current) editorRef.current.innerHTML = '';
+            }}
+            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-500 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
           >
-            {isHtmlMode ? (
-              <>
-                <HiOutlineEye className="w-3.5 h-3.5" />
-                <span>Visual</span>
-              </>
-            ) : (
-              <>
-                <span className="font-mono text-[11px]">&lt;/&gt;</span>
-                <span>HTML</span>
-              </>
-            )}
+            Clear Text
           </button>
-        </div>
+        )}
       </div>
 
-      {/* Inline Rich Formatting Toolbar */}
-      <div className="rounded-xl border border-stone-200/90 bg-white overflow-hidden shadow-2xs">
-        <div className="flex flex-wrap items-center gap-1 px-2.5 py-1.5 border-b border-stone-200/80 bg-[#fcfaf7]">
+      {/* Minimal Admin Text Editor Box */}
+      <div className="rounded-xl border border-stone-200 bg-white overflow-hidden shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1 px-2.5 py-1.5 border-b border-stone-200/80 bg-[#faf8f5]">
           {[
-            { cmd: 'bold', label: 'Bold Selection', icon: MdFormatBold },
-            { cmd: 'italic', label: 'Italic Selection', icon: MdFormatItalic },
-            { cmd: 'underline', label: 'Underline Selection', icon: MdFormatUnderlined },
-            { cmd: 'strikeThrough', label: 'Strikethrough Selection', icon: MdStrikethroughS },
+            { cmd: 'bold', label: 'Bold', icon: MdFormatBold },
+            { cmd: 'italic', label: 'Italic', icon: MdFormatItalic },
+            { cmd: 'underline', label: 'Underline', icon: MdFormatUnderlined },
           ].map((btn) => {
             const Icon = btn.icon;
             return (
@@ -253,10 +229,10 @@ function FormattedFieldEditor({
 
           {allowListsAndLinks && (
             <>
-              <div className="w-[1px] h-4 bg-stone-200 mx-0.5" />
+              <div className="w-px h-4 bg-stone-200 mx-0.5" />
               <button
                 type="button"
-                title="Bulleted List"
+                title="Bullet List"
                 disabled={isHtmlMode}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => runExec('insertUnorderedList')}
@@ -276,7 +252,7 @@ function FormattedFieldEditor({
               </button>
               <button
                 type="button"
-                title="Add Link to Selected Text"
+                title="Insert Link"
                 disabled={isHtmlMode}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
@@ -290,11 +266,11 @@ function FormattedFieldEditor({
             </>
           )}
 
-          <div className="w-[1px] h-4 bg-stone-200 mx-0.5" />
+          <div className="w-px h-4 bg-stone-200 mx-0.5" />
 
-          {/* Selection Color Swatches */}
-          <div className="flex items-center gap-1 px-1" title="Color selected text">
-            {QUICK_TEXT_COLORS.slice(0, 6).map((hex) => (
+          {/* Selection Text Color Swatches */}
+          <div className="flex items-center gap-1 px-1" title="Highlight selected text color">
+            {QUICK_TEXT_COLORS.map((hex) => (
               <button
                 key={hex}
                 type="button"
@@ -307,7 +283,7 @@ function FormattedFieldEditor({
               />
             ))}
             <label
-              title="Custom color for selected text"
+              title="Pick custom color for selected text"
               className="w-5 h-5 rounded-md border border-stone-200 bg-white flex items-center justify-center cursor-pointer text-[10px] font-bold text-stone-600 relative overflow-hidden"
             >
               A
@@ -321,42 +297,9 @@ function FormattedFieldEditor({
             </label>
           </div>
 
-          <div className="w-[1px] h-4 bg-stone-200 mx-0.5" />
-
-          {/* Selection Inline Font Family Override */}
-          <div
-            title="Apply Google Font to Selected Text"
-            onMouseDownCapture={() => {
-              captureSelection();
-              toolbarPickPendingRef.current = true;
-            }}
-            onBlurCapture={() => {
-              window.setTimeout(() => {
-                toolbarPickPendingRef.current = false;
-              }, 120);
-            }}
-            className={`bv-fontpicker-wrap bv-fontpicker-compact w-[165px] ${
-              isHtmlMode ? 'opacity-40 pointer-events-none' : ''
-            }`}
-          >
-            <FontPicker
-              autoLoad
-              localFonts={BRAND_VISION_LOCAL_FONTS.filter((f) => f.name !== 'inherit')}
-              defaultValue={toolbarFont}
-              value={(nextFont) => {
-                if (!toolbarPickPendingRef.current) return;
-                toolbarPickPendingRef.current = false;
-                if (!nextFont) return;
-                setToolbarFont(nextFont);
-                const fontCss = resolveBrandVisionFontCss(nextFont);
-                if (fontCss) applySelectionFont(fontCss);
-              }}
-            />
-          </div>
-
           <button
             type="button"
-            title="Clear Inline Formatting on Selection"
+            title="Clear inline formatting on selected text"
             disabled={isHtmlMode}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => runExec('removeFormat')}
@@ -366,7 +309,7 @@ function FormattedFieldEditor({
           </button>
         </div>
 
-        {/* Inline Link Popover Bar */}
+        {/* Inline Link Bar */}
         {showLinkInput && !isHtmlMode && (
           <div className="flex items-center gap-2 px-3 py-2 bg-amber-50/70 border-b border-amber-200/70">
             <input
@@ -379,7 +322,7 @@ function FormattedFieldEditor({
             <button
               type="button"
               onClick={handleApplyLink}
-              className="h-7 px-3 rounded-md bg-[#8b6f4e] text-white text-[11px] font-semibold cursor-pointer"
+              className="h-7 px-3 rounded-md bg-[var(--theme-primary,#8b6f4e)] text-white text-[11px] font-semibold cursor-pointer"
             >
               Apply Link
             </button>
@@ -396,7 +339,7 @@ function FormattedFieldEditor({
           </div>
         )}
 
-        {/* Editor Canvas */}
+        {/* Editable Field */}
         <div className="p-3 bg-white">
           {isHtmlMode ? (
             <textarea
@@ -426,76 +369,29 @@ function FormattedFieldEditor({
         </div>
       </div>
 
-      {/* Block Typography & Formatting Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-        {/* Font Family */}
-        <div className="sm:col-span-2 lg:col-span-2">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <label className="block text-[11px] font-semibold text-stone-600">
-              Font Family (Google Fonts)
-            </label>
-            {styleConfig.fontFamily && styleConfig.fontFamily !== 'inherit' && (
-              <button
-                type="button"
-                onClick={() => onStyleChange({ fontFamily: 'inherit' })}
-                className="text-[10.5px] font-medium text-[#8b6f4e] hover:underline cursor-pointer"
-              >
-                Use Default
-              </button>
-            )}
-          </div>
-          <div className="bv-fontpicker-wrap">
-            <FontPicker
-              autoLoad
-              localFonts={BRAND_VISION_LOCAL_FONTS}
-              defaultValue={styleConfig.fontFamily || defaultStyle.fontFamily || 'inherit'}
-              value={(nextFont) => {
-                if (nextFont && nextFont !== styleConfig.fontFamily) {
-                  onStyleChange({ fontFamily: nextFont });
-                }
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Font Weight */}
-        <div>
-          <label className="block text-[11px] font-semibold text-stone-600 mb-1.5">
-            Font Weight
-          </label>
-          <Dropdown
-            size="sm"
-            portal
-            openDownward
-            value={String(styleConfig.fontWeight)}
-            onChange={(val) => onStyleChange({ fontWeight: val })}
-            options={WEIGHT_OPTIONS}
-            buttonClassName="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs text-stone-800"
-            menuClassName="z-[999999]"
-          />
-        </div>
-
-        {/* Text Transform */}
-        <div>
-          <label className="block text-[11px] font-semibold text-stone-600 mb-1.5">
-            Text Case
-          </label>
-          <Dropdown
-            size="sm"
-            portal
-            openDownward
-            value={styleConfig.textTransform}
-            onChange={(val) => onStyleChange({ textTransform: val })}
-            options={TRANSFORM_OPTIONS}
-            buttonClassName="w-full h-9 px-3 rounded-lg border border-stone-200 bg-white text-xs text-stone-800"
-            menuClassName="z-[999999]"
-          />
-        </div>
-
-        {/* Font Size (px + presets) */}
+      {/* Essential Style Controls (1 clean row) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-stone-200/90 bg-white p-3">
+        {/* Curated Font Style */}
         <div>
           <label className="block text-[11px] font-semibold text-stone-600 mb-1">
-            Desktop Font Size (px)
+            Font Style
+          </label>
+          <Dropdown
+            size="sm"
+            portal
+            openDownward
+            value={currentFont}
+            onChange={(val) => onStyleChange({ fontFamily: val })}
+            options={fontOptions}
+            buttonClassName="w-full h-9 px-2.5 rounded-lg border border-stone-200 bg-white text-xs text-stone-800"
+            menuClassName="z-[999999]"
+          />
+        </div>
+
+        {/* Font Size */}
+        <div>
+          <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+            Size (px)
           </label>
           <div className="flex items-center gap-1.5">
             <input
@@ -503,10 +399,12 @@ function FormattedFieldEditor({
               min={10}
               max={72}
               value={styleConfig.fontSize ?? defaultStyle.fontSize}
-              onChange={(e) => onStyleChange({ fontSize: Number(e.target.value) || defaultStyle.fontSize })}
-              className="w-16 h-9 px-2.5 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
+              onChange={(e) =>
+                onStyleChange({ fontSize: Number(e.target.value) || defaultStyle.fontSize })
+              }
+              className="w-14 h-9 px-2 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
             />
-            <div className="flex items-center gap-1 flex-wrap">
+            <div className="flex items-center gap-1">
               {sizePresets.slice(0, 4).map((sz) => (
                 <button
                   key={sz}
@@ -514,7 +412,7 @@ function FormattedFieldEditor({
                   onClick={() => onStyleChange({ fontSize: sz })}
                   className={`px-1.5 py-1 rounded text-[10px] font-semibold border cursor-pointer transition-colors ${
                     Number(styleConfig.fontSize) === sz
-                      ? 'bg-[#8b6f4e] text-white border-[#8b6f4e]'
+                      ? 'bg-[var(--theme-primary,#8b6f4e)] text-white border-[var(--theme-primary,#8b6f4e)]'
                       : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-100'
                   }`}
                 >
@@ -525,12 +423,12 @@ function FormattedFieldEditor({
           </div>
         </div>
 
-        {/* Alignment & Italic Toggle */}
+        {/* Alignment */}
         <div>
           <label className="block text-[11px] font-semibold text-stone-600 mb-1">
-            Alignment & Style
+            Alignment
           </label>
-          <div className="flex items-center gap-1 h-9 px-1.5 rounded-lg border border-stone-200 bg-white">
+          <div className="flex items-center gap-1 h-9 px-1 rounded-lg border border-stone-200 bg-white">
             {alignButtons.map((opt) => {
               const Icon = opt.icon;
               const active = styleConfig.textAlign === opt.id;
@@ -541,33 +439,19 @@ function FormattedFieldEditor({
                   title={opt.label}
                   onClick={() => onStyleChange({ textAlign: opt.id })}
                   className={`flex-1 h-7 rounded flex items-center justify-center cursor-pointer transition-colors ${
-                    active ? 'bg-[#8b6f4e] text-white' : 'text-stone-600 hover:bg-stone-100'
+                    active
+                      ? 'bg-[var(--theme-primary,#8b6f4e)] text-white'
+                      : 'text-stone-600 hover:bg-stone-100'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
                 </button>
               );
             })}
-            <button
-              type="button"
-              title="Italic Block"
-              onClick={() =>
-                onStyleChange({
-                  fontStyle: styleConfig.fontStyle === 'italic' ? 'normal' : 'italic',
-                })
-              }
-              className={`h-7 px-2 rounded flex items-center justify-center cursor-pointer transition-colors ${
-                styleConfig.fontStyle === 'italic'
-                  ? 'bg-stone-800 text-white'
-                  : 'text-stone-600 hover:bg-stone-100'
-              }`}
-            >
-              <MdFormatItalic className="w-4 h-4" />
-            </button>
           </div>
         </div>
 
-        {/* Base Text Color */}
+        {/* Text Color */}
         <div>
           <label className="block text-[11px] font-semibold text-stone-600 mb-1">
             Text Color
@@ -577,56 +461,150 @@ function FormattedFieldEditor({
               type="color"
               value={styleConfig.color || defaultStyle.color}
               onChange={(e) => onStyleChange({ color: e.target.value })}
-              className="h-6 w-7 shrink-0 rounded border border-stone-200 cursor-pointer bg-transparent p-0"
+              className="h-5 w-6 shrink-0 rounded border border-stone-200 cursor-pointer bg-transparent p-0"
             />
             <input
               type="text"
               value={styleConfig.color || defaultStyle.color}
               onChange={(e) => onStyleChange({ color: e.target.value })}
-              className="w-full text-[11px] font-mono text-stone-700 focus:outline-none"
+              className="w-full text-[11px] font-mono text-stone-700 focus:outline-none uppercase"
             />
           </div>
         </div>
+      </div>
 
-        {/* Spacing (Letter Spacing & Line Height) */}
-        <div className="grid grid-cols-2 gap-1.5">
-          <div>
-            <label className="block text-[11px] font-semibold text-stone-600 mb-1 truncate">
-              Tracking (px)
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              min={-2}
-              max={12}
-              value={styleConfig.letterSpacing ?? defaultStyle.letterSpacing}
-              onChange={(e) =>
-                onStyleChange({
-                  letterSpacing: e.target.value === '' ? 0 : Number(e.target.value),
-                })
-              }
-              className="w-full h-9 px-2 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
-            />
+      {/* Collapsible Advanced Typography & HTML Drawer */}
+      <div className="rounded-xl border border-stone-200/80 bg-white overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((v) => !v)}
+          className="w-full flex items-center justify-between px-3.5 py-2 text-[11px] font-semibold text-stone-600 hover:bg-stone-50 transition cursor-pointer"
+        >
+          <span>Advanced Typography &amp; HTML Source (Optional)</span>
+          <HiOutlineChevronDown
+            className={`w-4 h-4 transition-transform duration-200 ${
+              showAdvanced ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {showAdvanced && (
+          <div className="p-3.5 pt-2 border-t border-stone-100 space-y-3 bg-[#fcfbf9]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[10.5px] font-semibold text-stone-600 mb-1">
+                  Font Weight
+                </label>
+                <Dropdown
+                  size="sm"
+                  portal
+                  openDownward
+                  value={String(styleConfig.fontWeight)}
+                  onChange={(val) => onStyleChange({ fontWeight: val })}
+                  options={WEIGHT_OPTIONS}
+                  buttonClassName="w-full h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs text-stone-800"
+                  menuClassName="z-[999999]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-semibold text-stone-600 mb-1">
+                  Text Case
+                </label>
+                <Dropdown
+                  size="sm"
+                  portal
+                  openDownward
+                  value={styleConfig.textTransform}
+                  onChange={(val) => onStyleChange({ textTransform: val })}
+                  options={TRANSFORM_OPTIONS}
+                  buttonClassName="w-full h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs text-stone-800"
+                  menuClassName="z-[999999]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-semibold text-stone-600 mb-1">
+                  Letter Spacing (px)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={-2}
+                  max={12}
+                  value={styleConfig.letterSpacing ?? defaultStyle.letterSpacing}
+                  onChange={(e) =>
+                    onStyleChange({
+                      letterSpacing: e.target.value === '' ? 0 : Number(e.target.value),
+                    })
+                  }
+                  className="w-full h-8 px-2 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-semibold text-stone-600 mb-1">
+                  Line Height
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0.9}
+                  max={2.8}
+                  value={styleConfig.lineHeight ?? defaultStyle.lineHeight}
+                  onChange={(e) =>
+                    onStyleChange({
+                      lineHeight: Number(e.target.value) || defaultStyle.lineHeight,
+                    })
+                  }
+                  className="w-full h-8 px-2 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+              <div className="flex-1 min-w-[200px] max-w-xs">
+                <label className="block text-[10.5px] font-semibold text-stone-600 mb-1">
+                  Browse All Google Fonts
+                </label>
+                <div className="bv-fontpicker-wrap">
+                  <FontPicker
+                    autoLoad
+                    localFonts={BRAND_VISION_LOCAL_FONTS}
+                    defaultValue={currentFont}
+                    value={(nextFont) => {
+                      if (nextFont && nextFont !== styleConfig.fontFamily) {
+                        onStyleChange({ fontFamily: nextFont });
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleSourceMode}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                  isHtmlMode
+                    ? 'bg-[var(--theme-primary,#8b6f4e)] text-white border-[var(--theme-primary,#8b6f4e)]'
+                    : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                }`}
+              >
+                {isHtmlMode ? (
+                  <>
+                    <HiOutlineEye className="w-3.5 h-3.5" />
+                    <span>Switch to Visual Editor</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-mono text-[11px]">&lt;/&gt;</span>
+                    <span>Edit HTML Source</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
-          <div>
-            <label className="block text-[11px] font-semibold text-stone-600 mb-1 truncate">
-              Line Height
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              min={0.9}
-              max={2.8}
-              value={styleConfig.lineHeight ?? defaultStyle.lineHeight}
-              onChange={(e) =>
-                onStyleChange({
-                  lineHeight: Number(e.target.value) || defaultStyle.lineHeight,
-                })
-              }
-              className="w-full h-9 px-2 text-xs rounded-lg border border-stone-200 bg-white text-stone-900 focus:outline-none focus:border-[#8b6f4e]"
-            />
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -637,6 +615,8 @@ export default function BrandVisionModal({
   setBrandVisionForm,
   currentTheme,
 }) {
+  const [activeTab, setActiveTab] = useState('title'); // 'title' | 'description'
+
   const updateTitleStyle = (patch) => {
     setBrandVisionForm((prev) => ({
       ...prev,
@@ -683,9 +663,10 @@ export default function BrandVisionModal({
         loadFonts={previewGoogleFonts}
         localFonts={BRAND_VISION_LOCAL_FONTS}
       />
-      {/* Top Bar: Visibility Switches + Reset */}
+
+      {/* Top Bar: Simple Visibility Toggles + Reset */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-[#fbfaf8] p-3.5">
-        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+        <div className="flex flex-wrap items-center gap-5">
           <div className="flex items-center gap-2.5">
             <ToggleSwitch
               checked={brandVisionForm.isEnabled !== false}
@@ -693,13 +674,11 @@ export default function BrandVisionModal({
                 setBrandVisionForm((prev) => ({ ...prev, isEnabled: checked }))
               }
               size="sm"
-              ariaLabel="Enable Homepage Intro Section"
+              ariaLabel="Show Homepage Intro Section"
             />
             <div>
               <p className="text-xs font-bold text-stone-800">Show Intro Section</p>
-              <p className="text-[10.5px] text-stone-500">
-                Displayed below the Hero Banner
-              </p>
+              <p className="text-[10.5px] text-stone-500">Shown below the Hero Banner</p>
             </div>
           </div>
 
@@ -710,13 +689,11 @@ export default function BrandVisionModal({
                 setBrandVisionForm((prev) => ({ ...prev, showOnAllTemplates: checked }))
               }
               size="sm"
-              ariaLabel="Show across all storefront templates"
+              ariaLabel="Show on all storefront designs"
             />
             <div>
-              <p className="text-xs font-bold text-stone-800">Show on Classic &amp; Luxe Too</p>
-              <p className="text-[10.5px] text-stone-500">
-                Always shown on Indigo Atelier; toggle for other templates
-              </p>
+              <p className="text-xs font-bold text-stone-800">Show on Classic Design Too</p>
+              <p className="text-[10.5px] text-stone-500">Include on Neirah Classic home</p>
             </div>
           </div>
         </div>
@@ -727,13 +704,13 @@ export default function BrandVisionModal({
           className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 cursor-pointer transition-colors"
         >
           <HiOutlineRefresh className="w-3.5 h-3.5" />
-          <span>Reset Default Copy &amp; Style</span>
+          <span>Reset Default</span>
         </button>
       </div>
 
-      {/* Dynamic Live Storefront Preview */}
+      {/* Compact Live Storefront Preview */}
       <div className="rounded-xl border border-stone-200 bg-white overflow-hidden shadow-2xs">
-        <div className="flex items-center px-4 py-2 border-b border-stone-100 bg-[#fdfcfb]">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-stone-100 bg-[#fdfcfb]">
           <div className="flex items-center gap-1.5">
             <HiOutlineSparkles
               className="w-3.5 h-3.5"
@@ -743,33 +720,38 @@ export default function BrandVisionModal({
               Live Storefront Preview
             </span>
           </div>
+          {brandVisionForm.isEnabled === false && (
+            <span className="text-[10.5px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+              Hidden on Storefront
+            </span>
+          )}
         </div>
 
-        <div className="p-4 sm:p-6 bg-stone-50/60 flex justify-center">
+        <div className="p-3.5 sm:p-4 bg-stone-50/60">
           <div
-            className={`bv-rich-scope bg-white border border-stone-200/80 rounded-xl transition-all duration-200 w-full px-6 py-7 ${
-              brandVisionForm.isEnabled === false ? 'opacity-40 grayscale' : ''
+            className={`bv-rich-scope bg-white border border-stone-200/80 rounded-xl transition-all duration-200 w-full px-5 py-4 ${
+              brandVisionForm.isEnabled === false ? 'opacity-45 grayscale' : ''
             }`}
           >
             {brandVisionForm.title ? (
               <h2
                 style={{
                   ...titlePreviewStyle,
-                  marginBottom: brandVisionForm.description ? '16px' : '0px',
+                  marginBottom: brandVisionForm.description ? '10px' : '0px',
                 }}
                 className="break-words [&_p]:my-0.5 [&_a]:underline"
                 dangerouslySetInnerHTML={{ __html: brandVisionForm.title }}
               />
             ) : (
               <p className="text-center text-xs text-stone-400 italic mb-2">
-                (No title set — only description will display)
+                (No heading set — only description will display)
               </p>
             )}
 
             {brandVisionForm.description ? (
               <div
                 style={descPreviewStyle}
-                className="mx-auto max-w-[920px] break-words [&_p]:my-1 [&_a]:underline [&_ul]:list-disc [&_ul]:list-inside [&_ol]:list-decimal [&_ol]:list-inside"
+                className="mx-auto max-w-[920px] break-words [&_p]:my-1 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
                 dangerouslySetInnerHTML={{ __html: brandVisionForm.description }}
               />
             ) : null}
@@ -777,39 +759,67 @@ export default function BrandVisionModal({
         </div>
       </div>
 
-      {/* 1. Dynamic Title Editor + Formatting */}
-      <FormattedFieldEditor
-        label="Heading / Title Field"
-        hint="Type your headline, highlight words for bold/italic/color/font, and adjust headline typography."
-        value={brandVisionForm.title}
-        onChange={(nextTitle) => setBrandVisionForm((prev) => ({ ...prev, title: nextTitle }))}
-        styleConfig={brandVisionForm.titleStyle || DEFAULT_BRAND_VISION.titleStyle}
-        onStyleChange={updateTitleStyle}
-        defaultStyle={DEFAULT_BRAND_VISION.titleStyle}
-        allowJustify={false}
-        allowListsAndLinks={false}
-        minHeight="52px"
-        sizePresets={[22, 26, 28, 34]}
-        placeholder="e.g. Your Vision. Our Craftsmanship"
-      />
+      {/* Clean Tabbed Editor: Heading | Story Description */}
+      <div className="rounded-2xl border border-stone-200/90 bg-[#fbfaf8] p-3.5 sm:p-4 space-y-3.5">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-stone-200 bg-white p-1">
+          {[
+            { id: 'title', label: '1. Heading / Title' },
+            { id: 'description', label: '2. Brand Story / Description' },
+          ].map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`rounded-lg py-2 px-3 text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* 2. Dynamic Description Editor + Formatting */}
-      <FormattedFieldEditor
-        label="Description / Story Field"
-        hint="Customize brand story copy with inline formatting, custom colors, links, lists, font size & alignment."
-        value={brandVisionForm.description}
-        onChange={(nextDesc) =>
-          setBrandVisionForm((prev) => ({ ...prev, description: nextDesc }))
-        }
-        styleConfig={brandVisionForm.descriptionStyle || DEFAULT_BRAND_VISION.descriptionStyle}
-        onStyleChange={updateDescriptionStyle}
-        defaultStyle={DEFAULT_BRAND_VISION.descriptionStyle}
-        allowJustify
-        allowListsAndLinks
-        minHeight="96px"
-        sizePresets={[14, 15, 16, 18]}
-        placeholder="Write your handcrafted brand story or introductory statement..."
-      />
+        {activeTab === 'title' ? (
+          <FormattedFieldEditor
+            key="title"
+            label="Heading Text"
+            hint="Edit your main homepage headline and pick its font, size, alignment, and color."
+            value={brandVisionForm.title}
+            onChange={(nextTitle) => setBrandVisionForm((prev) => ({ ...prev, title: nextTitle }))}
+            styleConfig={brandVisionForm.titleStyle || DEFAULT_BRAND_VISION.titleStyle}
+            onStyleChange={updateTitleStyle}
+            defaultStyle={DEFAULT_BRAND_VISION.titleStyle}
+            allowJustify={false}
+            allowListsAndLinks={false}
+            minHeight="60px"
+            sizePresets={[22, 26, 28, 34]}
+            placeholder="e.g. Your Vision. Our Craftsmanship"
+          />
+        ) : (
+          <FormattedFieldEditor
+            key="description"
+            label="Brand Story Copy"
+            hint="Write your brand story text and style it cleanly."
+            value={brandVisionForm.description}
+            onChange={(nextDesc) =>
+              setBrandVisionForm((prev) => ({ ...prev, description: nextDesc }))
+            }
+            styleConfig={brandVisionForm.descriptionStyle || DEFAULT_BRAND_VISION.descriptionStyle}
+            onStyleChange={updateDescriptionStyle}
+            defaultStyle={DEFAULT_BRAND_VISION.descriptionStyle}
+            allowJustify
+            allowListsAndLinks
+            minHeight="96px"
+            sizePresets={[14, 15, 16, 18]}
+            placeholder="Write your handcrafted brand story or introductory statement..."
+          />
+        )}
+      </div>
     </div>
   );
 }

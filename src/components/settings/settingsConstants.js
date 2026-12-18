@@ -71,7 +71,7 @@ export const normalizeFooterLinksState = (footerLinks) => ({
   policies: normalizeFooterLinkItems(footerLinks?.policies),
 });
 
-export const DEFAULT_HEADER_FOOTER_COLORS = {
+export const FRONTEND_A_DEFAULT_COLORS = {
   topBarBgColor: '#201e1b',
   topBarTextColor: '#ffffff',
   headerBgColor: '#201e1b',
@@ -84,19 +84,206 @@ export const DEFAULT_HEADER_FOOTER_COLORS = {
   couponTextColor: '#ffffff',
   footerBgColor: '#0f0d0b',
   footerTextColor: '#c8b89e',
+  homeBgColor: '#fbf9f5',
+  homeTextColor: '#29251f',
+  primaryAccentBgColor: '#8b6f4e',
+  primaryAccentTextColor: '#ffffff',
+  sectionBgColor: '#f4efe6',
+  sectionTextColor: '#29251f',
 };
 
-export const normalizeThemeColors = (colors = {}) =>
-  Object.fromEntries(
-    Object.entries(DEFAULT_HEADER_FOOTER_COLORS).map(([key, fallback]) => [
-      key,
-      colors[key] || fallback,
-    ])
+export const FRONTEND_C_DEFAULT_COLORS = {
+  topBarBgColor: '#2c2c54',
+  topBarTextColor: '#f2f0fa',
+  headerBgColor: '#ffffff',
+  headerTextColor: '#2c2c54',
+  navBgColor: '#faf9f9',
+  navTextColor: '#3a3650',
+  megaMenuBgColor: '#ffffff',
+  megaMenuTextColor: '#2c2c54',
+  couponBgColor: '#2c2c54',
+  couponTextColor: '#ffffff',
+  footerBgColor: '#1b1830',
+  footerTextColor: '#d9d6eb',
+  homeBgColor: '#ffffff',
+  homeTextColor: '#121212',
+  primaryAccentBgColor: '#2c2c54',
+  primaryAccentTextColor: '#ffffff',
+  sectionBgColor: '#faf9f9',
+  sectionTextColor: '#2c2c54',
+};
+
+export const DEFAULT_HEADER_FOOTER_COLORS = FRONTEND_A_DEFAULT_COLORS;
+
+export const isIndigoFrontendKey = (frontendKey = '') => {
+  const k = String(frontendKey || '').trim().toLowerCase();
+  return k === 'frontend-c' || k === 'frontend-b' || k.includes('indigo');
+};
+
+export const getFrontendDefaultColors = (frontendKey = 'frontend-a') =>
+  isIndigoFrontendKey(frontendKey) ? { ...FRONTEND_C_DEFAULT_COLORS } : { ...FRONTEND_A_DEFAULT_COLORS };
+
+export const isLegacyUntouchedThemeColors = (colors = {}) => {
+  if (!colors || typeof colors !== 'object') return true;
+  if (colors.homeBgColor || colors.primaryAccentBgColor || colors.sectionBgColor) return false;
+  const legacyKeys = [
+    'topBarBgColor',
+    'topBarTextColor',
+    'headerBgColor',
+    'headerTextColor',
+    'navBgColor',
+    'navTextColor',
+    'megaMenuBgColor',
+    'megaMenuTextColor',
+    'couponBgColor',
+    'couponTextColor',
+    'footerBgColor',
+    'footerTextColor',
+  ];
+  return legacyKeys.every(
+    (k) => !colors[k] || String(colors[k]).toLowerCase() === FRONTEND_A_DEFAULT_COLORS[k]
   );
+};
+
+export const normalizeThemeColors = (colors = {}, frontendKey = 'frontend-a') => {
+  const defaults = getFrontendDefaultColors(frontendKey);
+  if (isIndigoFrontendKey(frontendKey) && isLegacyUntouchedThemeColors(colors)) {
+    return { ...defaults };
+  }
+  return Object.fromEntries(
+    Object.entries(defaults).map(([key, fallback]) => [key, colors[key] || fallback])
+  );
+};
+
+export const COLOR_PALETTE_PRESETS = [
+  {
+    id: 'indigo-atelier',
+    label: 'Midnight Indigo & Ivory',
+    swatch: '#2c2c54',
+    accent: '#faf9f9',
+    colors: FRONTEND_C_DEFAULT_COLORS,
+  },
+  {
+    id: 'warm-gold',
+    label: 'Warm Heritage Gold',
+    swatch: '#201e1b',
+    accent: '#8b6f4e',
+    colors: FRONTEND_A_DEFAULT_COLORS,
+  },
+  {
+    id: 'royal-emerald',
+    label: 'Royal Emerald',
+    swatch: '#16423c',
+    accent: '#e9efec',
+    colors: {
+      topBarBgColor: '#16423c',
+      topBarTextColor: '#e9efec',
+      headerBgColor: '#ffffff',
+      headerTextColor: '#16423c',
+      navBgColor: '#f4f8f6',
+      navTextColor: '#16423c',
+      megaMenuBgColor: '#ffffff',
+      megaMenuTextColor: '#16423c',
+      couponBgColor: '#16423c',
+      couponTextColor: '#ffffff',
+      footerBgColor: '#0f2b27',
+      footerTextColor: '#d7e6e1',
+      homeBgColor: '#ffffff',
+      homeTextColor: '#14221f',
+      primaryAccentBgColor: '#16423c',
+      primaryAccentTextColor: '#ffffff',
+      sectionBgColor: '#f4f8f6',
+      sectionTextColor: '#16423c',
+    },
+  },
+  {
+    id: 'champagne-rose',
+    label: 'Champagne Rose',
+    swatch: '#6b3e4b',
+    accent: '#f9f2f4',
+    colors: {
+      topBarBgColor: '#6b3e4b',
+      topBarTextColor: '#fff7f9',
+      headerBgColor: '#fffdfd',
+      headerTextColor: '#5c313d',
+      navBgColor: '#faf3f5',
+      navTextColor: '#5c313d',
+      megaMenuBgColor: '#ffffff',
+      megaMenuTextColor: '#5c313d',
+      couponBgColor: '#6b3e4b',
+      couponTextColor: '#ffffff',
+      footerBgColor: '#3f2029',
+      footerTextColor: '#f2dfe5',
+      homeBgColor: '#fffdfd',
+      homeTextColor: '#2d1c21',
+      primaryAccentBgColor: '#7a4453',
+      primaryAccentTextColor: '#ffffff',
+      sectionBgColor: '#faf3f5',
+      sectionTextColor: '#5c313d',
+    },
+  },
+  {
+    id: 'obsidian-noir',
+    label: 'Obsidian Noir',
+    swatch: '#18181b',
+    accent: '#d4af37',
+    colors: {
+      topBarBgColor: '#18181b',
+      topBarTextColor: '#f4f4f5',
+      headerBgColor: '#18181b',
+      headerTextColor: '#fafafa',
+      navBgColor: '#27272a',
+      navTextColor: '#e4e4e7',
+      megaMenuBgColor: '#18181b',
+      megaMenuTextColor: '#f4f4f5',
+      couponBgColor: '#a16207',
+      couponTextColor: '#ffffff',
+      footerBgColor: '#09090b',
+      footerTextColor: '#d4d4d8',
+      homeBgColor: '#fafaf9',
+      homeTextColor: '#18181b',
+      primaryAccentBgColor: '#a16207',
+      primaryAccentTextColor: '#ffffff',
+      sectionBgColor: '#f4f4f5',
+      sectionTextColor: '#18181b',
+    },
+  },
+];
 
 export const THEME_COLOR_SECTIONS = [
   {
+    key: 'homeSurface',
+    group: 'home',
+    title: 'Home Page Canvas',
+    resetTitle: 'Reset home page background & text colors to default',
+    bgKey: 'homeBgColor',
+    textKey: 'homeTextColor',
+    bgLabel: 'Page Background',
+    textLabel: 'Primary Text',
+  },
+  {
+    key: 'primaryAccent',
+    group: 'home',
+    title: 'Buttons & Primary Accent',
+    resetTitle: 'Reset button & primary accent colors to default',
+    bgKey: 'primaryAccentBgColor',
+    textKey: 'primaryAccentTextColor',
+    bgLabel: 'Button / Accent Color',
+    textLabel: 'Button Text Color',
+  },
+  {
+    key: 'sectionSurface',
+    group: 'home',
+    title: 'Home Sections & Cards',
+    resetTitle: 'Reset section & card surface colors to default',
+    bgKey: 'sectionBgColor',
+    textKey: 'sectionTextColor',
+    bgLabel: 'Section / Card Bg',
+    textLabel: 'Section Heading Color',
+  },
+  {
     key: 'topBar',
+    group: 'chrome',
     title: 'Top Announcement Bar',
     resetTitle: 'Reset top bar colors to default',
     bgKey: 'topBarBgColor',
@@ -104,6 +291,7 @@ export const THEME_COLOR_SECTIONS = [
   },
   {
     key: 'header',
+    group: 'chrome',
     title: 'Main Header',
     resetTitle: 'Reset main header colors to default',
     bgKey: 'headerBgColor',
@@ -111,6 +299,7 @@ export const THEME_COLOR_SECTIONS = [
   },
   {
     key: 'nav',
+    group: 'chrome',
     title: 'Category Nav Bar',
     resetTitle: 'Reset category nav bar colors to default',
     bgKey: 'navBgColor',
@@ -118,6 +307,7 @@ export const THEME_COLOR_SECTIONS = [
   },
   {
     key: 'megaMenu',
+    group: 'chrome',
     title: 'Mega Menu Dropdown',
     resetTitle: 'Reset mega menu dropdown colors to default',
     bgKey: 'megaMenuBgColor',
@@ -125,6 +315,7 @@ export const THEME_COLOR_SECTIONS = [
   },
   {
     key: 'coupon',
+    group: 'chrome',
     title: 'Coupon Banner Strip',
     resetTitle: 'Reset coupon banner colors to default',
     bgKey: 'couponBgColor',
@@ -132,6 +323,7 @@ export const THEME_COLOR_SECTIONS = [
   },
   {
     key: 'footer',
+    group: 'chrome',
     title: 'Footer Section',
     resetTitle: 'Reset footer colors to default',
     bgKey: 'footerBgColor',
