@@ -229,11 +229,11 @@ const PRIMARY_HEXES = [
   '#8d5b4c', '#9c7a4b', '#9c7849', '#a58054', '#a67c52', '#A67C52',
   '#c19b65', '#C19B65', '#9a724a', '#9A724A', '#9a6435', '#92704e',
   '#78532f', '#785b3a', '#785e40', '#785327', '#735839', '#704f2d',
-  '#685034', '#b8946c', '#cbb393', '#a07c52', '#b38e63', '#7a6042',
+  '#685034', '#7a5d3b', '#b8946c', '#cbb393', '#a07c52', '#b38e63', '#7a6042',
 ];
 
 const HOVER_HEXES = [
-  '#785e40', '#785e41', '#785e42', '#7a5f3f', '#8f6d43', '#765a2d',
+  '#785e40', '#785e41', '#785e42', '#7a5d3b', '#7a5f3f', '#8f6d43', '#765a2d',
   '#765b3d', '#634b25', '#644d32', '#785b3a', '#785d3b', '#724a34',
   '#6f4828', '#7a5c36', '#7b5b33', '#7b5e39', '#7b5f3e', '#785936',
   '#78532f', '#785327', '#856543', '#8b6f4e', '#8b6c3a', '#8d5b4c',
@@ -390,14 +390,10 @@ export function buildDynamicThemeCss(theme, rgb) {
 
         /* ─── 4. Hover Texts & Group-Hover Texts ─── */
         ${tokenSel('hover:text', HOVER_HEXES, ':hover')},
-        .group:hover [class*="group-hover:text-[#8b6f4e]"],
-        .group:hover [class*="group-hover:text-[#8f6d43]"],
-        .group:hover [class*="group-hover:text-[#8b6c3a]"],
-        .group:hover [class*="group-hover:text-[#9A724A]"],
-        .group:hover [class*="group-hover:text-[#8a6d4b]"],
-        .group:hover [class*="group-hover:text-[#8c6d46]"],
-        .group:hover [class*="group-hover:text-[#85583f]"],
-        .group:hover [class*="group-hover:text-\\[var\\(--theme-primary"] {
+        ${[...new Set([...PRIMARY_HEXES, ...HOVER_HEXES])]
+          .map((h) => `.group:hover [class*="group-hover:text-${bracket(h)}"]`)
+          .join(',\n        ')},
+        .group:hover [class*="group-hover:text-[var(--theme-primary"] {
           color: var(--theme-primary-hover, var(--theme-primary)) !important;
         }
 

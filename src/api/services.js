@@ -53,6 +53,15 @@ export const homeSectionsAPI = {
   delete: (id) => api.delete(`/home-sections/${id}`),
 };
 
+// ─── Storefront Frontend Designs ──────────────────
+export const frontendsAPI = {
+  getAll: (params) => api.get('/frontends', { params }),
+  getById: (id) => api.get(`/frontends/${id}`),
+  create: (data) => api.post('/frontends', data),
+  update: (id, data) => api.put(`/frontends/${id}`, data),
+  delete: (id) => api.delete(`/frontends/${id}`),
+};
+
 // ─── Theme management ─────────────────────────
 export const themesAPI = {
   getAll: (params) => api.get('/themes', { params }),

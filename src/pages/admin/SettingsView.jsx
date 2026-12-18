@@ -19,9 +19,8 @@ import {
   HiOutlineCog,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
-import { seasonalEffectsAPI, settingsAPI, themesAPI } from '../../api/services';
+import { frontendsAPI, seasonalEffectsAPI, settingsAPI, themesAPI } from '../../api/services';
 import { clearRequestCache, getCachedOrFetch } from '../../utils/requestCache';
-import { getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 import {
   DEFAULT_UPLOAD_COMPRESSION_SETTINGS,
   setUploadCompressionSettings,
@@ -60,6 +59,7 @@ export default function SettingsView() {
 
   // Storefront Theme state
   const [selectedFrontend, setSelectedFrontend] = useState('frontend-a');
+  const [frontendsList, setFrontendsList] = useState([]);
   const [selectedThemeId, setSelectedThemeId] = useState('');
   const [selectedThemeName, setSelectedThemeName] = useState('');
   const [themesList, setThemesList] = useState([]);
@@ -500,6 +500,17 @@ export default function SettingsView() {
 
   useEffect(() => {
     fetchSettings();
+    getCachedOrFetch(
+      'frontends:active',
+      async () => {
+        const res = await frontendsAPI.getAll({ status: 'active' });
+        const list = res?.data?.data;
+        return Array.isArray(list) ? list : [];
+      },
+      300_000
+    )
+      .then((list) => setFrontendsList(Array.isArray(list) ? list : []))
+      .catch(() => {});
   }, []);
 
   // Close modal on Escape
@@ -1138,7 +1149,7 @@ export default function SettingsView() {
       title: 'Storefront Theme & Colors',
       subtitle: '',
       icon: HiOutlineColorSwatch,
-      badgeText: `${getStorefrontTemplateMeta(selectedFrontend).name}${
+      badgeText: `${frontendsList.find((f) => f.key === selectedFrontend)?.name || selectedFrontend || 'Storefront'}${
         selectedThemeName ? ` · ${selectedThemeName}` : ''
       }`,
       hasPreview: false,
@@ -1582,6 +1593,7 @@ export default function SettingsView() {
                 <ThemeColorsModal
                   selectedFrontend={selectedFrontend}
                   setSelectedFrontend={setSelectedFrontend}
+                  frontendsList={frontendsList}
                   themeColors={themeColors}
                   setThemeColors={setThemeColors}
                   companyName={companyName}

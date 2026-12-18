@@ -105,7 +105,7 @@ export default function HappyClientsView() {
         },
         300_000
       );
-      setShowOnStorefront(data?.happyClients?.showOnStorefront !== false);
+      setShowOnStorefront(data?.featureFlags?.showHappyClients !== false);
     } catch {
       // Keep default visibility state
     }
@@ -120,7 +120,7 @@ export default function HappyClientsView() {
     const nextVal = !showOnStorefront;
     setTogglingStorefront(true);
     try {
-      await api.put('/settings', { happyClients: { showOnStorefront: nextVal } });
+      await api.put('/settings', { featureFlags: { showHappyClients: nextVal } });
       setShowOnStorefront(nextVal);
       toast.success(
         nextVal

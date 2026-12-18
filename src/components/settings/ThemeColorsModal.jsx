@@ -4,7 +4,6 @@ import {
   HiOutlineExternalLink,
 } from 'react-icons/hi';
 import { VITE_FRONT_URL } from '../../config/env';
-import { STOREFRONT_TEMPLATES } from '../../config/storefrontTemplates';
 import {
   DEFAULT_HEADER_FOOTER_COLORS,
   THEME_COLOR_SECTIONS,
@@ -13,6 +12,7 @@ import {
 export default function ThemeColorsModal({
   selectedFrontend,
   setSelectedFrontend,
+  frontendsList = [],
   themeColors,
   setThemeColors,
   companyName,
@@ -39,67 +39,73 @@ export default function ThemeColorsModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {STOREFRONT_TEMPLATES.map((tpl) => {
-            const isSelected = selectedFrontend === tpl.key;
-            const previewBase = VITE_FRONT_URL || 'http://localhost:5173';
-            return (
-              <div
-                key={tpl.key}
-                onClick={() => setSelectedFrontend(tpl.key)}
-                className={`relative rounded-xl border p-3.5 transition-all cursor-pointer ${
-                  isSelected
-                    ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
-                    : 'border-stone-200 bg-white hover:border-stone-300'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="h-9 w-9 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
-                      style={{ backgroundColor: tpl.previewBg }}
-                    >
+          {frontendsList.length === 0 ? (
+            <p className="col-span-full text-xs text-stone-500 py-2">
+              No active storefront designs found in database.
+            </p>
+          ) : (
+            frontendsList.map((tpl) => {
+              const isSelected = selectedFrontend === tpl.key;
+              const previewBase = VITE_FRONT_URL || 'http://localhost:5173';
+              return (
+                <div
+                  key={tpl._id || tpl.key}
+                  onClick={() => setSelectedFrontend(tpl.key)}
+                  className={`relative rounded-xl border p-3.5 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
+                      : 'border-stone-200 bg-white hover:border-stone-300'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
                       <span
-                        className="h-3.5 w-3.5 rounded-full"
-                        style={{ backgroundColor: tpl.previewAccent }}
-                      />
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-stone-900">{tpl.name}</span>
-                        <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-600">
-                          {tpl.key}
-                        </span>
+                        className="h-9 w-9 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
+                        style={{ backgroundColor: tpl.previewBg || '#fbf9f5' }}
+                      >
+                        <span
+                          className="h-3.5 w-3.5 rounded-full"
+                          style={{ backgroundColor: tpl.previewAccent || '#8b6f4e' }}
+                        />
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-stone-900">{tpl.name}</span>
+                          <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-600">
+                            {tpl.key}
+                          </span>
+                        </div>
+                        <p className="text-[10.5px] font-medium text-stone-500">{tpl.tagline}</p>
                       </div>
-                      <p className="text-[10.5px] font-medium text-stone-500">{tpl.tagline}</p>
                     </div>
+
+                    {isSelected && (
+                      <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
+                        Selected
+                      </span>
+                    )}
                   </div>
 
-                  {isSelected && (
-                    <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 border border-emerald-200">
-                      Selected
-                    </span>
-                  )}
-                </div>
+                  <p className="mt-2 text-[11px] leading-relaxed text-stone-500">
+                    {tpl.description}
+                  </p>
 
-                <p className="mt-2 text-[11px] leading-relaxed text-stone-500">
-                  {tpl.description}
-                </p>
-
-                <div className="mt-2.5 flex items-center justify-end">
-                  <a
-                    href={`${previewBase}?previewFrontend=${tpl.key}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 transition"
-                  >
-                    <HiOutlineExternalLink className="h-3 w-3" />
-                    Preview
-                  </a>
+                  <div className="mt-2.5 flex items-center justify-end">
+                    <a
+                      href={`${previewBase}?previewFrontend=${tpl.key}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 transition"
+                    >
+                      <HiOutlineExternalLink className="h-3 w-3" />
+                      Preview
+                    </a>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
       </div>
 

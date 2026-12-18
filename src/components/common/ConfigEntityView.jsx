@@ -1006,7 +1006,7 @@ export default function ConfigEntityView({
 
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="flex flex-col">
-                          <span className="text-[13px] font-semibold text-stone-900 group-hover:text-[#7a5d3b] transition-colors">
+                          <span className="text-[13px] font-semibold text-stone-900 group-hover:text-[var(--theme-primary,#8b6f4e)] transition-colors">
                             {it.name}
                           </span>
                           {it.slug && (

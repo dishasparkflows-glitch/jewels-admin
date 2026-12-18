@@ -89,7 +89,7 @@ export default function FeaturedInView() {
         },
         300_000
       );
-      setShowOnStorefront(data?.featuredIn?.showOnStorefront !== false);
+      setShowOnStorefront(data?.featureFlags?.showFeaturedIn !== false);
     } catch {
       // Keep default visibility state
     }
@@ -103,7 +103,7 @@ export default function FeaturedInView() {
     const nextVal = !showOnStorefront;
     setTogglingStorefront(true);
     try {
-      await api.put('/settings', { featuredIn: { showOnStorefront: nextVal } });
+      await api.put('/settings', { featureFlags: { showFeaturedIn: nextVal } });
       setShowOnStorefront(nextVal);
       toast.success(
         nextVal

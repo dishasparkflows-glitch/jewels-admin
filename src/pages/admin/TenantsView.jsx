@@ -19,7 +19,7 @@ import {
   HiOutlineExternalLink,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
-import { tenantsAPI } from '../../api/services';
+import { tenantsAPI, frontendsAPI } from '../../api/services';
 import { VITE_FRONT_URL } from '../../config/env';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { handleDeleteError } from '../../utils/deleteErrorPopup';
@@ -36,7 +36,6 @@ import MobileGridList from '../../components/common/MobileGridList';
 import usePagination from '../../hooks/usePagination';
 import { useAdminPageSize } from '../../utils/adminPagination';
 import { getFirstAllowedPath } from '../../utils/moduleAccess';
-import { STOREFRONT_TEMPLATES, getStorefrontTemplateMeta } from '../../config/storefrontTemplates';
 
 function extractDatabaseName(url = '') {
   const raw = String(url || '').trim();
@@ -142,6 +141,7 @@ export default function TenantsView() {
   const { startTenantPreview } = useAuth();
 
   const [tenants, setTenants] = useState([]);
+  const [frontendsList, setFrontendsList] = useState([]);
   const [systemModules, setSystemModules] = useState([]);
   const [moduleGroups, setModuleGroups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -174,14 +174,21 @@ export default function TenantsView() {
 
   const fetchModules = useCallback(async () => {
     try {
-      const res = await tenantsAPI.getModules();
-      const data = res.data?.data || {};
+      const [modRes, feRes] = await Promise.all([
+        tenantsAPI.getModules(),
+        frontendsAPI.getAll({ status: 'active' }).catch(() => null),
+      ]);
+      const data = modRes.data?.data || {};
       const mods = Array.isArray(data.modules) ? data.modules : [];
       const groups = Array.isArray(data.groups) && data.groups.length > 0
         ? data.groups
         : groupModulesList(mods);
       setSystemModules(mods);
       setModuleGroups(groups);
+      const feList = feRes?.data?.data;
+      if (Array.isArray(feList)) {
+        setFrontendsList(feList);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load modules from database');
       setSystemModules([]);
@@ -589,7 +596,6 @@ export default function TenantsView() {
 
   const FRONTEND_DEV_PORTS = {
     'frontend-a': '5173',
-    'frontend-b': '5174',
     'frontend-c': '5176',
   };
 
@@ -914,7 +920,13 @@ export default function TenantsView() {
                                 {tenant.name}
                               </p>
                               <span className="rounded bg-stone-100 border border-stone-200 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-stone-600">
-                                {tenant.selectedFrontend?.name || getStorefrontTemplateMeta(tenant.selectedFrontend?.key || tenant.selectedFrontend || 'frontend-a').name}
+                                {tenant.selectedFrontend?.name ||
+                                  frontendsList.find(
+                                    (f) => f.key === (tenant.selectedFrontend?.key || tenant.selectedFrontend)
+                                  )?.name ||
+                                  tenant.selectedFrontend?.key ||
+                                  tenant.selectedFrontend ||
+                                  'frontend-a'}
                               </span>
                             </div>
                             {tenant.websiteUrl && (
@@ -1144,38 +1156,44 @@ export default function TenantsView() {
                 Storefront Frontend Design
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {STOREFRONT_TEMPLATES.map((tpl) => {
-                  const selected = formSelectedFrontend === tpl.key;
-                  return (
-                    <button
-                      key={tpl.key}
-                      type="button"
-                      onClick={() => setFormSelectedFrontend(tpl.key)}
-                      className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
-                        selected
-                          ? 'border-[#8b6f4e] bg-[#faf3e8] ring-1 ring-[#8b6f4e]'
-                          : 'border-stone-200 bg-white hover:border-stone-300'
-                      }`}
-                    >
-                      <span
-                        className="h-7 w-7 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
-                        style={{ backgroundColor: tpl.previewBg }}
+                {frontendsList.length === 0 ? (
+                  <p className="col-span-full text-xs text-stone-500 py-1.5">
+                    No active storefront designs found in database.
+                  </p>
+                ) : (
+                  frontendsList.map((tpl) => {
+                    const selected = formSelectedFrontend === tpl.key;
+                    return (
+                      <button
+                        key={tpl._id || tpl.key}
+                        type="button"
+                        onClick={() => setFormSelectedFrontend(tpl.key)}
+                        className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          selected
+                            ? 'border-[#8b6f4e] bg-[#faf3e8] ring-1 ring-[#8b6f4e]'
+                            : 'border-stone-200 bg-white hover:border-stone-300'
+                        }`}
                       >
                         <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: tpl.previewAccent }}
-                        />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-stone-900 truncate">{tpl.name}</span>
-                          <span className="font-mono text-[10px] text-stone-500">{tpl.key}</span>
+                          className="h-7 w-7 rounded-lg border border-stone-200 shrink-0 flex items-center justify-center"
+                          style={{ backgroundColor: tpl.previewBg || '#fbf9f5' }}
+                        >
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: tpl.previewAccent || '#8b6f4e' }}
+                          />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-bold text-stone-900 truncate">{tpl.name}</span>
+                            <span className="font-mono text-[10px] text-stone-500">{tpl.key}</span>
+                          </div>
+                          <p className="text-[10.5px] text-stone-500 truncate">{tpl.tagline}</p>
                         </div>
-                        <p className="text-[10.5px] text-stone-500 truncate">{tpl.tagline}</p>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>
