@@ -17,14 +17,14 @@ const SAMPLE_PRODUCTS = [
 ];
 
 export default function FrontendHomePreview({
-  selectedFrontend,
+  frontendKey,
   frontendLabel,
   themeColors,
   companyName,
 }) {
   const [showMegaMenu, setShowMegaMenu] = useState(false);
   const [viewportMode, setViewportMode] = useState('desktop');
-  const isIndigoLayout = selectedFrontend === 'frontend-b';
+  const isIndigoLayout = frontendKey === 'frontend-b';
   const brand = String(companyName || 'NEIRAH').trim() || 'NEIRAH';
 
   return (
@@ -41,7 +41,7 @@ export default function FrontendHomePreview({
             {frontendLabel || (isIndigoLayout ? 'Indigo Atelier' : 'Neirah Classic')} — Home UI Live Preview
           </span>
           <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-500 shrink-0">
-            {selectedFrontend || 'frontend-a'}
+            {frontendKey || 'frontend-a'}
           </span>
         </div>
 

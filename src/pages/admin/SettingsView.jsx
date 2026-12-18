@@ -1673,7 +1673,6 @@ export default function SettingsView() {
 
               {activeModal === 'theme' && (
                 <ThemeColorsModal
-                  selectedFrontend={activeFrontendKey}
                   selectedFrontendId={frontendId}
                   setSelectedFrontendId={setSelectedFrontendId}
                   frontendsList={frontendsList}

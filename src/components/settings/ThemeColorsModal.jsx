@@ -22,7 +22,6 @@ const areColorMapsEqual = (a = {}, b = {}) =>
 const extractFrontendId = (val) => (typeof val === 'object' && val?._id ? val._id : val || null);
 
 export default function ThemeColorsModal({
-  selectedFrontend,
   selectedFrontendId,
   setSelectedFrontendId,
   frontendsList = [],
@@ -41,11 +40,10 @@ export default function ThemeColorsModal({
   const [step, setStep] = useState('select'); // 'select' | 'customize'
   const [colorTab, setColorTab] = useState('home'); // 'home' | 'chrome'
 
+  const normalizedSelectedId = extractFrontendId(selectedFrontendId);
   const activeFrontendObj =
-    frontendsList.find((tpl) => String(tpl._id) === String(selectedFrontendId)) ||
-    frontendsList.find((tpl) => tpl.key === selectedFrontend) ||
-    null;
-  const activeKey = activeFrontendObj?.key || selectedFrontend || 'frontend-a';
+    frontendsList.find((tpl) => String(tpl._id) === String(normalizedSelectedId)) || null;
+  const activeKey = activeFrontendObj?.key || 'frontend-a';
   const activeDefaults = getFrontendDefaultColors(activeKey);
   const homeColorSections = THEME_COLOR_SECTIONS.filter((sec) => sec.group === 'home');
   const chromeColorSections = THEME_COLOR_SECTIONS.filter((sec) => sec.group !== 'home');
@@ -165,7 +163,7 @@ export default function ThemeColorsModal({
           <span className="text-stone-400">→</span>
           <button
             type="button"
-            disabled={!selectedFrontendId && !activeKey}
+            disabled={!normalizedSelectedId}
             onClick={() => setStep('customize')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
               step === 'customize'
@@ -182,7 +180,7 @@ export default function ThemeColorsModal({
           </button>
         </div>
 
-        {step === 'select' && (selectedFrontendId || activeKey) && (
+        {step === 'select' && normalizedSelectedId && (
           <button
             type="button"
             onClick={() => setStep('customize')}
@@ -214,9 +212,9 @@ export default function ThemeColorsModal({
                 </p>
               ) : (
                 frontendsList.map((tpl) => {
-                  const isSelected = selectedFrontendId
-                    ? String(extractFrontendId(selectedFrontendId)) === String(tpl._id)
-                    : activeKey === tpl.key;
+                  const isSelected = Boolean(
+                    normalizedSelectedId && String(normalizedSelectedId) === String(tpl._id)
+                  );
                   return (
                     <div
                       key={tpl._id || tpl.key}
@@ -408,7 +406,7 @@ export default function ThemeColorsModal({
 
           <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_1fr] gap-4 items-start">
             <FrontendHomePreview
-              selectedFrontend={activeKey}
+              frontendKey={activeKey}
               frontendLabel={activeFrontendObj?.name}
               themeColors={themeColors}
               companyName={companyName}

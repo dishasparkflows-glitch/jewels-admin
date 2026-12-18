@@ -604,25 +604,7 @@ export default function TenantsView() {
     navigate(targetPath);
   };
 
-  const FRONTEND_DEV_PORTS = {
-    'frontend-a': '5173',
-    'frontend-b': '5176',
-  };
-
-  const isUrlReachable = async (originUrl, timeoutMs = 600) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      await fetch(originUrl, { method: 'GET', mode: 'no-cors', signal: controller.signal });
-      return true;
-    } catch {
-      return false;
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-
-  const handleOpenStorefront = async (tenant) => {
+  const handleOpenStorefront = (tenant) => {
     if (tenant.status !== 'active') {
       toast.error('Activate this tenant before opening its storefront');
       return;
@@ -661,55 +643,12 @@ export default function TenantsView() {
       params.set('previewFrontend', frontendKey);
     }
 
-    // Open synchronously inside click gesture to avoid popup blockers
-    const previewWindow = window.open('about:blank', '_blank');
-    if (previewWindow) {
-      previewWindow.opener = null;
-    }
-
-    const preferredPort = FRONTEND_DEV_PORTS[frontendKey] || '5173';
+    // Unified storefront serves all templates via ?previewFrontend= on one URL
     const configuredFront = (VITE_FRONT_URL || '').replace(/\/+$/, '');
-    const candidateHosts = [];
+    const storefrontBase =
+      configuredFront || `${adminProtocol}//${adminHost || 'localhost'}:5173`;
 
-    if (isLocalAdmin) {
-      const host = adminHost || 'localhost';
-      const orderedPorts = Array.from(new Set([preferredPort, '5173', '5176', '5174']));
-      orderedPorts.forEach((port) => candidateHosts.push(`${adminProtocol}//${host}:${port}`));
-    }
-    if (configuredFront && !candidateHosts.includes(configuredFront)) {
-      candidateHosts.push(configuredFront);
-    }
-
-    let matchedBase = null;
-    for (const base of candidateHosts) {
-      if (await isUrlReachable(base)) {
-        matchedBase = base;
-        break;
-      }
-    }
-
-    if (!matchedBase) {
-      previewWindow?.close();
-      toast.error(
-        `Storefront server is not running on port ${preferredPort} (checked 5173/5174/5176). Start new-jewels-frontend-02 with "npm run dev" or "npm run dev:all".`
-      );
-      return;
-    }
-
-    const targetUrl = `${matchedBase}?${params.toString()}`;
-    if (previewWindow) {
-      previewWindow.location.replace(targetUrl);
-    } else {
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    }
-
-    const matchedPort = new URL(matchedBase).port;
-    if (frontendKey && matchedPort && matchedPort !== preferredPort) {
-      toast(
-        `${frontendKey} (port ${preferredPort}) is not running — opened ${tenant.name} on running storefront (port ${matchedPort}).`,
-        { icon: 'ℹ️' }
-      );
-    }
+    window.open(`${storefrontBase}?${params.toString()}`, '_blank', 'noopener,noreferrer');
   };
 
   const allSelected =
