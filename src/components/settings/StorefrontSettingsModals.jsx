@@ -79,23 +79,12 @@ export default function StorefrontSettingsModals({
               busy: uploadingLoginModalImage,
               type: 'loginModal',
               desc: 'Visual image shown on login & register modal popups.',
-              removable: true,
             },
-          ].map(({ label, field, inputRef, busy, type, desc, removable }) => (
+          ].map(({ label, field, inputRef, busy, type, desc }) => (
             <div key={field} className="rounded-xl border border-stone-200 bg-[#fbfaf8] p-4 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-bold text-stone-800">{label}</p>
-                  {removable && settings?.[field]?.url && (
-                    <button
-                      type="button"
-                      onClick={onRemoveLoginModalImage}
-                      disabled={busy}
-                      className="text-[10px] text-red-500 hover:text-red-700 font-medium underline"
-                    >
-                      Reset to Default
-                    </button>
-                  )}
                 </div>
                 <p className="mt-0.5 text-[11px] text-stone-500">{desc}</p>
               </div>
@@ -356,8 +345,18 @@ export default function StorefrontSettingsModals({
               </div>
             )}
 
+            {socialProofForm.liveWatchCount && (
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-rose-50/80 border border-rose-100 text-[11px] text-stone-700">
+                <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
+                <span>
+                  <strong className="font-semibold text-stone-900">44 people are</strong> viewing this right now
+                </span>
+              </div>
+            )}
+
             {!socialProofForm.showReviews &&
               !socialProofForm.showSoldCounter &&
+              !socialProofForm.liveWatchCount &&
               !String(socialProofForm.trustedClientsCount || '').trim() && (
               <div className="text-xs text-stone-400 italic py-1 text-center">
                 All social proof badges are currently turned off.
@@ -516,7 +515,33 @@ export default function StorefrontSettingsModals({
           )}
         </div>
 
-        {/* 3. Worldwide Happy Clients Counter */}
+        {/* 3. Live Watch Count Toggle */}
+        <div className="rounded-xl border border-stone-200 bg-white p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-rose-500 inline-block" />
+                <span>Live Watch Count</span>
+              </div>
+              <div className="text-[11px] text-stone-500">
+                Shows real-time active viewer count pill on product detail pages
+              </div>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={socialProofForm.liveWatchCount !== false}
+                onChange={(e) =>
+                  setSocialProofForm((prev) => ({ ...prev, liveWatchCount: e.target.checked }))
+                }
+                className="sr-only peer"
+              />
+              <div className="w-9 h-5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#8b6f4e]"></div>
+            </label>
+          </div>
+        </div>
+
+        {/* 4. Worldwide Happy Clients Counter */}
         <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-2.5">
           <div>
             <div className="text-xs font-bold text-stone-900">
