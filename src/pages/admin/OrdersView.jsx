@@ -629,11 +629,14 @@ export default function OrdersView() {
       />
 
       {/* ─── Stat Cards ─── */}
-      <StatCards cards={statCardsData} />
+      <StatCards
+        cards={statCardsData}
+        className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3"
+      />
 
       {/* ─── Status Filter Tabs + Search & Bulk Delete Toolbar ─── */}
-      <div className="bg-white rounded-xl border border-stone-200/80 p-1.5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+      <div className="bg-white rounded-xl border border-stone-200/80 p-2 shadow-2xs flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {ORDER_TABS.map((tab) => {
             const isActive = orderStatusTab === tab.key;
             const countVal = tab.key === 'all' ? (statusCounts.all ?? statusCounts.total ?? 0) : (statusCounts[tab.key] ?? 0);
@@ -650,7 +653,7 @@ export default function OrdersView() {
                     ? { backgroundColor: 'var(--theme-primary, #8b6f4e)', borderColor: 'var(--theme-primary, #8b6f4e)' }
                     : undefined
                 }
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${isActive
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${isActive
                     ? 'text-white shadow-xs border'
                     : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/70 border border-transparent'
                   }`}
@@ -667,8 +670,8 @@ export default function OrdersView() {
           })}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 w-full lg:w-auto lg:justify-end">
-          <div className="relative flex-1 lg:w-64 xl:w-72 min-w-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full 2xl:w-auto 2xl:justify-end pt-2 border-t border-stone-100 2xl:pt-0 2xl:border-t-0">
+          <div className="relative flex-1 2xl:w-72 min-w-[180px]">
             <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-stone-400 pointer-events-none" />
             <input
               type="text"
@@ -755,8 +758,8 @@ export default function OrdersView() {
             </div>
           ) : (
             <>
-              {/* Mobile Order Cards (< md) */}
-              <div className="md:hidden divide-y divide-stone-100">
+              {/* Mobile & Tablet / Compact Order Cards (< xl) */}
+              <div className="xl:hidden">
                 <div className="px-3.5 py-2.5 bg-[#eef2f6] border-b border-stone-200/80 flex items-center justify-between text-[11px] font-bold text-stone-700 uppercase tracking-wider">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
@@ -770,6 +773,7 @@ export default function OrdersView() {
                   <span>Orders</span>
                 </div>
 
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-3 md:p-3">
                 {paginatedItems.map((ord, idx) => {
                   const orderId = ord._id || ord.id;
                   const orderNo = ord.orderNumber || 'Order';
@@ -783,7 +787,7 @@ export default function OrdersView() {
                     <div
                       key={`m-${orderId}`}
                       onClick={() => setViewingOrder(ord)}
-                      className={`p-3.5 space-y-2.5 transition-colors cursor-pointer ${isSelected ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
+                      className={`p-3.5 md:rounded-xl md:border md:border-stone-200/90 space-y-2.5 transition-colors cursor-pointer ${isSelected ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
                         }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -989,12 +993,13 @@ export default function OrdersView() {
                     </div>
                   );
                 })}
+                </div>
               </div>
 
-              <table className="hidden md:table w-full text-left border-collapse min-w-[900px]">
+              <table className="hidden xl:table w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-stone-200/80 bg-[#eef2f6] text-[11px] font-bold text-stone-700 uppercase tracking-wider">
-                    <th className="py-3 pl-4 pr-1 w-8">
+                    <th className="py-3 pl-3 pr-1 w-8">
                       <input
                         type="checkbox"
                         checked={isAllSelected}
@@ -1003,13 +1008,13 @@ export default function OrdersView() {
                         title="Select all on this page"
                       />
                     </th>
-                    <th className="py-3 px-2 text-center w-12 whitespace-nowrap">SR NO</th>
-                    <th className="py-3 px-3 whitespace-nowrap">Order</th>
-                    <th className="py-3 px-3 whitespace-nowrap">Customer</th>
-                    <th className="py-3 px-3 whitespace-nowrap">Items</th>
-                    <th className="py-3 px-3 whitespace-nowrap">Amount &amp; Payment</th>
-                    <th className="py-3 px-3 whitespace-nowrap text-center">Status</th>
-                    <th className="py-3 pr-4 pl-2 whitespace-nowrap text-right">Actions</th>
+                    <th className="py-3 px-1.5 text-center w-10 whitespace-nowrap">SR NO</th>
+                    <th className="py-3 px-2 2xl:px-3 whitespace-nowrap">Order</th>
+                    <th className="py-3 px-2 2xl:px-3 whitespace-nowrap">Customer</th>
+                    <th className="py-3 px-2 2xl:px-3 whitespace-nowrap">Items</th>
+                    <th className="py-3 px-2 2xl:px-3 whitespace-nowrap">Amount &amp; Payment</th>
+                    <th className="py-3 px-2 2xl:px-3 whitespace-nowrap text-center">Status</th>
+                    <th className="py-3 pr-3 pl-1.5 whitespace-nowrap text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100 text-xs">
@@ -1030,7 +1035,7 @@ export default function OrdersView() {
                           }`}
                       >
                         {/* Selection Checkbox */}
-                        <td className="py-3.5 pl-4 pr-1 w-9 text-center align-middle" onClick={(e) => e.stopPropagation()}>
+                        <td className="py-3.5 pl-3 pr-1 w-8 text-center align-middle" onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             checked={isSelected}
@@ -1040,12 +1045,12 @@ export default function OrdersView() {
                         </td>
 
                         {/* SR NO */}
-                        <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-2.5 text-center align-middle whitespace-nowrap" />
+                        <TableSrNo currentPage={currentPage} pageSize={pageSize} index={idx} className="py-3.5 px-1.5 text-center align-middle whitespace-nowrap" />
 
                         {/* 1. ORDER INFO */}
-                        <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
+                        <td className="py-3.5 px-2 2xl:px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
                           <div className="space-y-1">
-                            <span className="font-mono font-bold text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded-md inline-block">
+                            <span className="font-mono font-bold text-[11.5px] 2xl:text-xs text-[#8b6f4e] bg-[#faf5ed] border border-[#8b6f4e]/30 px-2 py-0.5 rounded-md inline-block">
                               {orderNo}
                             </span>
                             {ord.meta?.createdAt && (
@@ -1058,15 +1063,15 @@ export default function OrdersView() {
                         </td>
 
                         {/* 2. CUSTOMER DETAILS */}
-                        <td className="py-3.5 px-3 text-stone-600 text-xs align-middle">
-                          <div className="min-w-[145px] max-w-[200px] space-y-0.5">
+                        <td className="py-3.5 px-2 2xl:px-3 text-stone-600 text-xs align-middle">
+                          <div className="w-[130px] 2xl:w-[175px] space-y-0.5">
                             <div className="font-semibold text-stone-900 text-xs truncate">
                               {customerName}
                             </div>
                             {(ord.customer?.phone || ord.shippingAddress?.phone) && (
                               <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate tabular-nums">
                                 <HiOutlinePhone className="w-3 h-3 text-stone-400 shrink-0" />
-                                <span>{ord.customer?.phone || ord.shippingAddress?.phone}</span>
+                                <span className="truncate">{ord.customer?.phone || ord.shippingAddress?.phone}</span>
                               </div>
                             )}
                             {ord.shippingAddress?.city && (
@@ -1082,8 +1087,8 @@ export default function OrdersView() {
                         </td>
 
                         {/* 3. PRODUCTS COLUMN */}
-                        <td className="py-3.5 px-3 text-stone-900 text-xs align-middle max-w-[280px] xl:max-w-[330px]">
-                          <div className="w-full space-y-1.5">
+                        <td className="py-3.5 px-2 2xl:px-3 text-stone-900 text-xs align-middle w-[185px] 2xl:w-[280px] max-w-[185px] 2xl:max-w-[280px]">
+                          <div className="w-full space-y-1.5 overflow-hidden">
                             {Array.isArray(ord.items) &&
                               ord.items.slice(0, 1).map((item, i) => {
                                 const itemThumb = getOrderItemThumbnail(item);
@@ -1138,7 +1143,7 @@ export default function OrdersView() {
                         </td>
 
                         {/* 4. PRICING & PAYMENT */}
-                        <td className="py-3.5 px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
+                        <td className="py-3.5 px-2 2xl:px-3 text-stone-900 text-xs align-middle whitespace-nowrap">
                           <div className="space-y-1">
                             <div className="font-bold text-[13.5px] text-stone-900 tabular-nums">
                               ₹{formatOrderAmount(ord.pricing?.total ?? 0)}
@@ -1164,7 +1169,7 @@ export default function OrdersView() {
                         </td>
 
                         {/* 5. STATUS BADGE */}
-                        <td className="py-3.5 px-3 text-center align-middle whitespace-nowrap">
+                        <td className="py-3.5 px-2 2xl:px-3 text-center align-middle whitespace-nowrap">
                           <div className="inline-flex flex-col items-center gap-1">
                             <span
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border ${statusMeta.pill}`}
@@ -1192,8 +1197,8 @@ export default function OrdersView() {
                         </td>
 
                         {/* 6. ACTIONS */}
-                        <td className="py-3.5 pr-4 pl-2 whitespace-nowrap text-right align-middle" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center justify-end gap-1.5">
+                        <td className="py-3.5 pr-3 pl-1.5 whitespace-nowrap text-right align-middle" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center justify-end gap-1">
                             {statusStr === 'pending' && (
                               <>
                                 <button

@@ -123,6 +123,21 @@ export default function SizesView() {
     };
   };
 
+  const renderCategoryPill = (name, compact = false) => {
+    const badge = getCategoryBadgeStyle(name);
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full bg-stone-50 text-stone-700 border border-stone-200/90 font-medium ${
+          compact ? 'px-2 py-0.5 text-[10.5px] max-w-full truncate' : 'px-2.5 py-0.5 text-[11px]'
+        }`}
+        title={name}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${badge.dot}`} />
+        <span className={compact ? 'truncate' : ''}>{name}</span>
+      </span>
+    );
+  };
+
   // Helper to reliably resolve human category name
   const resolveCategoryName = (s) => {
     if (s?.categoryId?.name) return s.categoryId.name;
@@ -497,9 +512,19 @@ export default function SizesView() {
                       onChange={() => handleSelectItem(s._id)}
                       className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] focus:ring-[#8b6f4e]/30 cursor-pointer shrink-0"
                     />
-                    <div className="min-w-0">
-                      <p className="font-bold text-stone-900 text-xs truncate">{s.name}</p>
-                      <p className="text-[10px] text-stone-400 truncate">#{srNo} · {categoryName}</p>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <p className="font-bold text-stone-900 text-xs truncate">{s.name}</p>
+                        {s.sizeType && (
+                          <span className="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200 text-[10px] font-semibold">
+                            {s.sizeType}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-stone-400">#{srNo}</span>
+                        {renderCategoryPill(categoryName, true)}
+                      </div>
                     </div>
                   </div>
                   <div onClick={(e) => e.stopPropagation()} className="shrink-0">
@@ -602,18 +627,9 @@ export default function SizesView() {
                         )}
                       </td>
 
-                      {/* Category Badge */}
+                      {/* Category */}
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        {(() => {
-                          const badge = getCategoryBadgeStyle(categoryName);
-                          return (
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs tracking-wide uppercase ${badge.bg} ${badge.text} ${badge.border}`}
-                            >
-                              <span>{categoryName}</span>
-                            </span>
-                          );
-                        })()}
+                        {renderCategoryPill(categoryName)}
                       </td>
 
                       {/* Status Toggle */}

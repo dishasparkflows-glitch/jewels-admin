@@ -49,11 +49,10 @@ export default function FrontendHomePreview({
           <button
             type="button"
             onClick={() => setShowMegaMenu((v) => !v)}
-            className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
-              showMegaMenu
-                ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.1)] text-[var(--theme-primary,#8b6f4e)]'
-                : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
-            }`}
+            className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${showMegaMenu
+              ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.1)] text-[var(--theme-primary,#8b6f4e)]'
+              : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+              }`}
           >
             {showMegaMenu ? 'Hide Mega Menu' : 'Preview Mega Menu'}
           </button>
@@ -63,11 +62,10 @@ export default function FrontendHomePreview({
                 key={mode}
                 type="button"
                 onClick={() => setViewportMode(mode)}
-                className={`rounded px-2 py-0.5 text-[10px] font-semibold capitalize transition cursor-pointer ${
-                  viewportMode === mode
-                    ? 'bg-white text-stone-900 shadow-2xs'
-                    : 'text-stone-500 hover:text-stone-800'
-                }`}
+                className={`rounded px-2 py-0.5 text-[10px] font-semibold capitalize transition cursor-pointer ${viewportMode === mode
+                  ? 'bg-white text-stone-900 shadow-2xs'
+                  : 'text-stone-500 hover:text-stone-800'
+                  }`}
               >
                 {mode}
               </button>
@@ -79,9 +77,8 @@ export default function FrontendHomePreview({
       {/* Storefront Home Simulation Frame */}
       <div className="p-2.5 sm:p-3 flex justify-center bg-stone-200/50">
         <div
-          className={`w-full rounded-lg border border-black/10 overflow-hidden shadow-md transition-all duration-300 ${
-            viewportMode === 'mobile' ? 'max-w-[360px]' : 'max-w-full'
-          }`}
+          className={`w-full rounded-lg border border-black/10 overflow-hidden shadow-md transition-all duration-300 ${viewportMode === 'mobile' ? 'max-w-[360px]' : 'max-w-full'
+            }`}
           style={{
             backgroundColor: themeColors.homeBgColor,
             color: themeColors.homeTextColor,
@@ -233,9 +230,8 @@ export default function FrontendHomePreview({
                 backgroundColor: themeColors.sectionBgColor,
                 color: themeColors.sectionTextColor,
               }}
-              className={`rounded-xl border border-black/10 p-4 sm:p-5 flex ${
-                viewportMode === 'mobile' ? 'flex-col items-start' : 'flex-row items-center justify-between'
-              } gap-3 transition-colors`}
+              className={`rounded-xl border border-black/10 p-4 sm:p-5 flex ${viewportMode === 'mobile' ? 'flex-col items-start' : 'flex-row items-center justify-between'
+                } gap-3 transition-colors`}
             >
               <div className="space-y-1.5 max-w-md">
                 <div
@@ -265,9 +261,8 @@ export default function FrontendHomePreview({
                       backgroundColor: themeColors.primaryAccentBgColor,
                       color: themeColors.primaryAccentTextColor,
                     }}
-                    className={`inline-flex items-center px-3 py-1 text-[9.5px] font-semibold uppercase tracking-wider ${
-                      isIndigoLayout ? 'rounded-full' : 'rounded-md'
-                    }`}
+                    className={`inline-flex items-center px-3 py-1 text-[9.5px] font-semibold uppercase tracking-wider ${isIndigoLayout ? 'rounded-full' : 'rounded-md'
+                      }`}
                   >
                     Shop Collection
                   </span>
@@ -276,9 +271,8 @@ export default function FrontendHomePreview({
                       borderColor: themeColors.primaryAccentBgColor,
                       color: themeColors.primaryAccentBgColor,
                     }}
-                    className={`inline-flex items-center border px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-wider ${
-                      isIndigoLayout ? 'rounded-full' : 'rounded-md'
-                    }`}
+                    className={`inline-flex items-center border px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-wider ${isIndigoLayout ? 'rounded-full' : 'rounded-md'
+                      }`}
                   >
                     Custom Design
                   </span>
@@ -286,9 +280,8 @@ export default function FrontendHomePreview({
               </div>
 
               <div
-                className={`${
-                  viewportMode === 'mobile' ? 'w-full h-16' : 'w-28 h-24 shrink-0'
-                } rounded-lg border border-black/10 flex items-center justify-center text-[9.5px] font-medium uppercase tracking-widest opacity-80`}
+                className={`${viewportMode === 'mobile' ? 'w-full h-16' : 'w-28 h-24 shrink-0'
+                  } rounded-lg border border-black/10 flex items-center justify-center text-[9.5px] font-medium uppercase tracking-widest opacity-80`}
                 style={{
                   backgroundColor: themeColors.homeBgColor,
                   color: themeColors.primaryAccentBgColor,
@@ -315,9 +308,8 @@ export default function FrontendHomePreview({
                 </span>
               </div>
               <div
-                className={`grid gap-2 ${
-                  viewportMode === 'mobile' ? 'grid-cols-2' : 'grid-cols-4'
-                }`}
+                className={`grid gap-2 ${viewportMode === 'mobile' ? 'grid-cols-2' : 'grid-cols-4'
+                  }`}
               >
                 {SAMPLE_CATEGORIES.map((cat) => (
                   <div
@@ -354,9 +346,8 @@ export default function FrontendHomePreview({
                 <span className="text-[9px] opacity-60">Live card preview</span>
               </div>
               <div
-                className={`grid gap-2 ${
-                  viewportMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'
-                }`}
+                className={`grid gap-2 ${viewportMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'
+                  }`}
               >
                 {SAMPLE_PRODUCTS.slice(0, viewportMode === 'mobile' ? 2 : 3).map((prod) => (
                   <div
@@ -393,9 +384,8 @@ export default function FrontendHomePreview({
                         backgroundColor: themeColors.primaryAccentBgColor,
                         color: themeColors.primaryAccentTextColor,
                       }}
-                      className={`w-full py-1 text-center text-[9px] font-semibold uppercase tracking-wider ${
-                        isIndigoLayout ? 'rounded-full' : 'rounded-md'
-                      }`}
+                      className={`w-full py-1 text-center text-[9px] font-semibold uppercase tracking-wider ${isIndigoLayout ? 'rounded-full' : 'rounded-md'
+                        }`}
                     >
                       Add to Bag
                     </div>

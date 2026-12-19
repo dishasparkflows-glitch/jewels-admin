@@ -73,8 +73,8 @@ export default function ThemeColorsModal({
 
     const savedForTarget = nextId
       ? updatedConfigs.find(
-          (cfg) => String(extractFrontendId(cfg?.frontendId)) === String(nextId)
-        )
+        (cfg) => String(extractFrontendId(cfg?.frontendId)) === String(nextId)
+      )
       : null;
 
     setSelectedFrontendId?.(nextId);
@@ -151,11 +151,10 @@ export default function ThemeColorsModal({
           <button
             type="button"
             onClick={() => setStep('select')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer ${
-              step === 'select'
-                ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
-                : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer ${step === 'select'
+              ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+              : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
+              }`}
           >
             <span className="text-[10px] opacity-85">1.</span>
             <span>Select Frontend</span>
@@ -165,11 +164,10 @@ export default function ThemeColorsModal({
             type="button"
             disabled={!normalizedSelectedId}
             onClick={() => setStep('customize')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-              step === 'customize'
-                ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
-                : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${step === 'customize'
+              ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+              : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+              }`}
           >
             <span className="text-[10px] opacity-85">2.</span>
             <span>
@@ -219,11 +217,10 @@ export default function ThemeColorsModal({
                     <div
                       key={tpl._id || tpl.key}
                       onClick={() => handleSelectFrontendCard(tpl)}
-                      className={`group relative rounded-xl border p-4 transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
-                          : 'border-stone-200 bg-white hover:border-stone-300 hover:shadow-xs'
-                      }`}
+                      className={`group relative rounded-xl border p-4 transition-all cursor-pointer ${isSelected
+                        ? 'border-[var(--theme-primary,#8b6f4e)] bg-[rgba(var(--theme-primary-rgb,139,111,78),0.06)] ring-1 ring-[var(--theme-primary,#8b6f4e)]'
+                        : 'border-stone-200 bg-white hover:border-stone-300 hover:shadow-xs'
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5">
@@ -382,11 +379,10 @@ export default function ThemeColorsModal({
                   key={preset.id}
                   type="button"
                   onClick={() => setThemeColors({ ...preset.colors })}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
-                    active
-                      ? 'border-[var(--theme-primary,#8b6f4e)] bg-white text-stone-900 ring-1 ring-[var(--theme-primary,#8b6f4e)] shadow-2xs'
-                      : 'border-stone-200 bg-white/80 text-stone-600 hover:border-stone-300 hover:bg-white'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${active
+                    ? 'border-[var(--theme-primary,#8b6f4e)] bg-white text-stone-900 ring-1 ring-[var(--theme-primary,#8b6f4e)] shadow-2xs'
+                    : 'border-stone-200 bg-white/80 text-stone-600 hover:border-stone-300 hover:bg-white'
+                    }`}
                 >
                   <span className="inline-flex items-center -space-x-1">
                     <span
@@ -417,22 +413,20 @@ export default function ThemeColorsModal({
                 <button
                   type="button"
                   onClick={() => setColorTab('home')}
-                  className={`rounded-lg py-1.5 px-2 text-[11px] font-semibold transition cursor-pointer ${
-                    colorTab === 'home'
-                      ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
+                  className={`rounded-lg py-1.5 px-2 text-[11px] font-semibold transition cursor-pointer ${colorTab === 'home'
+                    ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                    }`}
                 >
                   Home UI &amp; Buttons ({homeColorSections.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setColorTab('chrome')}
-                  className={`rounded-lg py-1.5 px-2 text-[11px] font-semibold transition cursor-pointer ${
-                    colorTab === 'chrome'
-                      ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
+                  className={`rounded-lg py-1.5 px-2 text-[11px] font-semibold transition cursor-pointer ${colorTab === 'chrome'
+                    ? 'bg-[var(--theme-primary,#8b6f4e)] text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                    }`}
                 >
                   Header, Nav &amp; Footer ({chromeColorSections.length})
                 </button>
